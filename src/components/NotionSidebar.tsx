@@ -1,0 +1,243 @@
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  FolderDown,
+  GraduationCap,
+  Images,
+  LayoutGrid,
+  Lock,
+  SlidersHorizontal,
+  Table2,
+  X,
+} from 'lucide-react';
+import type { AcademicPeriod, PageId, PortalSettings, UserRole } from '../types/portal';
+
+interface NotionSidebarProps {
+  settings: PortalSettings;
+  academicPeriods: AcademicPeriod[];
+  selectedPeriodId: string;
+  onSelectPeriod: (periodId: string) => void;
+  activePage: PageId;
+  onSelectPage: (page: PageId) => void;
+  role: UserRole;
+  onRequestRoleChange: (role: UserRole) => void;
+  unreadCount: number;
+  onOpenNotifications: () => void;
+  wsConnected: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+const NAV_ITEMS: { id: PageId; label: string; icon: typeof LayoutGrid; adminOnly?: boolean }[] = [
+  { id: 'beranda', label: 'Beranda Modul', icon: LayoutGrid },
+  { id: 'kaldik', label: 'Kalender Pendidikan', icon: CalendarDays },
+  { id: 'jadwal-pelajaran', label: 'Jadwal Pelajaran', icon: BookOpen },
+  { id: 'tabel-kegiatan', label: 'Tabel Jadwal Kegiatan', icon: Table2 },
+  { id: 'pendaftaran', label: 'Pendaftaran Daring', icon: ClipboardCheck },
+  { id: 'galeri', label: 'Galeri Dokumentasi', icon: Images },
+  { id: 'unduh-arsip', label: 'Unduh Arsip', icon: FolderDown },
+  { id: 'admin-modul', label: 'Kelola Modul & TA', icon: SlidersHorizontal, adminOnly: true },
+];
+
+const ROLE_OPTIONS: { id: UserRole; label: string; desc: string }[] = [
+  { id: 'siswa', label: 'Siswa', desc: 'Daftar & pantau jadwal' },
+  { id: 'orangtua', label: 'Orang Tua & Staf', desc: 'Akses kaldik & galeri' },
+  { id: 'admin', label: 'Admin Sekolah', desc: 'Sunting modul & tahun ajaran' },
+];
+
+export function NotionSidebar({
+  settings,
+  academicPeriods,
+  selectedPeriodId,
+  onSelectPeriod,
+  activePage,
+  onSelectPage,
+  role,
+  onRequestRoleChange,
+  unreadCount,
+  onOpenNotifications,
+  wsConnected,
+  mobileOpen,
+  onCloseMobile,
+}: NotionSidebarProps) {
+  const isAdmin = role === 'admin';
+  const currentPeriod =
+    academicPeriods.find((p) => p.id === selectedPeriodId) || academicPeriods[0];
+
+  const sidebarContent = (
+    <aside className="flex h-full w-[272px] flex-col border-r border-[#E7E5E0] bg-[#F4F3F0] text-[#1C1B18]">
+      {/* Workspace Header */}
+      <div className="flex items-center justify-between border-b border-[#E7E5E0] px-4 py-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#1C1B18] text-white">
+            <GraduationCap className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold tracking-tight text-[#1C1B18]">
+              {settings.schoolName}
+            </p>
+            <p className="truncate font-mono text-[11px] text-[#6B675F] tabular-nums">
+              {currentPeriod
+                ? `TA ${currentPeriod.tahunAjaran} · ${currentPeriod.semester}`
+                : `TA ${settings.academicYear} · ${settings.activeSemester}`}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          className="rounded-md p-1.5 text-[#6B675F] hover:bg-[#E7E5E0] lg:hidden"
+          aria-label="Tutup navigasi"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Global Academic Year & Semester Switcher */}
+      <div className="border-b border-[#E7E5E0] px-3 py-3">
+        <div className="flex items-center justify-between px-1">
+          <label
+            htmlFor="sidebar-period-select"
+            className="text-[11px] font-medium text-[#6B675F]"
+          >
+            Tahun Ajaran & Semester
+          </label>
+          {currentPeriod && (
+            <span
+              className={`text-[11px] font-semibold ${
+                currentPeriod.status === 'Aktif' ? 'text-emerald-700' : 'text-amber-700'
+              }`}
+            >
+              {currentPeriod.status}
+            </span>
+          )}
+        </div>
+        <select
+          id="sidebar-period-select"
+          value={selectedPeriodId}
+          onChange={(e) => onSelectPeriod(e.target.value)}
+          className="mt-1.5 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-2 text-xs font-semibold text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+        >
+          {academicPeriods.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.tahunAjaran} - {p.semester} ({p.status})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Quick Notification Center Entry */}
+      <div className="px-3 pt-3">
+        <button
+          type="button"
+          onClick={() => {
+            onOpenNotifications();
+            onCloseMobile();
+          }}
+          className="flex w-full items-center justify-between rounded-md border border-[#E7E5E0] bg-white px-3 py-2 text-left text-xs font-medium text-[#1C1B18] transition-colors hover:bg-[#FAF9F7]"
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Bell className="h-3.5 w-3.5 shrink-0 text-[#4A4740]" />
+            <span className="truncate">Notifikasi Real-Time</span>
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-teal-700 tabular-nums">
+            {unreadCount > 0 ? `${unreadCount} baru` : wsConnected ? 'Aktif' : 'Siaga'}
+          </span>
+        </button>
+      </div>
+
+      {/* Pages Navigation (Notion Workspace Style) */}
+      <div className="flex-1 overflow-y-auto px-3 py-4">
+        <p className="mb-1.5 px-2 text-[11px] font-medium text-[#6B675F]">Halaman Portal</p>
+        <nav className="space-y-0.5" aria-label="Navigasi Utama">
+          {NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin).map((item) => {
+            const Icon = item.icon;
+            const active = activePage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onSelectPage(item.id);
+                  onCloseMobile();
+                }}
+                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
+                  active
+                    ? 'bg-[#E7E5E0]/90 font-semibold text-[#1C1B18]'
+                    : 'font-medium text-[#4A4740] hover:bg-[#E7E5E0]/50 hover:text-[#1C1B18]'
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active ? 'text-[#1C1B18]' : 'text-[#6B675F]'
+                  }`}
+                />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Role Switcher */}
+        <div className="mt-7 border-t border-[#E7E5E0] pt-4">
+          <div className="mb-2 flex items-center justify-between px-2">
+            <p className="text-[11px] font-medium text-[#6B675F]">Mode Akses Pengguna</p>
+            {isAdmin && (
+              <span className="font-mono text-[11px] font-medium text-teal-700">Admin</span>
+            )}
+          </div>
+          <div className="space-y-1">
+            {ROLE_OPTIONS.map((opt) => {
+              const selected =
+                role === opt.id || (opt.id === 'orangtua' && role === 'staf');
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onRequestRoleChange(opt.id)}
+                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left transition-colors ${
+                    selected
+                      ? 'border border-[#D6D3CB] bg-white text-[#1C1B18]'
+                      : 'text-[#4A4740] hover:bg-[#E7E5E0]/50'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold">{opt.label}</p>
+                    <p className="truncate text-[11px] text-[#6B675F]">{opt.desc}</p>
+                  </div>
+                  {opt.id === 'admin' && !isAdmin && (
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Clean Footer Info */}
+      <div className="border-t border-[#E7E5E0] px-4 py-3 text-[11px] text-[#6B675F]">
+        <p className="truncate font-medium text-[#4A4740]">Portal Akademik & Kesiswaan</p>
+        <p className="mt-0.5 truncate">Sinkronisasi langsung via WebSocket</p>
+      </div>
+    </aside>
+  );
+
+  return (
+    <>
+      <div className="hidden lg:block lg:shrink-0">{sidebarContent}</div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/30 backdrop-blur-[1px]"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 h-full">{sidebarContent}</div>
+        </div>
+      )}
+    </>
+  );
+}

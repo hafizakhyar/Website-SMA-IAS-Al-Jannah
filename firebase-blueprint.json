@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "ArchiveDocument": {
+      "title": "ArchiveDocument",
+      "description": "Dokumen arsip resmi sekolah yang disimpan di Firestore dengan tautan berkas unggahan atau Google Drive.",
+      "type": "object",
+      "properties": {
+        "tahunAjaran": {
+          "type": "string",
+          "description": "Tahun ajaran dokumen, misalnya 2026/2027.",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}/[0-9]{4}$"
+        },
+        "semester": {
+          "type": "string",
+          "description": "Semester akademik dokumen.",
+          "enum": ["Ganjil", "Genap"],
+          "maxLength": 10
+        },
+        "judul": {
+          "type": "string",
+          "description": "Judul dokumen atau surat resmi.",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "kategori": {
+          "type": "string",
+          "description": "Kategori klasifikasi arsip.",
+          "enum": [
+            "Surat Edaran",
+            "Kalender & Jadwal",
+            "Laporan Kegiatan",
+            "Rekap Prestasi",
+            "Notulen & Komite"
+          ],
+          "maxLength": 40
+        },
+        "nomorDokumen": {
+          "type": "string",
+          "description": "Nomor surat atau kode referensi arsip.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "tanggalTerbit": {
+          "type": "string",
+          "description": "Tanggal terbit dokumen dalam format YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "ringkasan": {
+          "type": "string",
+          "description": "Ringkasan isi dokumen.",
+          "maxLength": 600
+        },
+        "kataKunci": {
+          "type": "array",
+          "description": "Daftar kata kunci pencarian arsip (maksimal 15 item)."
+        },
+        "isiDokumen": {
+          "type": "string",
+          "description": "Isi teks atau pratinjau surat.",
+          "maxLength": 25000
+        },
+        "ukuranLabel": {
+          "type": "string",
+          "description": "Label ukuran berkas yang ramah pengguna.",
+          "maxLength": 32
+        },
+        "penulis": {
+          "type": "string",
+          "description": "Nama unit atau pembuat dokumen.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID pengguna Firebase yang menyimpan dokumen.",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "sourceStorage": {
+          "type": "string",
+          "description": "Sumber penyimpanan dokumen.",
+          "enum": ["portal", "firebase", "google-drive", "hybrid"],
+          "maxLength": 20
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Nama file asli jika diunggah.",
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Tipe MIME berkas yang diunggah atau ditautkan.",
+          "maxLength": 120
+        },
+        "fileDownloadUrl": {
+          "type": "string",
+          "description": "Tautan unduh berkas pada portal.",
+          "maxLength": 500
+        },
+        "driveFileId": {
+          "type": "string",
+          "description": "ID berkas Google Drive jika tertaut ke Drive.",
+          "maxLength": 128
+        },
+        "driveWebViewLink": {
+          "type": "string",
+          "description": "Tautan pratinjau web Google Drive.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen diperbarui."
+        }
+      },
+      "required": [
+        "tahunAjaran",
+        "semester",
+        "judul",
+        "kategori",
+        "nomorDokumen",
+        "tanggalTerbit",
+        "ringkasan",
+        "kataKunci",
+        "isiDokumen",
+        "ukuranLabel",
+        "penulis",
+        "authorUid",
+        "sourceStorage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Catatan hak akses admin sekolah terverifikasi.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "PortalSyncState": {
+      "title": "PortalSyncState",
+      "description": "Status sinkronisasi penyimpanan Firestore untuk portal kegiatan dan arsip.",
+      "type": "object",
+      "properties": {
+        "lastSyncedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastSyncedEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "activePeriodLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "archiveCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "lastSyncedByUid",
+        "activePeriodLabel",
+        "archiveCount",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/archives/{archiveId}": {
+      "schema": { "$ref": "#/entities/ArchiveDocument" },
+      "description": "Koleksi arsip surat dan dokumen sekolah yang tersinkron dengan Firebase."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar UID admin terverifikasi untuk otorisasi RBAC Firestore."
+    },
+    "/portalSync/{syncId}": {
+      "schema": { "$ref": "#/entities/PortalSyncState" },
+      "description": "Metadata status sinkronisasi portal di Firestore."
+    }
+  }
+}

@@ -1,0 +1,868 @@
+import { useMemo, useState } from 'react';
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  CalendarPlus,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Plus,
+  Send,
+  Trash2,
+} from 'lucide-react';
+import type {
+  AcademicPeriod,
+  ActivityItem,
+  BlockType,
+  NotificationType,
+  NotionModuleBlock,
+  PeriodStatus,
+  PortalSettings,
+} from '../types/portal';
+import { formatRentangTanggal, shiftDateByMonths } from '../utils/formatters';
+
+interface AdminModuleManagerProps {
+  settings: PortalSettings;
+  academicPeriods: AcademicPeriod[];
+  selectedPeriodId: string;
+  onSelectPeriod: (periodId: string) => void;
+  activities: ActivityItem[];
+  blocks: NotionModuleBlock[];
+  onSaveSettings: (patch: Partial<PortalSettings>) => Promise<void>;
+  onCreatePeriod: (payload: {
+    tahunAjaran: string;
+    semester: 'Ganjil' | 'Genap';
+    tanggalMulai: string;
+    tanggalSelesai: string;
+    isDefault: boolean;
+    archivePrevious: boolean;
+  }) => Promise<void>;
+  onUpdatePeriod: (
+    id: string,
+    patch: Partial<AcademicPeriod>
+  ) => Promise<void>;
+  onDeletePeriod: (id: string) => Promise<void>;
+  onDuplicateActivities: (payload: {
+    sourceActivityIds: string[];
+    targetTahunAjaran: string;
+    targetSemester: 'Ganjil' | 'Genap';
+    monthOffset: number;
+    resetQuota: boolean;
+    notifyStudents: boolean;
+  }) => Promise<{ count: number }>;
+  onUpdateBlock: (id: string, patch: Partial<NotionModuleBlock>) => Promise<void>;
+  onAddBlock: (payload: Partial<NotionModuleBlock>) => Promise<void>;
+  onReorderBlocks: (orderedIds: string[]) => Promise<void>;
+  onDeleteBlock: (id: string) => Promise<void>;
+  onBroadcastNotification: (payload: {
+    judul: string;
+    pesan: string;
+    tipe: NotificationType;
+    targetAudience: string;
+    penting: boolean;
+  }) => Promise<void>;
+}
+
+export function AdminModuleManager({
+  settings,
+  academicPeriods,
+  selectedPeriodId,
+  onSelectPeriod,
+  activities,
+  blocks,
+  onSaveSettings,
+  onCreatePeriod,
+  onUpdatePeriod,
+  onDeletePeriod,
+  onDuplicateActivities,
+  onUpdateBlock,
+  onAddBlock,
+  onReorderBlocks,
+  onDeleteBlock,
+  onBroadcastNotification,
+}: AdminModuleManagerProps) {
+  // School Settings
+  const [schoolName, setSchoolName] = useState(settings.schoolName);
+  const [motto, setMotto] = useState(settings.motto);
+  const [savedFlag, setSavedFlag] = useState(false);
+
+  // Create Academic Period state
+  const [newTahunAjaran, setNewTahunAjaran] = useState('2027/2028');
+  const [newSemester, setNewSemester] = useState<'Ganjil' | 'Genap'>('Ganjil');
+  const [newStart, setNewStart] = useState('2027-07-12');
+  const [newEnd, setNewEnd] = useState('2027-12-18');
+  const [setAsDefault, setSetAsDefault] = useState(true);
+  const [archivePrev, setArchivePrev] = useState(false);
+  const [periodFeedback, setPeriodFeedback] = useState('');
+
+  // Agenda Duplication state
+  const [sourcePeriodId, setSourcePeriodId] = useState(
+    academicPeriods.find((p) => p.tahunAjaran === '2025/2026')?.id ||
+      academicPeriods[0]?.id ||
+      ''
+  );
+  const [targetPeriodId, setTargetPeriodId] = useState(
+    academicPeriods.find((p) => p.isDefault)?.id || academicPeriods[0]?.id || ''
+  );
+  const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
+  const [monthOffset, setMonthOffset] = useState<number>(12);
+  const [resetQuota, setResetQuota] = useState(true);
+  const [dupResult, setDupResult] = useState('');
+  const [duplicating, setDuplicating] = useState(false);
+
+  // Block Management
+  const [newBlockType, setNewBlockType] = useState<BlockType>('callout');
+  const [newBlockTitle, setNewBlockTitle] = useState('');
+  const [newBlockContent, setNewBlockContent] = useState('');
+
+  // Notification Broadcast
+  const [notifTitle, setNotifTitle] = useState('');
+  const [notifMsg, setNotifMsg] = useState('');
+  const [notifTarget, setNotifTarget] = useState('Semua Siswa');
+  const [notifSent, setNotifSent] = useState(false);
+
+  const sortedBlocks = [...blocks].sort((a, b) => a.order - b.order);
+
+  const sourcePeriod = academicPeriods.find((p) => p.id === sourcePeriodId);
+  const targetPeriod = academicPeriods.find((p) => p.id === targetPeriodId);
+
+  const sourceActivities = useMemo(() => {
+    if (!sourcePeriod) return [];
+    return activities.filter(
+      (a) =>
+        a.tahunAjaran === sourcePeriod.tahunAjaran &&
+        a.semester === sourcePeriod.semester
+    );
+  }, [activities, sourcePeriod]);
+
+  function toggleSourceActivity(id: string) {
+    setSelectedSourceIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  async function handleCreatePeriod(e: React.FormEvent) {
+    e.preventDefault();
+    setPeriodFeedback('');
+    try {
+      await onCreatePeriod({
+        tahunAjaran: newTahunAjaran.trim(),
+        semester: newSemester,
+        tanggalMulai: newStart,
+        tanggalSelesai: newEnd,
+        isDefault: setAsDefault,
+        archivePrevious: archivePrev,
+      });
+      setPeriodFeedback(
+        `Periode ${newTahunAjaran.trim()} - ${newSemester} berhasil dibuat.`
+      );
+      setTimeout(() => setPeriodFeedback(''), 3500);
+    } catch (err) {
+      setPeriodFeedback(
+        err instanceof Error ? err.message : 'Gagal membuat periode tahun ajaran.'
+      );
+    }
+  }
+
+  async function handleDuplicateSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!targetPeriod || selectedSourceIds.length === 0) return;
+    setDuplicating(true);
+    setDupResult('');
+    try {
+      const res = await onDuplicateActivities({
+        sourceActivityIds: selectedSourceIds,
+        targetTahunAjaran: targetPeriod.tahunAjaran,
+        targetSemester: targetPeriod.semester,
+        monthOffset,
+        resetQuota,
+        notifyStudents: true,
+      });
+      setDupResult(
+        `${res.count} agenda rutin berhasil disalin ke ${targetPeriod.tahunAjaran} - ${targetPeriod.semester}.`
+      );
+      setSelectedSourceIds([]);
+    } finally {
+      setDuplicating(false);
+    }
+  }
+
+  async function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    await onSaveSettings({ schoolName, motto });
+    setSavedFlag(true);
+    setTimeout(() => setSavedFlag(false), 2500);
+  }
+
+  async function handleAddBlock(e: React.FormEvent) {
+    e.preventDefault();
+    await onAddBlock({
+      type: newBlockType,
+      title: newBlockTitle.trim() || 'Blok Informasi Baru',
+      content: newBlockContent.trim() || 'Konten modul portal sekolah.',
+      tone: newBlockType === 'callout' ? 'teal' : 'neutral',
+    });
+    setNewBlockTitle('');
+    setNewBlockContent('');
+  }
+
+  async function moveBlock(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= sortedBlocks.length) return;
+    const copy = [...sortedBlocks];
+    const [removed] = copy.splice(index, 1);
+    copy.splice(target, 0, removed);
+    await onReorderBlocks(copy.map((b) => b.id));
+  }
+
+  async function handleSendNotif(e: React.FormEvent) {
+    e.preventDefault();
+    if (!notifTitle.trim() || !notifMsg.trim()) return;
+    await onBroadcastNotification({
+      judul: notifTitle.trim(),
+      pesan: notifMsg.trim(),
+      tipe: 'pengumuman',
+      targetAudience: notifTarget,
+      penting: true,
+    });
+    setNotifTitle('');
+    setNotifMsg('');
+    setNotifSent(true);
+    setTimeout(() => setNotifSent(false), 2500);
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-16">
+      <div className="border-b border-[#E7E5E0] pb-5">
+        <p className="text-xs font-medium text-[#6B675F]">
+          Studio Tata Kelola Admin Sekolah
+        </p>
+        <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          Manajemen Tahun Ajaran, Duplikasi Agenda & Modul Portal
+        </h1>
+        <p className="mt-1 text-sm text-[#4A4740]">
+          Kelola siklus Tahun Ajaran (Aktif/Arsip), salin kegiatan rutin antar periode,
+          atur blok Notion beranda, dan siarkan notifikasi real-time.
+        </p>
+      </div>
+
+      {/* Section 1: Manajemen Periode Tahun Ajaran */}
+      <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] pb-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#1C1B18]">
+              1. Manajemen Periode Tahun Ajaran
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6B675F]">
+              Buat tahun ajaran baru, tentukan periode aktif utama, atau ubah periode lama
+              menjadi Arsip (pendaftaran terkunci).
+            </p>
+          </div>
+          {periodFeedback && (
+            <span className="text-xs font-medium text-teal-700">{periodFeedback}</span>
+          )}
+        </div>
+
+        {/* Periods Table */}
+        <div className="overflow-x-auto rounded-lg border border-[#E7E5E0]">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] font-semibold text-[#4A4740]">
+                <th className="px-3.5 py-2.5">Periode Tahun Ajaran</th>
+                <th className="px-3.5 py-2.5">Rentang Tanggal</th>
+                <th className="px-3.5 py-2.5 text-right">Kegiatan</th>
+                <th className="px-3.5 py-2.5">Status</th>
+                <th className="px-3.5 py-2.5 text-right">Aksi Admin</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E7E5E0]">
+              {academicPeriods.map((p) => {
+                const actCount = activities.filter(
+                  (a) => a.tahunAjaran === p.tahunAjaran && a.semester === p.semester
+                ).length;
+                const isSelected = p.id === selectedPeriodId;
+                return (
+                  <tr key={p.id} className={isSelected ? 'bg-[#FAF9F7]' : ''}>
+                    <td className="px-3.5 py-3">
+                      <p className="font-semibold text-[#1C1B18]">
+                        {p.tahunAjaran} - {p.semester}
+                        {p.isDefault && (
+                          <span className="ml-2 font-normal text-teal-700">
+                            (Utama)
+                          </span>
+                        )}
+                      </p>
+                      {p.catatan && (
+                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{p.catatan}</p>
+                      )}
+                    </td>
+                    <td className="px-3.5 py-3 font-mono text-[#4A4740] tabular-nums whitespace-nowrap">
+                      {formatRentangTanggal(p.tanggalMulai, p.tanggalSelesai)}
+                    </td>
+                    <td className="px-3.5 py-3 text-right font-mono font-semibold text-[#1C1B18] tabular-nums">
+                      {actCount}
+                    </td>
+                    <td className="px-3.5 py-3 whitespace-nowrap">
+                      <span
+                        className={`font-semibold ${
+                          p.status === 'Aktif' ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onSelectPeriod(p.id)}
+                          className="rounded border border-[#D6D3CB] px-2.5 py-1 font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                        >
+                          {isSelected ? 'Sedang Dibuka' : 'Buka'}
+                        </button>
+                        {!p.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdatePeriod(p.id, { isDefault: true, status: 'Aktif' })
+                            }
+                            className="rounded border border-[#D6D3CB] px-2.5 py-1 font-medium text-teal-700 hover:bg-teal-50"
+                          >
+                            Jadikan Utama
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdatePeriod(p.id, {
+                              status: (p.status === 'Aktif'
+                                ? 'Arsip'
+                                : 'Aktif') as PeriodStatus,
+                            })
+                          }
+                          disabled={p.isDefault && p.status === 'Aktif'}
+                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] px-2.5 py-1 font-medium text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-35"
+                          title={
+                            p.isDefault
+                              ? 'Jadikan periode lain sebagai utama sebelum mengarsipkan'
+                              : 'Ubah status Aktif / Arsip'
+                          }
+                        >
+                          <Archive className="h-3 w-3" />
+                          {p.status === 'Aktif' ? 'Arsipkan' : 'Aktifkan'}
+                        </button>
+                        {!p.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() => onDeletePeriod(p.id)}
+                            className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                            title="Hapus periode"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Add New Academic Period Form */}
+        <form
+          onSubmit={handleCreatePeriod}
+          className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3"
+        >
+          <p className="text-xs font-semibold text-[#1C1B18]">
+            Buat & Aktifkan Tahun Ajaran / Semester Baru
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className="block text-[11px] font-medium text-[#6B675F]">
+                Tahun Ajaran
+              </label>
+              <input
+                type="text"
+                required
+                value={newTahunAjaran}
+                onChange={(e) => setNewTahunAjaran(e.target.value)}
+                placeholder="2027/2028"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#6B675F]">
+                Semester
+              </label>
+              <select
+                value={newSemester}
+                onChange={(e) => setNewSemester(e.target.value as 'Ganjil' | 'Genap')}
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs"
+              >
+                <option value="Ganjil">Ganjil</option>
+                <option value="Genap">Genap</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#6B675F]">
+                Tanggal Mulai
+              </label>
+              <input
+                type="date"
+                value={newStart}
+                onChange={(e) => setNewStart(e.target.value)}
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#6B675F]">
+                Tanggal Selesai
+              </label>
+              <input
+                type="date"
+                value={newEnd}
+                onChange={(e) => setNewEnd(e.target.value)}
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 font-mono text-xs"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#4A4740]">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={setAsDefault}
+                  onChange={(e) => setSetAsDefault(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-[#D6D3CB]"
+                />
+                Aktifkan sebagai periode utama
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={archivePrev}
+                  onChange={(e) => setArchivePrev(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-[#D6D3CB]"
+                />
+                Arsipkan periode sebelumnya
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              Buat Tahun Ajaran Baru
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Section 2: Duplikasi Agenda Rutin ke Tahun Ajaran Baru */}
+      <form
+        onSubmit={handleDuplicateSubmit}
+        className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] pb-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#1C1B18]">
+              2. Duplikasi Agenda Rutin ke Tahun Ajaran Baru
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6B675F]">
+              Salin kegiatan rutin (seperti MPLS, ASAS, PORAK, Festival Seni) ke periode
+              tujuan dengan penyesuaian tanggal otomatis dan reset kuota pendaftar menjadi 0.
+            </p>
+          </div>
+          {dupResult && (
+            <span className="text-xs font-semibold text-emerald-700">{dupResult}</span>
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className="block text-xs font-medium text-[#6B675F]">
+              Dari Periode Sumber
+            </label>
+            <select
+              value={sourcePeriodId}
+              onChange={(e) => {
+                setSourcePeriodId(e.target.value);
+                setSelectedSourceIds([]);
+              }}
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium"
+            >
+              {academicPeriods.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.tahunAjaran} - {p.semester} ({p.status})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#6B675F]">
+              Ke Periode Tujuan
+            </label>
+            <select
+              value={targetPeriodId}
+              onChange={(e) => setTargetPeriodId(e.target.value)}
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium"
+            >
+              {academicPeriods.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.tahunAjaran} - {p.semester} ({p.status})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#6B675F]">
+              Penyesuaian Tanggal
+            </label>
+            <select
+              value={monthOffset}
+              onChange={(e) => setMonthOffset(Number(e.target.value))}
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium"
+            >
+              <option value={12}>+12 Bulan (Tahun Ajaran Berikutnya)</option>
+              <option value={6}>+6 Bulan (Semester Berikutnya)</option>
+              <option value={24}>+24 Bulan (2 Tahun Berikutnya)</option>
+              <option value={0}>Tetap (0 Bulan)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Selectable Source Activities with Live Date Shift Preview */}
+        <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3.5">
+          <div className="mb-2.5 flex items-center justify-between">
+            <p className="text-xs font-semibold text-[#1C1B18]">
+              Pilih Kegiatan Rutin Sumber ({sourceActivities.length} tersedia)
+            </p>
+            <div className="flex items-center gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => setSelectedSourceIds(sourceActivities.map((a) => a.id))}
+                className="font-medium text-teal-700 hover:underline"
+              >
+                Pilih Semua
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedSourceIds([])}
+                className="font-medium text-[#6B675F] hover:underline"
+              >
+                Bersihkan
+              </button>
+            </div>
+          </div>
+
+          {sourceActivities.length === 0 ? (
+            <p className="py-4 text-center text-xs text-[#6B675F]">
+              Tidak ada kegiatan di periode sumber ini.
+            </p>
+          ) : (
+            <div className="max-h-60 divide-y divide-[#E7E5E0] overflow-y-auto rounded-md border border-[#E7E5E0] bg-white">
+              {sourceActivities.map((act) => {
+                const checked = selectedSourceIds.includes(act.id);
+                const shiftedStart = shiftDateByMonths(act.tanggalMulai, monthOffset);
+                const shiftedEnd = shiftDateByMonths(act.tanggalSelesai, monthOffset);
+                return (
+                  <label
+                    key={act.id}
+                    className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 hover:bg-[#FAF9F7]"
+                  >
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSourceActivity(act.id)}
+                        className="mt-0.5 h-4 w-4 rounded border-[#D6D3CB]"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[#1C1B18]">
+                          {act.nama}
+                        </p>
+                        <p className="text-[11px] text-[#6B675F]">
+                          {act.kategori} · Kuota {act.kuota} kursi
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right font-mono text-[11px] tabular-nums shrink-0">
+                      <p className="text-[#8C877D]">
+                        {formatRentangTanggal(act.tanggalMulai, act.tanggalSelesai)}
+                      </p>
+                      <p className="font-medium text-teal-700">
+                        → {formatRentangTanggal(shiftedStart, shiftedEnd)}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-xs text-[#4A4740]">
+            <input
+              type="checkbox"
+              checked={resetQuota}
+              onChange={(e) => setResetQuota(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-[#D6D3CB]"
+            />
+            Reset jumlah pendaftar menjadi 0 & buka pendaftaran ulang
+          </label>
+          <button
+            type="submit"
+            disabled={duplicating || selectedSourceIds.length === 0 || !targetPeriod}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-45"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            {duplicating
+              ? 'Menyalin Agenda...'
+              : `Duplikasi ${selectedSourceIds.length} Agenda ke ${
+                  targetPeriod
+                    ? `${targetPeriod.tahunAjaran} - ${targetPeriod.semester}`
+                    : 'Tujuan'
+                }`}
+          </button>
+        </div>
+      </form>
+
+      {/* Section 3: School Workspace Identity Settings */}
+      <form
+        onSubmit={handleSaveSettings}
+        className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+          <h2 className="text-base font-semibold text-[#1C1B18]">
+            3. Identitas Portal Sekolah
+          </h2>
+          {savedFlag && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+              <Check className="h-3.5 w-3.5" />
+              Perubahan tersimpan
+            </span>
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-[#6B675F]">Nama Sekolah</label>
+            <input
+              type="text"
+              value={schoolName}
+              onChange={(e) => setSchoolName(e.target.value)}
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#6B675F]">
+              Deskripsi / Motto Portal
+            </label>
+            <input
+              type="text"
+              value={motto}
+              onChange={(e) => setMotto(e.target.value)}
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+          >
+            Simpan Identitas Portal
+          </button>
+        </div>
+      </form>
+
+      {/* Section 4: Modular Blocks Structure */}
+      <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4">
+        <div className="border-b border-[#E7E5E0] pb-3">
+          <h2 className="text-base font-semibold text-[#1C1B18]">
+            4. Susunan Blok Modul Halaman Beranda
+          </h2>
+          <p className="mt-0.5 text-xs text-[#6B675F]">
+            Atur urutan tampil, sembunyikan sementara, atau tambahkan blok informasi baru.
+          </p>
+        </div>
+
+        <div className="divide-y divide-[#E7E5E0]">
+          {sortedBlocks.map((block, index) => (
+            <div
+              key={block.id}
+              className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#1C1B18]">
+                  <span className="mr-2 font-mono text-xs text-[#6B675F] tabular-nums">
+                    0{index + 1}.
+                  </span>
+                  {block.title || block.type}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-[#6B675F]">
+                  Jenis: {block.type} · Status:{' '}
+                  {block.visible ? 'Ditampilkan' : 'Disembunyikan'}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => moveBlock(index, -1)}
+                  disabled={index === 0}
+                  className="rounded border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                  title="Naikkan"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveBlock(index, 1)}
+                  disabled={index === sortedBlocks.length - 1}
+                  className="rounded border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                  title="Turunkan"
+                >
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateBlock(block.id, { visible: !block.visible })}
+                  className="inline-flex items-center gap-1 rounded border border-[#E7E5E0] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                >
+                  {block.visible ? (
+                    <>
+                      <Eye className="h-3.5 w-3.5" />
+                      Tampil
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" />
+                      Tersembunyi
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDeleteBlock(block.id)}
+                  className="rounded border border-[#E7E5E0] p-1.5 text-rose-700 hover:bg-rose-50"
+                  title="Hapus blok"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <form
+          onSubmit={handleAddBlock}
+          className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3"
+        >
+          <p className="text-xs font-semibold text-[#1C1B18]">Tambah Blok Modul Baru</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <select
+              value={newBlockType}
+              onChange={(e) => setNewBlockType(e.target.value as BlockType)}
+              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs"
+            >
+              <option value="callout">Callout Pengumuman</option>
+              <option value="heading">Sub-Judul Bagian</option>
+              <option value="text">Paragraf Informasi</option>
+              <option value="checklist">Checklist Siswa</option>
+              <option value="registration_cta">Kartu CTA Pendaftaran</option>
+              <option value="kaldik_summary">Ringkasan Kaldik</option>
+              <option value="schedule_highlight">Sorotan Kegiatan</option>
+              <option value="gallery_preview">Pratinjau Galeri</option>
+              <option value="divider">Garis Pemisah</option>
+            </select>
+            <input
+              type="text"
+              value={newBlockTitle}
+              onChange={(e) => setNewBlockTitle(e.target.value)}
+              placeholder="Judul blok modul..."
+              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs sm:col-span-2"
+            />
+          </div>
+          <textarea
+            rows={2}
+            value={newBlockContent}
+            onChange={(e) => setNewBlockContent(e.target.value)}
+            placeholder="Isi teks pengantar modul..."
+            className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs"
+          />
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Tambahkan Blok ke Beranda
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Section 5: Direct Real-Time Schedule Broadcast */}
+      <form
+        onSubmit={handleSendNotif}
+        className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-3"
+      >
+        <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#1C1B18]">
+              5. Siaran Notifikasi Jadwal Real-Time
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6B675F]">
+              Notifikasi langsung muncul di layar seluruh siswa yang sedang membuka portal.
+            </p>
+          </div>
+          {notifSent && (
+            <span className="text-xs font-medium text-emerald-700">
+              Siaran terkirim ke seluruh klien!
+            </span>
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <input
+            type="text"
+            required
+            value={notifTitle}
+            onChange={(e) => setNotifTitle(e.target.value)}
+            placeholder="Contoh: Perubahan Ruang Pembinaan Olimpiade"
+            className="rounded-md border border-[#D6D3CB] px-3 py-2 text-sm sm:col-span-2"
+          />
+          <select
+            value={notifTarget}
+            onChange={(e) => setNotifTarget(e.target.value)}
+            className="rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+          >
+            <option value="Semua Siswa">Semua Siswa</option>
+            <option value="Orang Tua & Staf">Orang Tua & Staf</option>
+            <option value="Kelas XII">Kelas XII</option>
+          </select>
+        </div>
+        <textarea
+          rows={2}
+          required
+          value={notifMsg}
+          onChange={(e) => setNotifMsg(e.target.value)}
+          placeholder="Tulis pengumuman jadwal lengkap beserta waktu dan tempat..."
+          className="w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+        />
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800"
+          >
+            <Send className="h-3.5 w-3.5" />
+            Kirim Notifikasi Real-Time
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

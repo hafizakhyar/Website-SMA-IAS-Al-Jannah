@@ -1,0 +1,6 @@
+{
+  "name": "Portal Kegiatan SMA Negeri 1 Nusantara",
+  "description": "Portal kegiatan sekolah interaktif berbasis modul dengan kalender pendidikan (Kaldik), jadwal kegiatan lengkap, pendaftaran daring siswa, galeri dokumentasi orang tua & staf, serta notifikasi jadwal real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
