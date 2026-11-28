@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Camera, Image as ImageIcon, Plus, Trash2, X } from 'lucide-react';
 import type { AcademicPeriod, ActivityCategory, GalleryItem } from '../types/portal';
+import { FormatToolbar } from './FormatToolbar';
 import { formatTanggal } from '../utils/formatters';
+import { downloadGalleryFormat, parseGalleryCsv } from '../utils/formatTemplates';
 
 interface GalleryViewProps {
   selectedPeriod: AcademicPeriod;
@@ -123,14 +125,26 @@ export function GalleryView({
           </div>
 
           {canManage && (
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Unggah Dokumentasi
-            </button>
+            <>
+              <FormatToolbar
+                onDownloadFormat={() => downloadGalleryFormat(selectedPeriod)}
+                onImportFile={async (file) => {
+                  const items = await parseGalleryCsv(file, selectedPeriod);
+                  for (const item of items) {
+                    await onAddGalleryItem(item);
+                  }
+                  return { imported: items.length };
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Unggah Dokumentasi
+              </button>
+            </>
           )}
         </div>
       </div>

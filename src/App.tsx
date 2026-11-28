@@ -2,20 +2,36 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Lock, Menu, X } from 'lucide-react';
 import { ActivityTableView } from './components/ActivityTableView';
 import { AdminModuleManager } from './components/AdminModuleManager';
+import { AlumniView } from './components/AlumniView';
 import { ArchiveDownloadView } from './components/ArchiveDownloadView';
+import { ClassesView } from './components/ClassesView';
+import { ExtracurricularsView } from './components/ExtracurricularsView';
 import { GalleryView } from './components/GalleryView';
+import { InternshipsView } from './components/InternshipsView';
 import { KaldikView } from './components/KaldikView';
 import { LessonScheduleView } from './components/LessonScheduleView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { NotionBlocksCanvas } from './components/NotionBlocksCanvas';
 import { NotionSidebar } from './components/NotionSidebar';
 import { RegistrationView } from './components/RegistrationView';
+import { StudentsView } from './components/StudentsView';
+import { StudentAchievementsView } from './components/StudentAchievementsView';
+import { StudentAttendanceView } from './components/StudentAttendanceView';
+import { StudentDisciplineView } from './components/StudentDisciplineView';
+import { StudentProfileView } from './components/StudentProfileView';
+import { SubjectsView } from './components/SubjectsView';
+import { TahsinTahfizView } from './components/TahsinTahfizView';
+import { TeachersStaffView } from './components/TeachersStaffView';
 import { INITIAL_PORTAL_DATA } from './data/initialPortalData';
 import type {
   AcademicPeriod,
   ActivityItem,
+  AlumniItem,
   ArchiveDocumentItem,
+  ClassRoomItem,
+  ExtracurricularItem,
   GalleryItem,
+  InternshipItem,
   KaldikItem,
   LessonScheduleItem,
   NotificationItem,
@@ -26,6 +42,13 @@ import type {
   PortalState,
   RegistrationItem,
   RegistrationStatus,
+  StudentAchievementItem,
+  StudentAttendanceItem,
+  StudentDisciplineItem,
+  StudentItem,
+  SubjectItem,
+  TahsinTahfizItem,
+  TeacherStaffItem,
   UserRole,
 } from './types/portal';
 
@@ -33,7 +56,19 @@ const PAGE_LABELS: Record<PageId, string> = {
   beranda: 'Beranda Modul',
   kaldik: 'Kalender Pendidikan',
   'jadwal-pelajaran': 'Jadwal Pelajaran',
-  'tabel-kegiatan': 'Tabel Jadwal Kegiatan',
+  'tahsin-tahfiz': 'Data Tahfiz',
+  'data-alumni': 'Data Alumni',
+  'data-siswa': 'Data Siswa',
+  'profil-siswa': 'Profil Siswa',
+  'data-guru': 'Data Guru & Staf',
+  'data-kelas': 'Data Kelas',
+  'data-pelajaran': 'Data Pelajaran',
+  'data-ekskul': 'Data Ekskul',
+  'data-magang': 'Data Magang',
+  'prestasi-siswa': 'Data Prestasi',
+  'kehadiran-siswa': 'Data Kehadiran',
+  'catatan-kedisiplinan': 'Catatan Kedisiplinan',
+  'tabel-kegiatan': 'Jadwal Kegiatan',
   pendaftaran: 'Pendaftaran Daring',
   galeri: 'Galeri Dokumentasi',
   'unduh-arsip': 'Unduh Arsip',
@@ -64,6 +99,9 @@ export default function App() {
   const [preselectedRegActivityId, setPreselectedRegActivityId] = useState<string | null>(
     null
   );
+  const [preselectedProfileStudentId, setPreselectedProfileStudentId] = useState<string | null>(
+    null
+  );
   const [peekActivityId, setPeekActivityId] = useState<string | null>(null);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<GalleryItem | null>(null);
 
@@ -73,7 +111,10 @@ export default function App() {
   const [adminPinError, setAdminPinError] = useState('');
 
   const isAdmin = role === 'admin';
-  const canManageGallery = role === 'admin' || role === 'staf';
+  const canAccessStaffMenus = role === 'admin' || role === 'guru';
+  const canUseFormats = role === 'admin' || role === 'guru' || role === 'staf';
+  const canManageGallery = canUseFormats;
+  const canManageAlumni = canUseFormats;
 
   const selectedPeriod: AcademicPeriod = useMemo(() => {
     const periods = portal.academicPeriods || INITIAL_PORTAL_DATA.academicPeriods;
@@ -133,6 +174,46 @@ export default function App() {
           s.semester === selectedPeriod.semester
       ),
     [portal.schedules, selectedPeriod]
+  );
+
+  const scopedTahsinTahfiz = useMemo(
+    () =>
+      (portal.tahsinTahfiz || []).filter(
+        (t) =>
+          t.tahunAjaran === selectedPeriod.tahunAjaran &&
+          t.semester === selectedPeriod.semester
+      ),
+    [portal.tahsinTahfiz, selectedPeriod]
+  );
+
+  const scopedAchievements = useMemo(
+    () =>
+      (portal.achievements || []).filter(
+        (a) =>
+          a.tahunAjaran === selectedPeriod.tahunAjaran &&
+          a.semester === selectedPeriod.semester
+      ),
+    [portal.achievements, selectedPeriod]
+  );
+
+  const scopedAttendance = useMemo(
+    () =>
+      (portal.attendance || []).filter(
+        (a) =>
+          a.tahunAjaran === selectedPeriod.tahunAjaran &&
+          a.semester === selectedPeriod.semester
+      ),
+    [portal.attendance, selectedPeriod]
+  );
+
+  const scopedDiscipline = useMemo(
+    () =>
+      (portal.disciplineRecords || []).filter(
+        (d) =>
+          d.tahunAjaran === selectedPeriod.tahunAjaran &&
+          d.semester === selectedPeriod.semester
+      ),
+    [portal.disciplineRecords, selectedPeriod]
   );
 
   const fetchPortal = useCallback(async () => {
@@ -225,6 +306,21 @@ export default function App() {
     }
     setRole(nextRole);
     if (nextRole !== 'admin' && activePage === 'admin-modul') {
+      setActivePage('beranda');
+    } else if (
+      nextRole !== 'admin' &&
+      nextRole !== 'guru' &&
+      (activePage === 'data-siswa' ||
+        activePage === 'profil-siswa' ||
+        activePage === 'data-guru' ||
+        activePage === 'data-kelas' ||
+        activePage === 'data-pelajaran' ||
+        activePage === 'data-ekskul' ||
+        activePage === 'data-magang' ||
+        activePage === 'prestasi-siswa' ||
+        activePage === 'kehadiran-siswa' ||
+        activePage === 'catatan-kedisiplinan')
+    ) {
       setActivePage('beranda');
     }
   }
@@ -368,6 +464,259 @@ export default function App() {
 
   async function deleteSchedule(id: string) {
     const res = await fetch(`/api/schedules/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addAlumni(payload: Omit<AlumniItem, 'id'>) {
+    const res = await fetch('/api/alumni', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateAlumni(id: string, patch: Partial<AlumniItem>) {
+    const res = await fetch(`/api/alumni/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteAlumni(id: string) {
+    const res = await fetch(`/api/alumni/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addStudent(payload: Omit<StudentItem, 'id'>) {
+    const res = await fetch('/api/students', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateStudent(id: string, patch: Partial<StudentItem>) {
+    const res = await fetch(`/api/students/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteStudent(id: string) {
+    const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addTeacher(payload: Omit<TeacherStaffItem, 'id'>) {
+    const res = await fetch('/api/teachers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateTeacher(id: string, patch: Partial<TeacherStaffItem>) {
+    const res = await fetch(`/api/teachers/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteTeacher(id: string) {
+    const res = await fetch(`/api/teachers/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addClassRoom(payload: Omit<ClassRoomItem, 'id'>) {
+    const res = await fetch('/api/classes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateClassRoom(id: string, patch: Partial<ClassRoomItem>) {
+    const res = await fetch(`/api/classes/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteClassRoom(id: string) {
+    const res = await fetch(`/api/classes/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addSubject(payload: Omit<SubjectItem, 'id'>) {
+    const res = await fetch('/api/subjects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateSubject(id: string, patch: Partial<SubjectItem>) {
+    const res = await fetch(`/api/subjects/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteSubject(id: string) {
+    const res = await fetch(`/api/subjects/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addExtracurricular(payload: Omit<ExtracurricularItem, 'id'>) {
+    const res = await fetch('/api/extracurriculars', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateExtracurricular(id: string, patch: Partial<ExtracurricularItem>) {
+    const res = await fetch(`/api/extracurriculars/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteExtracurricular(id: string) {
+    const res = await fetch(`/api/extracurriculars/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addInternship(payload: Omit<InternshipItem, 'id'>) {
+    const res = await fetch('/api/internships', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateInternship(id: string, patch: Partial<InternshipItem>) {
+    const res = await fetch(`/api/internships/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteInternship(id: string) {
+    const res = await fetch(`/api/internships/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addTahsinRecord(payload: Omit<TahsinTahfizItem, 'id'>) {
+    const res = await fetch('/api/tahsin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateTahsinRecord(id: string, patch: Partial<TahsinTahfizItem>) {
+    const res = await fetch(`/api/tahsin/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteTahsinRecord(id: string) {
+    const res = await fetch(`/api/tahsin/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addAchievementRecord(payload: Omit<StudentAchievementItem, 'id'>) {
+    const res = await fetch('/api/achievements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateAchievementRecord(id: string, patch: Partial<StudentAchievementItem>) {
+    const res = await fetch(`/api/achievements/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteAchievementRecord(id: string) {
+    const res = await fetch(`/api/achievements/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addAttendanceRecord(payload: Omit<StudentAttendanceItem, 'id'>) {
+    const res = await fetch('/api/attendance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateAttendanceRecord(id: string, patch: Partial<StudentAttendanceItem>) {
+    const res = await fetch(`/api/attendance/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteAttendanceRecord(id: string) {
+    const res = await fetch(`/api/attendance/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addDisciplineRecord(payload: Omit<StudentDisciplineItem, 'id'>) {
+    const res = await fetch('/api/discipline', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateDisciplineRecord(id: string, patch: Partial<StudentDisciplineItem>) {
+    const res = await fetch(`/api/discipline/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteDisciplineRecord(id: string) {
+    const res = await fetch(`/api/discipline/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
@@ -528,6 +877,16 @@ export default function App() {
     setActivePage('tabel-kegiatan');
   }
 
+  function handleOpenStudentProfile(studentIdOrName: string) {
+    if (!canAccessStaffMenus) return;
+    const key = studentIdOrName.trim().toLowerCase();
+    const matched = (portal.students || []).find(
+      (s) => s.id === studentIdOrName || s.nama.trim().toLowerCase() === key
+    );
+    setPreselectedProfileStudentId(matched ? matched.id : studentIdOrName);
+    setActivePage('profil-siswa');
+  }
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] text-[#1C1B18] print:h-auto print:overflow-visible print:bg-white">
       <NotionSidebar
@@ -544,6 +903,8 @@ export default function App() {
         wsConnected={wsConnected}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
+        menuOrder={portal.settings.menuOrder}
+        onUpdateMenuOrder={(menuOrder) => saveSettings({ menuOrder })}
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible">
@@ -598,6 +959,20 @@ export default function App() {
               className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
             >
               Pelajaran
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('tahsin-tahfiz')}
+              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+            >
+              Data Tahfiz
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('data-alumni')}
+              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+            >
+              Alumni
             </button>
             <button
               type="button"
@@ -685,6 +1060,7 @@ export default function App() {
                   selectedPeriod={selectedPeriod}
                   kaldik={scopedKaldik}
                   isAdmin={isAdmin}
+                  canUseFormats={canUseFormats}
                   onAddKaldik={addKaldik}
                   onDeleteKaldik={deleteKaldik}
                 />
@@ -696,8 +1072,180 @@ export default function App() {
                   selectedPeriod={selectedPeriod}
                   schedules={scopedSchedules}
                   isAdmin={isAdmin}
+                  canUseFormats={canUseFormats}
                   onAddSchedule={addSchedule}
                   onDeleteSchedule={deleteSchedule}
+                />
+              )}
+
+              {activePage === 'tahsin-tahfiz' && (
+                <TahsinTahfizView
+                  settings={portal.settings}
+                  selectedPeriod={selectedPeriod}
+                  records={scopedTahsinTahfiz}
+                  students={portal.students || []}
+                  role={role}
+                  onAddRecord={addTahsinRecord}
+                  onUpdateRecord={updateTahsinRecord}
+                  onDeleteRecord={deleteTahsinRecord}
+                  onSaveSettings={saveSettings}
+                  onBroadcastNotification={broadcastNotification}
+                  onOpenStudentProfile={canAccessStaffMenus ? handleOpenStudentProfile : undefined}
+                />
+              )}
+
+              {activePage === 'data-alumni' && (
+                <AlumniView
+                  schoolName={portal.settings.schoolName}
+                  alumni={portal.alumni || []}
+                  role={role}
+                  canManage={canManageAlumni}
+                  onAddAlumni={addAlumni}
+                  onUpdateAlumni={updateAlumni}
+                  onDeleteAlumni={deleteAlumni}
+                />
+              )}
+
+              {activePage === 'data-siswa' && canAccessStaffMenus && (
+                <StudentsView
+                  schoolName={portal.settings.schoolName}
+                  students={portal.students || []}
+                  canManage={canAccessStaffMenus}
+                  onAddStudent={addStudent}
+                  onUpdateStudent={updateStudent}
+                  onDeleteStudent={deleteStudent}
+                  onOpenStudentProfile={handleOpenStudentProfile}
+                />
+              )}
+
+              {activePage === 'profil-siswa' && canAccessStaffMenus && (
+                <StudentProfileView
+                  settings={portal.settings}
+                  selectedPeriod={selectedPeriod}
+                  students={portal.students || []}
+                  classes={portal.classes || []}
+                  tahsinRecords={portal.tahsinTahfiz || []}
+                  attendanceRecords={portal.attendance || []}
+                  achievementRecords={portal.achievements || []}
+                  disciplineRecords={portal.disciplineRecords || []}
+                  internships={portal.internships || []}
+                  registrations={portal.registrations || []}
+                  preselectedStudentId={preselectedProfileStudentId}
+                  onClearPreselectedStudent={() => setPreselectedProfileStudentId(null)}
+                  onNavigateMenu={setActivePage}
+                  canManage={canAccessStaffMenus}
+                  onUpdateStudent={updateStudent}
+                  onAddTahsin={addTahsinRecord}
+                  onAddAttendance={addAttendanceRecord}
+                  onAddAchievement={addAchievementRecord}
+                  onAddDiscipline={addDisciplineRecord}
+                  onUpdateDiscipline={updateDisciplineRecord}
+                  onDeleteDiscipline={deleteDisciplineRecord}
+                />
+              )}
+
+              {activePage === 'data-guru' && canAccessStaffMenus && (
+                <TeachersStaffView
+                  schoolName={portal.settings.schoolName}
+                  teachers={portal.teachers || []}
+                  canManage={canAccessStaffMenus}
+                  onAddTeacher={addTeacher}
+                  onUpdateTeacher={updateTeacher}
+                  onDeleteTeacher={deleteTeacher}
+                />
+              )}
+
+              {activePage === 'data-kelas' && canAccessStaffMenus && (
+                <ClassesView
+                  schoolName={portal.settings.schoolName}
+                  classes={portal.classes || []}
+                  canManage={canAccessStaffMenus}
+                  onAddClass={addClassRoom}
+                  onUpdateClass={updateClassRoom}
+                  onDeleteClass={deleteClassRoom}
+                />
+              )}
+
+              {activePage === 'data-pelajaran' && canAccessStaffMenus && (
+                <SubjectsView
+                  schoolName={portal.settings.schoolName}
+                  subjects={portal.subjects || []}
+                  canManage={canAccessStaffMenus}
+                  onAddSubject={addSubject}
+                  onUpdateSubject={updateSubject}
+                  onDeleteSubject={deleteSubject}
+                />
+              )}
+
+              {activePage === 'data-ekskul' && canAccessStaffMenus && (
+                <ExtracurricularsView
+                  schoolName={portal.settings.schoolName}
+                  extracurriculars={portal.extracurriculars || []}
+                  canManage={canAccessStaffMenus}
+                  onAddExtracurricular={addExtracurricular}
+                  onUpdateExtracurricular={updateExtracurricular}
+                  onDeleteExtracurricular={deleteExtracurricular}
+                />
+              )}
+
+              {activePage === 'data-magang' && canAccessStaffMenus && (
+                <InternshipsView
+                  schoolName={portal.settings.schoolName}
+                  internships={portal.internships || []}
+                  students={portal.students || []}
+                  canManage={canAccessStaffMenus}
+                  onAddInternship={addInternship}
+                  onUpdateInternship={updateInternship}
+                  onDeleteInternship={deleteInternship}
+                  onOpenStudentProfile={handleOpenStudentProfile}
+                />
+              )}
+
+              {activePage === 'prestasi-siswa' && canAccessStaffMenus && (
+                <StudentAchievementsView
+                  settings={portal.settings}
+                  selectedPeriod={selectedPeriod}
+                  records={scopedAchievements}
+                  students={portal.students || []}
+                  role={role}
+                  onAddRecord={addAchievementRecord}
+                  onUpdateRecord={updateAchievementRecord}
+                  onDeleteRecord={deleteAchievementRecord}
+                  onSaveSettings={saveSettings}
+                  onBroadcastNotification={broadcastNotification}
+                  onOpenStudentProfile={handleOpenStudentProfile}
+                />
+              )}
+
+              {activePage === 'kehadiran-siswa' && canAccessStaffMenus && (
+                <StudentAttendanceView
+                  settings={portal.settings}
+                  selectedPeriod={selectedPeriod}
+                  records={scopedAttendance}
+                  students={portal.students || []}
+                  role={role}
+                  onAddRecord={addAttendanceRecord}
+                  onUpdateRecord={updateAttendanceRecord}
+                  onDeleteRecord={deleteAttendanceRecord}
+                  onSaveSettings={saveSettings}
+                  onBroadcastNotification={broadcastNotification}
+                  onOpenStudentProfile={handleOpenStudentProfile}
+                />
+              )}
+
+              {activePage === 'catatan-kedisiplinan' && canAccessStaffMenus && (
+                <StudentDisciplineView
+                  settings={portal.settings}
+                  selectedPeriod={selectedPeriod}
+                  records={scopedDiscipline}
+                  students={portal.students || []}
+                  role={role}
+                  onAddRecord={addDisciplineRecord}
+                  onUpdateRecord={updateDisciplineRecord}
+                  onDeleteRecord={deleteDisciplineRecord}
+                  onSaveSettings={saveSettings}
+                  onBroadcastNotification={broadcastNotification}
+                  onOpenStudentProfile={handleOpenStudentProfile}
                 />
               )}
 
@@ -707,6 +1255,7 @@ export default function App() {
                   activities={scopedActivities}
                   allKaldik={portal.kaldik}
                   isAdmin={isAdmin}
+                  canUseFormats={canUseFormats}
                   onQuickRegister={handleQuickRegister}
                   onAddActivity={addActivity}
                   onUpdateActivity={updateActivity}
@@ -721,8 +1270,10 @@ export default function App() {
                   selectedPeriod={selectedPeriod}
                   activities={scopedActivities}
                   registrations={scopedRegistrations}
+                  students={portal.students || []}
                   preselectedActivityId={preselectedRegActivityId}
                   isAdmin={isAdmin}
+                  canUseFormats={canUseFormats}
                   onSubmitRegistration={submitRegistration}
                   onUpdateRegistrationStatus={updateRegistrationStatus}
                 />
@@ -745,6 +1296,7 @@ export default function App() {
                   portal={portal}
                   selectedPeriod={selectedPeriod}
                   isAdmin={isAdmin}
+                  canUseFormats={canUseFormats}
                   onAddArchive={addArchive}
                   onUpdateArchive={updateArchive}
                   onDeleteArchive={deleteArchive}

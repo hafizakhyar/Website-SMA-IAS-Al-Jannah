@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import type { AcademicPeriod, KaldikCategory, KaldikItem } from '../types/portal';
+import { FormatToolbar } from './FormatToolbar';
 import { formatRentangTanggal, getKaldikCategoryAccent } from '../utils/formatters';
+import { downloadKaldikFormat, parseKaldikCsv } from '../utils/formatTemplates';
 
 interface KaldikViewProps {
   selectedPeriod: AcademicPeriod;
   kaldik: KaldikItem[];
   isAdmin: boolean;
+  canUseFormats?: boolean;
   onAddKaldik: (payload: Omit<KaldikItem, 'id'>) => Promise<void>;
   onDeleteKaldik: (id: string) => Promise<void>;
 }
@@ -59,9 +62,11 @@ export function KaldikView({
   selectedPeriod,
   kaldik,
   isAdmin,
+  canUseFormats,
   onAddKaldik,
   onDeleteKaldik,
 }: KaldikViewProps) {
+  const canInput = isAdmin || Boolean(canUseFormats);
   const [viewMode, setViewMode] = useState<'kalender' | 'tabel'>('kalender');
   const [kategoriFilter, setKategoriFilter] = useState<'Semua' | KaldikCategory>('Semua');
   const [currentMonth, setCurrentMonth] = useState({ year: 2026, month: 11 });
@@ -187,21 +192,33 @@ export function KaldikView({
               Tabel Lini Masa
             </button>
           </div>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Tambah Agenda Kaldik
-            </button>
+          {canInput && (
+            <>
+              <FormatToolbar
+                onDownloadFormat={() => downloadKaldikFormat(selectedPeriod)}
+                onImportFile={async (file) => {
+                  const items = await parseKaldikCsv(file, selectedPeriod);
+                  for (const item of items) {
+                    await onAddKaldik(item);
+                  }
+                  return { imported: items.length };
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Agenda Kaldik
+              </button>
+            </>
           )}
         </div>
       </div>
 
-      {/* Admin Add Kaldik Form */}
-      {isAdmin && showAddForm && (
+      {/* Admin / Guru Add Kaldik Form */}
+      {canInput && showAddForm && (
         <form
           onSubmit={handleAddSubmit}
           className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"

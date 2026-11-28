@@ -6,13 +6,16 @@ import type {
   LessonScheduleItem,
   SubjectGroup,
 } from '../types/portal';
+import { FormatToolbar } from './FormatToolbar';
 import { exportLessonsToCsv } from '../utils/formatters';
+import { downloadScheduleFormat, parseScheduleCsv } from '../utils/formatTemplates';
 
 interface LessonScheduleViewProps {
   schoolName?: string;
   selectedPeriod: AcademicPeriod;
   schedules: LessonScheduleItem[];
   isAdmin: boolean;
+  canUseFormats?: boolean;
   onAddSchedule: (payload: Omit<LessonScheduleItem, 'id'>) => Promise<void>;
   onDeleteSchedule: (id: string) => Promise<void>;
 }
@@ -45,9 +48,11 @@ export function LessonScheduleView({
   selectedPeriod,
   schedules,
   isAdmin,
+  canUseFormats,
   onAddSchedule,
   onDeleteSchedule,
 }: LessonScheduleViewProps) {
+  const canInput = isAdmin || Boolean(canUseFormats);
   const [viewMode, setViewMode] = useState<'tabel' | 'matriks'>('tabel');
   const [search, setSearch] = useState('');
   const [dayFilter, setDayFilter] = useState<'Semua' | DayOfWeek>('Semua');
@@ -270,21 +275,33 @@ export function LessonScheduleView({
             Unduh CSV
           </button>
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Tambah Jadwal
-            </button>
+          {canInput && (
+            <>
+              <FormatToolbar
+                onDownloadFormat={() => downloadScheduleFormat(selectedPeriod)}
+                onImportFile={async (file) => {
+                  const items = await parseScheduleCsv(file, selectedPeriod);
+                  for (const item of items) {
+                    await onAddSchedule(item);
+                  }
+                  return { imported: items.length };
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Jadwal
+              </button>
+            </>
           )}
         </div>
       </div>
 
-      {/* Admin Add Schedule Form */}
-      {isAdmin && showAddForm && (
+      {/* Admin / Guru Add Schedule Form */}
+      {canInput && showAddForm && (
         <form
           onSubmit={handleAdd}
           className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"

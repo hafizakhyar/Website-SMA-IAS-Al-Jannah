@@ -1,11 +1,22 @@
 import type {
   ActivityItem,
   ActivityStatus,
+  AlumniItem,
   ArchiveDocumentItem,
+  ClassRoomItem,
+  ExtracurricularItem,
+  InternshipItem,
   KaldikCategory,
   KaldikItem,
   LessonScheduleItem,
   NotificationType,
+  StudentAchievementItem,
+  StudentAttendanceItem,
+  StudentDisciplineItem,
+  StudentItem,
+  SubjectItem,
+  TahsinTahfizItem,
+  TeacherStaffItem,
 } from '../types/portal';
 
 const BULAN_ID = [
@@ -245,6 +256,340 @@ export function exportLessonsToCsv(
       l.kelompok,
       l.guru,
       l.ruang,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportAlumniToCsv(
+  alumni: AlumniItem[],
+  filenamePrefix = 'data-alumni'
+): void {
+  const headers = ['Tahun Lulusan', 'Nama', 'Jurusan', 'Kampus', 'Jalur'];
+  const rows = alumni.map((a) =>
+    [a.tahunLulusan, a.nama, a.jurusan, a.kampus, a.jalur].map(escapeCsvCell).join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportStudentsToCsv(
+  students: StudentItem[],
+  filenamePrefix = 'data-siswa'
+): void {
+  const headers = ['NIS / NISN', 'Nama Siswa', 'Kelas', 'Jenis Kelamin', 'Tahun Masuk', 'Status'];
+  const rows = students.map((s) =>
+    [s.nis, s.nama, s.kelas, s.jenisKelamin, s.tahunMasuk, s.status]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportTeachersToCsv(
+  teachers: TeacherStaffItem[],
+  filenamePrefix = 'data-guru-staf'
+): void {
+  const headers = ['NIP / NUPTK', 'Nama Lengkap', 'Jabatan', 'Bidang / Mapel', 'Status Kepegawaian', 'No. HP'];
+  const rows = teachers.map((t) =>
+    [t.nip, t.nama, t.jabatan, t.bidang, t.statusKepegawaian, t.noHp]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportClassesToCsv(
+  classes: ClassRoomItem[],
+  filenamePrefix = 'data-kelas'
+): void {
+  const headers = ['Tingkat', 'Nama Kelas', 'Program / Peminatan', 'Wali Kelas', 'Ruang', 'Jumlah Siswa', 'Kapasitas'];
+  const rows = classes.map((c) =>
+    [c.tingkat, c.namaKelas, c.program, c.waliKelas, c.ruang, c.jumlahSiswa, c.kapasitas]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportSubjectsToCsv(
+  subjects: SubjectItem[],
+  filenamePrefix = 'data-pelajaran'
+): void {
+  const headers = ['Kode Mapel', 'Nama Mata Pelajaran', 'Kelompok', 'Tingkat', 'JP / Minggu', 'Guru Pengampu', 'KKM'];
+  const rows = subjects.map((s) =>
+    [s.kode, s.namaPelajaran, s.kelompok, s.tingkat, s.jpPerMinggu, s.guruPengampu, s.kkm]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportExtracurricularsToCsv(
+  items: ExtracurricularItem[],
+  filenamePrefix = 'data-ekskul'
+): void {
+  const headers = [
+    'Kode',
+    'Nama Ekstrakurikuler',
+    'Bidang',
+    'Hari Latihan',
+    'Waktu',
+    'Tempat',
+    'Pembina',
+    'Jumlah Anggota',
+    'Status',
+  ];
+  const rows = items.map((e) =>
+    [
+      e.kode,
+      e.namaEkskul,
+      e.bidang,
+      e.jadwalHari,
+      e.waktu,
+      e.tempat,
+      e.pembina,
+      e.jumlahAnggota,
+      e.status,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportInternshipsToCsv(
+  items: InternshipItem[],
+  filenamePrefix = 'data-magang'
+): void {
+  const headers = [
+    'Nama Siswa',
+    'Kelas',
+    'Instansi / Mitra',
+    'Bidang Magang',
+    'Periode',
+    'Pembimbing Sekolah',
+    'Status',
+  ];
+  const rows = items.map((m) =>
+    [
+      m.namaSiswa,
+      m.kelas,
+      m.instansi,
+      m.bidang,
+      m.periode,
+      m.pembimbingSekolah,
+      m.status,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportTahsinToCsv(
+  records: TahsinTahfizItem[],
+  filenamePrefix = 'capaian-tahsin-tahfiz'
+): void {
+  const headers = [
+    'Tahun Ajaran',
+    'Semester',
+    'Nama Siswa',
+    'Kelas',
+    'Program',
+    'Surah / Jilid',
+    'Capaian Juz',
+    'Predikat',
+    'Status Target',
+    'Pembina',
+    'Tanggal Setoran',
+    'Catatan',
+  ];
+  const rows = records.map((r) =>
+    [
+      r.tahunAjaran,
+      r.semester,
+      r.namaSiswa,
+      r.kelas,
+      r.program,
+      r.surahAtauJilid,
+      r.juzTercapai,
+      r.predikat,
+      r.statusTarget,
+      r.pembina,
+      r.tanggalSetoran,
+      r.catatan,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportAchievementsToCsv(
+  records: StudentAchievementItem[],
+  filenamePrefix = 'prestasi-siswa'
+): void {
+  const headers = [
+    'Tahun Ajaran',
+    'Semester',
+    'Nama Siswa',
+    'Kelas',
+    'Nama Prestasi / Lomba',
+    'Kategori',
+    'Tingkat',
+    'Peringkat / Capaian',
+    'Penyelenggara',
+    'Pembimbing',
+    'Tanggal Raih',
+    'Catatan',
+  ];
+  const rows = records.map((r) =>
+    [
+      r.tahunAjaran,
+      r.semester,
+      r.namaSiswa,
+      r.kelas,
+      r.namaPrestasi,
+      r.kategori,
+      r.tingkat,
+      r.peringkat,
+      r.penyelenggara,
+      r.pembimbing,
+      r.tanggalRaih,
+      r.catatan,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportAttendanceToCsv(
+  records: StudentAttendanceItem[],
+  filenamePrefix = 'kehadiran-siswa'
+): void {
+  const headers = [
+    'Tahun Ajaran',
+    'Semester',
+    'Tanggal',
+    'Nama Siswa',
+    'Kelas',
+    'Status Kehadiran',
+    'Sesi / Mata Pelajaran',
+    'Waktu Catat',
+    'Dicatat Oleh',
+    'Keterangan',
+    'Tindak Lanjut',
+  ];
+  const rows = records.map((r) =>
+    [
+      r.tahunAjaran,
+      r.semester,
+      r.tanggal,
+      r.namaSiswa,
+      r.kelas,
+      r.status,
+      r.sesi,
+      r.waktuCatat,
+      r.dicatatOleh,
+      r.keterangan,
+      r.tindakLanjut,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportDisciplineToCsv(
+  records: StudentDisciplineItem[],
+  filenamePrefix = 'kedisiplinan-siswa'
+): void {
+  const headers = [
+    'Tahun Ajaran',
+    'Semester',
+    'Tanggal',
+    'Nama Siswa',
+    'Kelas',
+    'Kategori',
+    'Jenis Catatan',
+    'Poin',
+    'Pelapor',
+    'Deskripsi',
+    'Tindak Lanjut',
+    'Status',
+  ];
+  const rows = records.map((r) =>
+    [
+      r.tahunAjaran,
+      r.semester,
+      r.tanggal,
+      r.namaSiswa,
+      r.kelas,
+      r.kategori,
+      r.jenis,
+      r.poin,
+      r.pelapor,
+      r.deskripsi,
+      r.tindakLanjut,
+      r.status,
     ]
       .map(escapeCsvCell)
       .join(',')

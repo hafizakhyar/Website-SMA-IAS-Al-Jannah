@@ -48,6 +48,106 @@ export async function listDriveFiles(
   return data.files || [];
 }
 
+export async function listDriveFolders(
+  accessToken: string,
+  parentFolderId = 'root',
+  searchQuery = ''
+): Promise<DriveFileItem[]> {
+  const conditions: string[] = [
+    "mimeType = 'application/vnd.google-apps.folder'",
+    'trashed = false',
+  ];
+
+  if (searchQuery.trim()) {
+    const escaped = searchQuery.trim().replace(/'/g, "\\'");
+    conditions.push(`name contains '${escaped}'`);
+  } else if (parentFolderId) {
+    const safeParent = parentFolderId.replace(/'/g, "\\'");
+    conditions.push(`'${safeParent}' in parents`);
+  }
+
+  const params = new URLSearchParams({
+    q: conditions.join(' and '),
+    pageSize: '40',
+    orderBy: 'name',
+    fields: 'files(id,name,mimeType,modifiedTime,webViewLink,owners(displayName))',
+    supportsAllDrives: 'true',
+    includeItemsFromAllDrives: 'true',
+  });
+
+  const res = await fetch(`${DRIVE_API_BASE}/files?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Google Drive Folder API (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as { files?: DriveFileItem[] };
+  return data.files || [];
+}
+
+export async function listDriveFolderItems(
+  accessToken: string,
+  folderId: string
+): Promise<DriveFileItem[]> {
+  const safeId = folderId.replace(/'/g, "\\'");
+  const params = new URLSearchParams({
+    q: `'${safeId}' in parents and trashed = false`,
+    pageSize: '50',
+    orderBy: 'folder,modifiedTime desc',
+    fields: 'files(id,name,mimeType,size,modifiedTime,webViewLink,owners(displayName))',
+    supportsAllDrives: 'true',
+    includeItemsFromAllDrives: 'true',
+  });
+
+  const res = await fetch(`${DRIVE_API_BASE}/files?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Gagal memuat isi folder Drive (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as { files?: DriveFileItem[] };
+  return data.files || [];
+}
+
+export async function createDriveFolder(
+  accessToken: string,
+  name: string,
+  parentFolderId?: string
+): Promise<DriveFileItem> {
+  const body: { name: string; mimeType: string; parents?: string[] } = {
+    name: name.trim(),
+    mimeType: 'application/vnd.google-apps.folder',
+  };
+  if (parentFolderId && parentFolderId !== 'root') {
+    body.parents = [parentFolderId];
+  }
+
+  const res = await fetch(
+    `${DRIVE_API_BASE}/files?fields=id,name,mimeType,modifiedTime,webViewLink`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    }
+  );
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Gagal membuat folder Drive (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  return (await res.json()) as DriveFileItem;
+}
+
 export interface DrivePreviewResult {
   kind: 'text' | 'pdf' | 'image' | 'embed-only';
   textContent?: string;
@@ -147,12 +247,17 @@ export async function uploadFileToDrive(
     mimeType: string;
     content: Blob | string;
     description?: string;
+    parentFolderId?: string;
   }
 ): Promise<DriveFileItem> {
-  const metadata = {
+  const metadata: { name: string; description: string; parents?: string[] } = {
     name: input.name,
-    description: input.description || 'Diunggah dari Portal Kegiatan SMA ISLAM ALAM DAN SAINS AL-JANNAH',
+    description:
+      input.description || 'Diunggah dari Portal Kegiatan SMA ISLAM ALAM DAN SAINS AL-JANNAH',
   };
+  if (input.parentFolderId && input.parentFolderId !== 'root') {
+    metadata.parents = [input.parentFolderId];
+  }
 
   const form = new FormData();
   form.append(

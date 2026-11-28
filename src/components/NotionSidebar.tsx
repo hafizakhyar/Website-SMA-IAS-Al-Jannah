@@ -1,15 +1,32 @@
+import { useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Bell,
+  BookMarked,
   BookOpen,
+  BookText,
+  Briefcase,
+  CalendarCheck2,
   CalendarDays,
   ClipboardCheck,
+  Compass,
+  ContactRound,
   FolderDown,
   GraduationCap,
+  GripVertical,
   Images,
   LayoutGrid,
   Lock,
+  RotateCcw,
+  School,
+  ShieldAlert,
   SlidersHorizontal,
   Table2,
+  Trophy,
+  UserCheck,
+  UserCog,
+  Users,
   X,
 } from 'lucide-react';
 import type { AcademicPeriod, PageId, PortalSettings, UserRole } from '../types/portal';
@@ -28,13 +45,33 @@ interface NotionSidebarProps {
   wsConnected: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  menuOrder?: PageId[];
+  onUpdateMenuOrder?: (nextOrder: PageId[]) => Promise<void> | void;
 }
 
-const NAV_ITEMS: { id: PageId; label: string; icon: typeof LayoutGrid; adminOnly?: boolean }[] = [
+const NAV_ITEMS: {
+  id: PageId;
+  label: string;
+  icon: typeof LayoutGrid;
+  adminOnly?: boolean;
+  guruOrAdminOnly?: boolean;
+}[] = [
   { id: 'beranda', label: 'Beranda Modul', icon: LayoutGrid },
   { id: 'kaldik', label: 'Kalender Pendidikan', icon: CalendarDays },
   { id: 'jadwal-pelajaran', label: 'Jadwal Pelajaran', icon: BookOpen },
-  { id: 'tabel-kegiatan', label: 'Tabel Jadwal Kegiatan', icon: Table2 },
+  { id: 'tahsin-tahfiz', label: 'Data Tahfiz', icon: BookMarked },
+  { id: 'data-alumni', label: 'Data Alumni', icon: Users },
+  { id: 'data-siswa', label: 'Data Siswa', icon: UserCheck, guruOrAdminOnly: true },
+  { id: 'profil-siswa', label: 'Profil Siswa', icon: ContactRound, guruOrAdminOnly: true },
+  { id: 'data-guru', label: 'Data Guru & Staf', icon: UserCog, guruOrAdminOnly: true },
+  { id: 'data-kelas', label: 'Data Kelas', icon: School, guruOrAdminOnly: true },
+  { id: 'data-pelajaran', label: 'Data Pelajaran', icon: BookText, guruOrAdminOnly: true },
+  { id: 'data-ekskul', label: 'Data Ekskul', icon: Compass, guruOrAdminOnly: true },
+  { id: 'data-magang', label: 'Data Magang', icon: Briefcase, guruOrAdminOnly: true },
+  { id: 'prestasi-siswa', label: 'Data Prestasi', icon: Trophy, guruOrAdminOnly: true },
+  { id: 'kehadiran-siswa', label: 'Data Kehadiran', icon: CalendarCheck2, guruOrAdminOnly: true },
+  { id: 'catatan-kedisiplinan', label: 'Catatan Kedisiplinan', icon: ShieldAlert, guruOrAdminOnly: true },
+  { id: 'tabel-kegiatan', label: 'Jadwal Kegiatan', icon: Table2 },
   { id: 'pendaftaran', label: 'Pendaftaran Daring', icon: ClipboardCheck },
   { id: 'galeri', label: 'Galeri Dokumentasi', icon: Images },
   { id: 'unduh-arsip', label: 'Unduh Arsip', icon: FolderDown },
@@ -42,9 +79,10 @@ const NAV_ITEMS: { id: PageId; label: string; icon: typeof LayoutGrid; adminOnly
 ];
 
 const ROLE_OPTIONS: { id: UserRole; label: string; desc: string }[] = [
-  { id: 'siswa', label: 'Siswa', desc: 'Daftar & pantau jadwal' },
-  { id: 'orangtua', label: 'Orang Tua & Staf', desc: 'Akses kaldik & galeri' },
-  { id: 'admin', label: 'Admin Sekolah', desc: 'Sunting modul & tahun ajaran' },
+  { id: 'siswa', label: 'Siswa', desc: 'Lihat jadwal, alumni & tahsin' },
+  { id: 'guru', label: 'Guru', desc: 'Kelola siswa, profil & cetak' },
+  { id: 'orangtua', label: 'Orang Tua & Staf', desc: 'Pantau kaldik, tahsin & galeri' },
+  { id: 'admin', label: 'Admin Sekolah', desc: 'Sunting modul, menu & TA' },
 ];
 
 export function NotionSidebar({
@@ -61,10 +99,79 @@ export function NotionSidebar({
   wsConnected,
   mobileOpen,
   onCloseMobile,
+  menuOrder,
+  onUpdateMenuOrder,
 }: NotionSidebarProps) {
   const isAdmin = role === 'admin';
+  const isGuruOrAdmin = role === 'admin' || role === 'guru';
+  const [reorderMode, setReorderMode] = useState(false);
+  const [draggedPageId, setDraggedPageId] = useState<PageId | null>(null);
+
   const currentPeriod =
     academicPeriods.find((p) => p.id === selectedPeriodId) || academicPeriods[0];
+
+  const orderedNavItems = useMemo(() => {
+    const activeOrder = menuOrder && menuOrder.length > 0 ? menuOrder : settings.menuOrder;
+    if (!activeOrder || activeOrder.length === 0) return NAV_ITEMS;
+    const byId = new Map(NAV_ITEMS.map((item) => [item.id, item]));
+    const result: typeof NAV_ITEMS = [];
+    for (const id of activeOrder) {
+      const found = byId.get(id);
+      if (found) {
+        result.push(found);
+        byId.delete(id);
+      }
+    }
+    for (const rest of byId.values()) {
+      result.push(rest);
+    }
+    return result;
+  }, [menuOrder, settings.menuOrder]);
+
+  const visibleNavItems = useMemo(
+    () =>
+      orderedNavItems.filter(
+        (item) => (!item.adminOnly || isAdmin) && (!item.guruOrAdminOnly || isGuruOrAdmin)
+      ),
+    [orderedNavItems, isAdmin, isGuruOrAdmin]
+  );
+
+  function commitOrder(nextIds: PageId[]) {
+    if (!onUpdateMenuOrder) return;
+    void onUpdateMenuOrder(nextIds);
+  }
+
+  function handleMoveItem(index: number, delta: -1 | 1) {
+    if (!isAdmin || !onUpdateMenuOrder) return;
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= visibleNavItems.length) return;
+    const copy = visibleNavItems.map((item) => item.id);
+    const [moved] = copy.splice(index, 1);
+    copy.splice(targetIdx, 0, moved);
+    commitOrder(copy);
+  }
+
+  function handleDropItem(targetId: PageId) {
+    if (!isAdmin || !draggedPageId || draggedPageId === targetId || !onUpdateMenuOrder) {
+      setDraggedPageId(null);
+      return;
+    }
+    const copy = visibleNavItems.map((item) => item.id);
+    const fromIdx = copy.indexOf(draggedPageId);
+    const toIdx = copy.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) {
+      setDraggedPageId(null);
+      return;
+    }
+    const [moved] = copy.splice(fromIdx, 1);
+    copy.splice(toIdx, 0, moved);
+    setDraggedPageId(null);
+    commitOrder(copy);
+  }
+
+  const hasCustomOrder = Boolean(
+    (menuOrder && menuOrder.length > 0) || (settings.menuOrder && settings.menuOrder.length > 0)
+  );
 
   const sidebarContent = (
     <aside className="flex h-full w-[272px] flex-col border-r border-[#E7E5E0] bg-[#F4F3F0] text-[#1C1B18]">
@@ -150,11 +257,91 @@ export function NotionSidebar({
 
       {/* Pages Navigation (Notion Workspace Style) */}
       <div className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="mb-1.5 px-2 text-[11px] font-medium text-[#6B675F]">Halaman Portal</p>
+        <div className="mb-1.5 flex items-center justify-between gap-2 px-2">
+          <p className="text-[11px] font-medium text-[#6B675F]">Halaman Portal</p>
+          {isAdmin && onUpdateMenuOrder && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {reorderMode && hasCustomOrder && (
+                <button
+                  type="button"
+                  onClick={() => commitOrder([])}
+                  className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#6B675F] hover:text-[#1C1B18] whitespace-nowrap"
+                  title="Kembalikan urutan menu bawaan"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setReorderMode((v) => !v)}
+                className={`text-[11px] font-semibold whitespace-nowrap ${
+                  reorderMode ? 'text-teal-700 hover:text-teal-900' : 'text-[#4A4740] hover:text-[#1C1B18]'
+                }`}
+              >
+                {reorderMode ? 'Selesai' : 'Atur Urutan'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {isAdmin && reorderMode && (
+          <p className="mb-2 px-2 text-[11px] text-[#6B675F]">
+            Seret item atau tekan panah naik/turun untuk mengatur urutan menu samping.
+          </p>
+        )}
+
         <nav className="space-y-0.5" aria-label="Navigasi Utama">
-          {NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin).map((item) => {
+          {visibleNavItems.map((item, idx) => {
             const Icon = item.icon;
             const active = activePage === item.id;
+            if (isAdmin && reorderMode) {
+              return (
+                <div
+                  key={item.id}
+                  draggable
+                  onDragStart={() => setDraggedPageId(item.id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => handleDropItem(item.id)}
+                  onDragEnd={() => setDraggedPageId(null)}
+                  className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1.5 text-sm transition-colors ${
+                    draggedPageId === item.id
+                      ? 'border-[#1C1B18] bg-white opacity-70'
+                      : 'border-[#E7E5E0] bg-white hover:bg-[#FAF9F7]'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2 cursor-grab">
+                    <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#9E9A90]" />
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-[#4A4740]" />
+                    <span className="truncate text-xs font-medium text-[#1C1B18]">
+                      {item.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveItem(idx, -1)}
+                      className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                      title="Naikkan posisi"
+                      aria-label={`Naikkan ${item.label}`}
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === visibleNavItems.length - 1}
+                      onClick={() => handleMoveItem(idx, 1)}
+                      className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                      title="Turunkan posisi"
+                      aria-label={`Turunkan ${item.label}`}
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              );
+            }
             return (
               <button
                 key={item.id}

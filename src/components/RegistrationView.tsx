@@ -5,15 +5,23 @@ import type {
   ActivityItem,
   RegistrationItem,
   RegistrationStatus,
+  StudentItem,
 } from '../types/portal';
+import { FormatToolbar } from './FormatToolbar';
 import { formatRentangTanggal, formatWaktuRelatif } from '../utils/formatters';
+import {
+  downloadRegistrationFormat,
+  parseRegistrationCsv,
+} from '../utils/formatTemplates';
 
 interface RegistrationViewProps {
   selectedPeriod: AcademicPeriod;
   activities: ActivityItem[];
   registrations: RegistrationItem[];
+  students?: StudentItem[];
   preselectedActivityId?: string | null;
   isAdmin: boolean;
+  canUseFormats?: boolean;
   onSubmitRegistration: (payload: {
     activityId: string;
     namaSiswa: string;
@@ -26,16 +34,31 @@ interface RegistrationViewProps {
   onUpdateRegistrationStatus: (id: string, status: RegistrationStatus) => Promise<void>;
 }
 
+const DEFAULT_CLASSES = [
+  '10 X',
+  '10 Y',
+  '10 Z',
+  '11 IPA 1',
+  '11 IPA 2',
+  '11 IPS',
+  '12 IPA 1',
+  '12 IPA 2',
+  '12 IPS',
+];
+
 export function RegistrationView({
   selectedPeriod,
   activities,
   registrations,
+  students = [],
   preselectedActivityId,
   isAdmin,
+  canUseFormats,
   onSubmitRegistration,
   onUpdateRegistrationStatus,
 }: RegistrationViewProps) {
   const isArchived = selectedPeriod.status === 'Arsip';
+  const canInputFormats = isAdmin || Boolean(canUseFormats);
 
   const openActivities = useMemo(
     () =>
@@ -50,7 +73,7 @@ export function RegistrationView({
   );
   const [namaSiswa, setNamaSiswa] = useState('');
   const [nisn, setNisn] = useState('');
-  const [kelas, setKelas] = useState('XI MIPA 1');
+  const [kelas, setKelas] = useState('10 X');
   const [email, setEmail] = useState('');
   const [noHp, setNoHp] = useState('');
   const [alasan, setAlasan] = useState('');
@@ -58,6 +81,39 @@ export function RegistrationView({
   const [errorMsg, setErrorMsg] = useState('');
   const [receipt, setReceipt] = useState<RegistrationItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const classOptions = useMemo(() => {
+    const extras = Array.from(
+      new Set(students.map((s) => s.kelas).filter((c) => !DEFAULT_CLASSES.includes(c)))
+    ).sort();
+    return [...DEFAULT_CLASSES, ...extras];
+  }, [students]);
+
+  const studentSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: StudentItem[] = [];
+    for (const s of students) {
+      const key = s.nama.trim().toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(s);
+      }
+    }
+    return list.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+  }, [students]);
+
+  function handleStudentNameInput(name: string) {
+    setNamaSiswa(name);
+    const matched = students.find(
+      (s) => s.nama.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    if (matched) {
+      setKelas(matched.kelas);
+      if (matched.nisn || matched.nis) setNisn(matched.nisn || matched.nis);
+      if (matched.emailSiswa) setEmail(matched.emailSiswa);
+      if (matched.noHpOrangTua) setNoHp(matched.noHpOrangTua);
+    }
+  }
 
   useEffect(() => {
     if (preselectedActivityId && activities.some((a) => a.id === preselectedActivityId)) {
@@ -130,18 +186,44 @@ export function RegistrationView({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
-      <div className="border-b border-[#E7E5E0] pb-5">
-        <p className="text-xs font-medium text-[#6B675F]">
-          Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} ·{' '}
-          {selectedPeriod.status}
-        </p>
-        <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
-          Sistem Pendaftaran Daring Siswa
-        </h1>
-        <p className="mt-1 text-sm text-[#4A4740]">
-          Daftarkan diri atau perwakilan kelas secara daring. Status kuota dan notifikasi
-          konfirmasi diperbarui secara langsung.
-        </p>
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-medium text-[#6B675F]">
+            Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} ·{' '}
+            {selectedPeriod.status}
+          </p>
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+            Sistem Pendaftaran Daring Siswa
+          </h1>
+          <p className="mt-1 text-sm text-[#4A4740]">
+            Daftarkan diri atau perwakilan kelas secara daring. Status kuota dan notifikasi
+            konfirmasi diperbarui secara langsung.
+          </p>
+        </div>
+
+        {canInputFormats && (
+          <FormatToolbar
+            disabled={isArchived}
+            onDownloadFormat={() => downloadRegistrationFormat(activities, selectedPeriod)}
+            onImportFile={async (file) => {
+              if (isArchived) {
+                return { imported: 0, message: 'Periode arsip terkunci untuk impor pendaftaran.' };
+              }
+              const rows = await parseRegistrationCsv(file, activities, activityId);
+              let imported = 0;
+              let skipped = 0;
+              for (const row of rows) {
+                try {
+                  await onSubmitRegistration(row);
+                  imported++;
+                } catch {
+                  skipped++;
+                }
+              }
+              return { imported, skipped };
+            }}
+          />
+        )}
       </div>
 
       {/* Archive Read-Only Lock Notice */}
@@ -265,23 +347,31 @@ export function RegistrationView({
                 <input
                   type="text"
                   required
+                  list="registration-students-list"
                   disabled={isArchived}
                   value={namaSiswa}
-                  onChange={(e) => setNamaSiswa(e.target.value)}
-                  placeholder="Contoh: Bagas Adi Nugroho"
+                  onChange={(e) => handleStudentNameInput(e.target.value)}
+                  placeholder="Contoh: Aisyah Humaira"
                   className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none disabled:bg-[#F4F3F0]"
                 />
+                <datalist id="registration-students-list">
+                  {studentSuggestions.map((s) => (
+                    <option key={s.id} value={s.nama}>
+                      {s.kelas} · {s.nis}
+                    </option>
+                  ))}
+                </datalist>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">NISN</label>
+                <label className="block text-xs font-medium text-[#4A4740]">NIS / NISN</label>
                 <input
                   type="text"
                   required
                   disabled={isArchived}
                   value={nisn}
                   onChange={(e) => setNisn(e.target.value)}
-                  placeholder="0081234567"
+                  placeholder="20261001"
                   className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm font-mono text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none disabled:bg-[#F4F3F0]"
                 />
               </div>
@@ -294,17 +384,11 @@ export function RegistrationView({
                   onChange={(e) => setKelas(e.target.value)}
                   className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18] disabled:bg-[#F4F3F0]"
                 >
-                  <option value="X-1">X-1</option>
-                  <option value="X-2">X-2</option>
-                  <option value="X-3">X-3</option>
-                  <option value="X-4">X-4</option>
-                  <option value="XI MIPA 1">XI MIPA 1</option>
-                  <option value="XI MIPA 2">XI MIPA 2</option>
-                  <option value="XI IPS 1">XI IPS 1</option>
-                  <option value="XI IPS 2">XI IPS 2</option>
-                  <option value="XII MIPA 1">XII MIPA 1</option>
-                  <option value="XII MIPA 3">XII MIPA 3</option>
-                  <option value="XII IPS 1">XII IPS 1</option>
+                  {classOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
                 </select>
               </div>
 

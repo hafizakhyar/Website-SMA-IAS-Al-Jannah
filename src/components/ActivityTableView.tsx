@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowUpDown,
   Download,
+  Folder,
+  HardDrive,
   Plus,
   Search,
   Trash2,
@@ -15,18 +17,22 @@ import type {
   ActivityStatus,
   KaldikItem,
 } from '../types/portal';
+import { ActivityDriveFolderPanel } from './ActivityDriveFolderPanel';
+import { FormatToolbar } from './FormatToolbar';
 import {
   exportActivitiesToCsv,
   findKaldikConflicts,
   formatRentangTanggal,
   getActivityStatusColor,
 } from '../utils/formatters';
+import { downloadActivityFormat, parseActivityCsv } from '../utils/formatTemplates';
 
 interface ActivityTableViewProps {
   selectedPeriod: AcademicPeriod;
   activities: ActivityItem[];
   allKaldik: KaldikItem[];
   isAdmin: boolean;
+  canUseFormats?: boolean;
   onQuickRegister: (activityId: string) => void;
   onAddActivity: (payload: Partial<ActivityItem>) => Promise<void>;
   onUpdateActivity: (id: string, patch: Partial<ActivityItem>) => Promise<void>;
@@ -59,6 +65,7 @@ export function ActivityTableView({
   activities,
   allKaldik,
   isAdmin,
+  canUseFormats,
   onQuickRegister,
   onAddActivity,
   onUpdateActivity,
@@ -67,6 +74,7 @@ export function ActivityTableView({
   onClearInitialSelected,
 }: ActivityTableViewProps) {
   const isArchived = selectedPeriod.status === 'Arsip';
+  const canInput = isAdmin || Boolean(canUseFormats);
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'Semua' | ActivityCategory>('Semua');
@@ -102,18 +110,30 @@ export function ActivityTableView({
     }));
   }, [selectedPeriod.id]);
 
-  // Edit date state inside Side-Peek so Kaldik overlap alert reacts live
+  // Edit date & description state inside Side-Peek so Kaldik overlap alert reacts live
   const activePeekId = initialSelectedId || selectedActivityId;
   const peekActivity = activities.find((a) => a.id === activePeekId) || null;
   const [editStartDate, setEditStartDate] = useState('');
   const [editEndDate, setEditEndDate] = useState('');
+  const [editingDesc, setEditingDesc] = useState(false);
+  const [editDescText, setEditDescText] = useState('');
+  const [editReqText, setEditReqText] = useState('');
 
   useEffect(() => {
     if (peekActivity) {
       setEditStartDate(peekActivity.tanggalMulai);
       setEditEndDate(peekActivity.tanggalSelesai);
+      setEditDescText(peekActivity.deskripsi || '');
+      setEditReqText(peekActivity.persyaratan || '');
+      setEditingDesc(false);
     }
-  }, [peekActivity?.id, peekActivity?.tanggalMulai, peekActivity?.tanggalSelesai]);
+  }, [
+    peekActivity?.id,
+    peekActivity?.tanggalMulai,
+    peekActivity?.tanggalSelesai,
+    peekActivity?.deskripsi,
+    peekActivity?.persyaratan,
+  ]);
 
   // Kaldik overlap detection for Add Form and Side-Peek Edit
   const createConflicts = useMemo(
@@ -195,15 +215,26 @@ export function ActivityTableView({
             {selectedPeriod.status} · {activities.length} Kegiatan
           </p>
           <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
-            Tabel Jadwal Kegiatan Lengkap
+            Jadwal Kegiatan
           </h1>
           <p className="mt-1 text-sm text-[#4A4740]">
-            Klik baris kegiatan untuk membuka rincian persyaratan, kuota peserta, atau
-            sunting jadwal (Admin).
+            {canInput
+              ? 'Klik baris kegiatan untuk membuka deskripsi lengkap, persyaratan, penyimpanan folder Google Drive, serta pembaruan jadwal.'
+              : 'Klik baris kegiatan untuk membuka rincian persyaratan, kuota peserta, atau melakukan pendaftaran.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canInput && filtered.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedActivityId(peekActivity?.id || filtered[0].id)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            >
+              <HardDrive className="h-3.5 w-3.5 text-teal-700" />
+              Folder Google Drive
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>
@@ -217,21 +248,33 @@ export function ActivityTableView({
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
           </button>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Tambah Kegiatan
-            </button>
+          {canInput && (
+            <>
+              <FormatToolbar
+                onDownloadFormat={() => downloadActivityFormat(selectedPeriod)}
+                onImportFile={async (file) => {
+                  const items = await parseActivityCsv(file, selectedPeriod);
+                  for (const item of items) {
+                    await onAddActivity(item);
+                  }
+                  return { imported: items.length };
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Kegiatan
+              </button>
+            </>
           )}
         </div>
       </div>
 
-      {/* Admin Add Activity Form */}
-      {isAdmin && showAddForm && (
+      {/* Admin / Guru Add Activity Form */}
+      {canInput && showAddForm && (
         <form
           onSubmit={handleCreateActivity}
           className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
@@ -531,6 +574,20 @@ export function ActivityTableView({
                       <p className="mt-0.5 text-xs text-[#6B675F]">
                         {act.pembina} · {act.pesertaTarget}
                       </p>
+                      {canInput && act.deskripsi && (
+                        <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[#4A4740]">
+                          {act.deskripsi}
+                        </p>
+                      )}
+                      {canInput && (act.driveFolderName || (act.driveFiles && act.driveFiles.length > 0)) && (
+                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-teal-800">
+                          <Folder className="h-3 w-3 shrink-0" />
+                          {act.driveFolderName ? `Drive: ${act.driveFolderName}` : 'Drive Terhubung'}
+                          {act.driveFiles && act.driveFiles.length > 0
+                            ? ` · ${act.driveFiles.length} berkas`
+                            : ''}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap">
                       {act.kategori}
@@ -557,6 +614,17 @@ export function ActivityTableView({
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="inline-flex items-center gap-1.5">
+                        {canInput && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedActivityId(act.id)}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#BFE0DA] bg-[#F2F9F7] px-2.5 py-1 text-xs font-medium text-teal-900 hover:bg-[#E4F4EF]"
+                            title="Buka deskripsi lengkap & folder Google Drive"
+                          >
+                            <HardDrive className="h-3 w-3" />
+                            Drive
+                          </button>
+                        )}
                         {canRegister ? (
                           <button
                             type="button"
@@ -598,7 +666,7 @@ export function ActivityTableView({
             onClick={closePeek}
             aria-hidden="true"
           />
-          <div className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-[#E7E5E0] bg-white shadow-xl">
+          <div className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-[#E7E5E0] bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-[#E7E5E0] px-6 py-4">
               <span className="font-mono text-xs text-[#6B675F] tabular-nums">
                 {peekActivity.kode} · TA {peekActivity.tahunAjaran} ({peekActivity.semester})
@@ -672,19 +740,89 @@ export function ActivityTableView({
                 </div>
               </div>
 
-              <div>
-                <h3 className="text-xs font-semibold text-[#6B675F]">Deskripsi Program</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#1C1B18]">
-                  {peekActivity.deskripsi || 'Tidak ada catatan tambahan.'}
-                </p>
+              <div className="space-y-3 rounded-lg border border-[#E7E5E0] bg-white p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-[#1C1B18]">
+                    Deskripsi Lengkap Program &amp; Persyaratan
+                  </h3>
+                  {canInput && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingDesc((v) => !v)}
+                      className="text-[11px] font-medium text-teal-700 hover:underline"
+                    >
+                      {editingDesc ? 'Batal Sunting' : 'Sunting Deskripsi'}
+                    </button>
+                  )}
+                </div>
+
+                {canInput && editingDesc ? (
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6B675F]">
+                        Deskripsi Lengkap Kegiatan
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={editDescText}
+                        onChange={(e) => setEditDescText(e.target.value)}
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs leading-relaxed text-[#1C1B18]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6B675F]">
+                        Persyaratan Peserta
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={editReqText}
+                        onChange={(e) => setEditReqText(e.target.value)}
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs leading-relaxed text-[#1C1B18]"
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await onUpdateActivity(peekActivity.id, {
+                            deskripsi: editDescText.trim(),
+                            persyaratan: editReqText.trim(),
+                          });
+                          setEditingDesc(false);
+                        }}
+                        className="rounded-md bg-[#1C1B18] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                      >
+                        Simpan Deskripsi
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-[11px] font-medium text-[#6B675F]">Deskripsi Program</p>
+                      <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#1C1B18]">
+                        {peekActivity.deskripsi || 'Belum ada deskripsi lengkap tercatat.'}
+                      </p>
+                    </div>
+                    <div className="border-t border-[#E7E5E0] pt-2.5">
+                      <p className="text-[11px] font-medium text-[#6B675F]">
+                        Persyaratan Peserta
+                      </p>
+                      <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#4A4740]">
+                        {peekActivity.persyaratan}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div>
-                <h3 className="text-xs font-semibold text-[#6B675F]">Persyaratan Peserta</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#4A4740]">
-                  {peekActivity.persyaratan}
-                </p>
-              </div>
+              {/* Google Drive Folder Storage Panel (Admin & Guru) */}
+              {canInput && (
+                <ActivityDriveFolderPanel
+                  activity={peekActivity}
+                  onUpdateActivity={onUpdateActivity}
+                />
+              )}
 
               {/* Admin Inline Quick Schedule Edit + Kaldik Overlap Warning */}
               {isAdmin && (

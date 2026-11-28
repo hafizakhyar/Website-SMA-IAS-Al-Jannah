@@ -1,9 +1,21 @@
-export type UserRole = 'siswa' | 'orangtua' | 'staf' | 'admin';
+export type UserRole = 'siswa' | 'guru' | 'orangtua' | 'staf' | 'admin';
 
 export type PageId =
   | 'beranda'
   | 'kaldik'
   | 'jadwal-pelajaran'
+  | 'tahsin-tahfiz'
+  | 'data-alumni'
+  | 'data-siswa'
+  | 'profil-siswa'
+  | 'data-guru'
+  | 'data-kelas'
+  | 'data-pelajaran'
+  | 'data-ekskul'
+  | 'data-magang'
+  | 'prestasi-siswa'
+  | 'kehadiran-siswa'
+  | 'catatan-kedisiplinan'
   | 'tabel-kegiatan'
   | 'pendaftaran'
   | 'galeri'
@@ -38,6 +50,15 @@ export type ActivityStatus =
   | 'Akan Datang'
   | 'Selesai';
 
+export interface ActivityDriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  webViewLink?: string;
+  uploadedAt: string;
+  uploadedBy?: string;
+}
+
 export interface ActivityItem {
   id: string;
   kode: string;
@@ -57,6 +78,10 @@ export interface ActivityItem {
   deskripsi: string;
   wajib: boolean;
   persyaratan: string;
+  driveFolderId?: string;
+  driveFolderName?: string;
+  driveFolderUrl?: string;
+  driveFiles?: ActivityDriveFile[];
 }
 
 export type KaldikCategory =
@@ -99,6 +124,245 @@ export interface LessonScheduleItem {
   kelompok: SubjectGroup;
   guru: string;
   ruang: string;
+}
+
+export type AlumniPathway =
+  | 'SNBP'
+  | 'SNBT'
+  | 'Mandiri PTN'
+  | 'Kedinasan'
+  | 'PTS / Swasta'
+  | 'Beasiswa'
+  | 'Luar Negeri'
+  | 'Lainnya';
+
+export interface AlumniItem {
+  id: string;
+  tahunLulusan: string;
+  nama: string;
+  jurusan: string;
+  kampus: string;
+  jalur: string;
+  createdAt?: string;
+}
+
+export type StudentStatus = 'Aktif' | 'Mutasi' | 'Lulus' | 'Cuti';
+
+export interface StudentItem {
+  id: string;
+  nis: string;
+  nama: string;
+  kelas: string;
+  jenisKelamin: 'Laki-laki' | 'Perempuan';
+  tahunMasuk: string;
+  status: StudentStatus;
+  fotoUrl?: string;
+  nisn?: string;
+  tempatLahir?: string;
+  tanggalLahir?: string;
+  alamat?: string;
+  namaOrangTua?: string;
+  noHpOrangTua?: string;
+  emailSiswa?: string;
+  catatanWaliKelas?: string;
+  createdAt?: string;
+}
+
+export type EmploymentStatus =
+  | 'Guru Tetap Yayasan'
+  | 'PNS / ASN'
+  | 'Guru Tidak Tetap'
+  | 'Staf Kependidikan';
+
+export interface TeacherStaffItem {
+  id: string;
+  nip: string;
+  nama: string;
+  jabatan: string;
+  bidang: string;
+  statusKepegawaian: EmploymentStatus;
+  noHp: string;
+  createdAt?: string;
+}
+
+export type ClassLevel = 'Kelas 10' | 'Kelas 11' | 'Kelas 12';
+
+export interface ClassRoomItem {
+  id: string;
+  tingkat: ClassLevel;
+  namaKelas: string;
+  program: string;
+  waliKelas: string;
+  ruang: string;
+  jumlahSiswa: number;
+  kapasitas: number;
+  createdAt?: string;
+}
+
+export type SubjectCategory =
+  | 'Wajib'
+  | 'MIPA'
+  | 'IPS'
+  | 'Bahasa & Seni'
+  | 'Keagamaan'
+  | 'Kokurikuler P5';
+
+export interface SubjectItem {
+  id: string;
+  kode: string;
+  namaPelajaran: string;
+  kelompok: SubjectCategory;
+  tingkat: string;
+  jpPerMinggu: number;
+  guruPengampu: string;
+  kkm: number;
+  createdAt?: string;
+}
+
+export type ExtracurricularField =
+  | 'Sains & Riset'
+  | 'Keagamaan'
+  | 'Olahraga'
+  | 'Seni & Literasi'
+  | 'Kepemimpinan & Alam';
+
+export type ExtracurricularStatus = 'Aktif' | 'Pendaftaran Dibuka' | 'Libur Sementara';
+
+export interface ExtracurricularItem {
+  id: string;
+  kode: string;
+  namaEkskul: string;
+  bidang: ExtracurricularField;
+  jadwalHari: string;
+  waktu: string;
+  tempat: string;
+  pembina: string;
+  jumlahAnggota: number;
+  status: ExtracurricularStatus;
+  createdAt?: string;
+}
+
+export type InternshipField =
+  | 'Teknologi & Riset'
+  | 'Kesehatan & Sains'
+  | 'Bisnis & Ekonomi'
+  | 'Pendidikan & Dakwah'
+  | 'Media & Desain'
+  | 'Lingkungan & Alam';
+
+export type InternshipStatus = 'Berlangsung' | 'Terjadwal' | 'Selesai';
+
+export interface InternshipItem {
+  id: string;
+  namaSiswa: string;
+  kelas: string;
+  instansi: string;
+  bidang: InternshipField;
+  periode: string;
+  pembimbingSekolah: string;
+  status: InternshipStatus;
+  createdAt?: string;
+}
+
+export type TahsinProgram = 'Tahsin' | 'Tahfiz' | 'Tahsin & Tahfiz';
+
+export type TahsinPredikat = 'Mumtaz' | 'Jayyid Jiddan' | 'Jayyid' | 'Perlu Bimbingan';
+
+export type TahsinTargetStatus = 'Melampaui Target' | 'Sesuai Target' | 'Perlu Murajaah';
+
+export interface TahsinTahfizItem {
+  id: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  namaSiswa: string;
+  kelas: string;
+  program: TahsinProgram;
+  surahAtauJilid: string;
+  juzTercapai: number;
+  predikat: TahsinPredikat;
+  statusTarget: TahsinTargetStatus;
+  pembina: string;
+  tanggalSetoran: string;
+  catatan: string;
+}
+
+export type AchievementLevel =
+  | 'Sekolah'
+  | 'Kabupaten/Kota'
+  | 'Provinsi'
+  | 'Nasional'
+  | 'Internasional';
+
+export type AchievementCategory =
+  | 'Akademik & Sains'
+  | 'Keagamaan & Tahfiz'
+  | 'Olahraga'
+  | 'Seni & Budaya'
+  | 'Riset & Teknologi'
+  | 'Organisasi & Sosial';
+
+export type AchievementRank =
+  | 'Juara 1 / Emas'
+  | 'Juara 2 / Perak'
+  | 'Juara 3 / Perunggu'
+  | 'Harapan / Finalis'
+  | 'Penghargaan Khusus';
+
+export interface StudentAchievementItem {
+  id: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  namaSiswa: string;
+  kelas: string;
+  namaPrestasi: string;
+  kategori: AchievementCategory;
+  tingkat: AchievementLevel;
+  peringkat: AchievementRank;
+  penyelenggara: string;
+  pembimbing: string;
+  tanggalRaih: string;
+  catatan: string;
+}
+
+export type AttendanceStatus = 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Dispensasi';
+
+export interface StudentAttendanceItem {
+  id: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  tanggal: string;
+  namaSiswa: string;
+  kelas: string;
+  status: AttendanceStatus;
+  sesi: string;
+  waktuCatat: string;
+  dicatatOleh: string;
+  keterangan: string;
+  tindakLanjut: string;
+}
+
+export type DisciplineType =
+  | 'Apresiasi / Poin Positif'
+  | 'Pembinaan Ringan'
+  | 'Pembinaan Sedang'
+  | 'Pembinaan Khusus';
+
+export type DisciplineStatus = 'Tercatat' | 'Dalam Pemantauan' | 'Selesai Dibina';
+
+export interface StudentDisciplineItem {
+  id: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  tanggal: string;
+  namaSiswa: string;
+  kelas: string;
+  kategori: string;
+  jenis: DisciplineType;
+  poin: number;
+  pelapor: string;
+  deskripsi: string;
+  tindakLanjut: string;
+  status: DisciplineStatus;
 }
 
 export type ArchiveCategory =
@@ -229,6 +493,12 @@ export interface PortalSettings {
   activeSemester: 'Ganjil' | 'Genap';
   coverImage: string;
   motto: string;
+  tahsinReminderQuote?: string;
+  tahsinTargetNote?: string;
+  achievementTargetNote?: string;
+  attendanceMinPct?: number;
+  disciplineTargetNote?: string;
+  menuOrder?: PageId[];
 }
 
 export interface PortalState {
@@ -237,6 +507,17 @@ export interface PortalState {
   activities: ActivityItem[];
   kaldik: KaldikItem[];
   schedules: LessonScheduleItem[];
+  alumni: AlumniItem[];
+  students: StudentItem[];
+  teachers: TeacherStaffItem[];
+  classes: ClassRoomItem[];
+  subjects: SubjectItem[];
+  extracurriculars: ExtracurricularItem[];
+  internships: InternshipItem[];
+  tahsinTahfiz: TahsinTahfizItem[];
+  achievements: StudentAchievementItem[];
+  attendance: StudentAttendanceItem[];
+  disciplineRecords: StudentDisciplineItem[];
   archives: ArchiveDocumentItem[];
   registrations: RegistrationItem[];
   gallery: GalleryItem[];

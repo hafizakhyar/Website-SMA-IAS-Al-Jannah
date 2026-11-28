@@ -53,12 +53,15 @@ import {
   formatTanggal,
   type UnifiedArchiveRow,
 } from '../utils/formatters';
+import { FormatToolbar } from './FormatToolbar';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { downloadArchiveFormat, parseArchiveCsv } from '../utils/formatTemplates';
 
 interface ArchiveDownloadViewProps {
   portal: PortalState;
   selectedPeriod: AcademicPeriod;
   isAdmin: boolean;
+  canUseFormats?: boolean;
   onAddArchive: (payload: Omit<ArchiveDocumentItem, 'id'>) => Promise<ArchiveDocumentItem | void>;
   onUpdateArchive: (
     id: string,
@@ -104,10 +107,12 @@ export function ArchiveDownloadView({
   portal,
   selectedPeriod,
   isAdmin,
+  canUseFormats,
   onAddArchive,
   onUpdateArchive,
   onDeleteArchive,
 }: ArchiveDownloadViewProps) {
+  const canInputFormats = isAdmin || Boolean(canUseFormats);
   const [keyword, setKeyword] = useState('');
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('Semua');
   const [docCategoryFilter, setDocCategoryFilter] = useState<'Semua' | ArchiveCategory>(
@@ -782,6 +787,18 @@ export function ArchiveDownloadView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canInputFormats && (
+            <FormatToolbar
+              onDownloadFormat={() => downloadArchiveFormat(selectedPeriod)}
+              onImportFile={async (file) => {
+                const items = await parseArchiveCsv(file, selectedPeriod);
+                for (const item of items) {
+                  await onAddArchive(item);
+                }
+                return { imported: items.length };
+              }}
+            />
+          )}
           {isAdmin && (
             <button
               type="button"
