@@ -151,7 +151,7 @@ export async function uploadFileToDrive(
 ): Promise<DriveFileItem> {
   const metadata = {
     name: input.name,
-    description: input.description || 'Diunggah dari Portal Kegiatan SMA Negeri 1 Nusantara',
+    description: input.description || 'Diunggah dari Portal Kegiatan SMA ISLAM ALAM DAN SAINS AL-JANNAH',
   };
 
   const form = new FormData();

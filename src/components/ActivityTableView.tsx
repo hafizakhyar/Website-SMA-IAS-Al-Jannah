@@ -90,7 +90,7 @@ export function ActivityTableView({
     kuota: 60,
     status: 'Pendaftaran Dibuka' as ActivityStatus,
     deskripsi: '',
-    persyaratan: 'Siswa aktif SMA Negeri 1 Nusantara',
+    persyaratan: 'Siswa aktif SMA ISLAM ALAM DAN SAINS AL-JANNAH',
     wajib: false,
   });
 

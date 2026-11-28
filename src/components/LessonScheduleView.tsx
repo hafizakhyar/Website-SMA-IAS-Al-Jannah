@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, Plus, Printer, Search, Trash2 } from 'lucide-react';
 import type {
   AcademicPeriod,
   DayOfWeek,
@@ -9,12 +9,25 @@ import type {
 import { exportLessonsToCsv } from '../utils/formatters';
 
 interface LessonScheduleViewProps {
+  schoolName?: string;
   selectedPeriod: AcademicPeriod;
   schedules: LessonScheduleItem[];
   isAdmin: boolean;
   onAddSchedule: (payload: Omit<LessonScheduleItem, 'id'>) => Promise<void>;
   onDeleteSchedule: (id: string) => Promise<void>;
 }
+
+const DEFAULT_CLASSES = [
+  '10 X',
+  '10 Y',
+  '10 Z',
+  '11 IPA 1',
+  '11 IPA 2',
+  '11 IPS',
+  '12 IPA 1',
+  '12 IPA 2',
+  '12 IPS',
+];
 
 const DAYS: ('Semua' | DayOfWeek)[] = ['Semua', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 const DAY_ORDER: DayOfWeek[] = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
@@ -28,6 +41,7 @@ const GROUPS: ('Semua' | SubjectGroup)[] = [
 ];
 
 export function LessonScheduleView({
+  schoolName = 'SMA ISLAM ALAM DAN SAINS AL-JANNAH',
   selectedPeriod,
   schedules,
   isAdmin,
@@ -38,6 +52,8 @@ export function LessonScheduleView({
   const [search, setSearch] = useState('');
   const [dayFilter, setDayFilter] = useState<'Semua' | DayOfWeek>('Semua');
   const [classFilter, setClassFilter] = useState<string>('Semua');
+  const [teacherFilter, setTeacherFilter] = useState<string>('Semua');
+  const [subjectFilter, setSubjectFilter] = useState<string>('Semua');
   const [groupFilter, setGroupFilter] = useState<'Semua' | SubjectGroup>('Semua');
   const [showAddForm, setShowAddForm] = useState(false);
 
@@ -45,15 +61,31 @@ export function LessonScheduleView({
     hari: 'Senin' as DayOfWeek,
     jamKe: '1–2',
     waktu: '07:15 - 08:45',
-    kelas: 'XI MIPA 1',
+    kelas: '10 X',
     mataPelajaran: '',
     kelompok: 'Wajib' as SubjectGroup,
     guru: '',
-    ruang: 'R. XI-1',
+    ruang: 'R. 10-X',
   });
 
   const classOptions = useMemo(() => {
-    const unique = Array.from(new Set(schedules.map((s) => s.kelas))).sort();
+    const extras = Array.from(
+      new Set(schedules.map((s) => s.kelas).filter((c) => !DEFAULT_CLASSES.includes(c)))
+    ).sort();
+    return ['Semua', ...DEFAULT_CLASSES, ...extras];
+  }, [schedules]);
+
+  const teacherOptions = useMemo(() => {
+    const unique = Array.from(new Set(schedules.map((s) => s.guru))).sort((a, b) =>
+      a.localeCompare(b, 'id')
+    );
+    return ['Semua', ...unique];
+  }, [schedules]);
+
+  const subjectOptions = useMemo(() => {
+    const unique = Array.from(new Set(schedules.map((s) => s.mataPelajaran))).sort((a, b) =>
+      a.localeCompare(b, 'id')
+    );
     return ['Semua', ...unique];
   }, [schedules]);
 
@@ -62,6 +94,8 @@ export function LessonScheduleView({
     return schedules
       .filter((s) => (dayFilter === 'Semua' ? true : s.hari === dayFilter))
       .filter((s) => (classFilter === 'Semua' ? true : s.kelas === classFilter))
+      .filter((s) => (teacherFilter === 'Semua' ? true : s.guru === teacherFilter))
+      .filter((s) => (subjectFilter === 'Semua' ? true : s.mataPelajaran === subjectFilter))
       .filter((s) => (groupFilter === 'Semua' ? true : s.kelompok === groupFilter))
       .filter((s) => {
         if (!q) return true;
@@ -79,13 +113,32 @@ export function LessonScheduleView({
         if (timeCmp !== 0) return timeCmp;
         return a.kelas.localeCompare(b.kelas);
       });
-  }, [schedules, search, dayFilter, classFilter, groupFilter]);
+  }, [schedules, search, dayFilter, classFilter, teacherFilter, subjectFilter, groupFilter]);
+
+  const hasActiveFilters =
+    Boolean(search) ||
+    dayFilter !== 'Semua' ||
+    classFilter !== 'Semua' ||
+    teacherFilter !== 'Semua' ||
+    subjectFilter !== 'Semua' ||
+    groupFilter !== 'Semua';
+
+  const visibleDays = useMemo(
+    () => DAY_ORDER.filter((d) => (dayFilter === 'Semua' ? true : d === dayFilter)),
+    [dayFilter]
+  );
 
   function resetFilters() {
     setSearch('');
     setDayFilter('Semua');
     setClassFilter('Semua');
+    setTeacherFilter('Semua');
+    setSubjectFilter('Semua');
     setGroupFilter('Semua');
+  }
+
+  function handlePrint() {
+    window.print();
   }
 
   async function handleAdd(e: React.FormEvent) {
@@ -105,9 +158,55 @@ export function LessonScheduleView({
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-16">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-6xl space-y-5 pb-16 print:max-w-none print:space-y-4 print:pb-0">
+      {/* Dedicated Print Header (only visible when printing) */}
+      <div className="hidden border-b-2 border-[#1C1B18] pb-3 print:block">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+              {schoolName}
+            </p>
+            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+              JADWAL PELAJARAN —{' '}
+              {viewMode === 'tabel' ? 'TAMPILAN TABEL' : 'MATRIKS MINGGUAN'}
+            </h1>
+          </div>
+          <div className="text-right text-[11px] text-[#4A4740]">
+            <p className="font-semibold text-[#1C1B18]">
+              Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} (
+              {selectedPeriod.status})
+            </p>
+            <p className="mt-0.5 font-mono tabular-nums">
+              Total ditampilkan: {filtered.length} sesi pelajaran
+            </p>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] pt-2 text-[11px] text-[#4A4740]">
+          <span>
+            <strong className="text-[#1C1B18]">Kelas:</strong> {classFilter}
+          </span>
+          <span>
+            <strong className="text-[#1C1B18]">Hari:</strong> {dayFilter}
+          </span>
+          <span>
+            <strong className="text-[#1C1B18]">Mata Pelajaran:</strong> {subjectFilter}
+          </span>
+          <span>
+            <strong className="text-[#1C1B18]">Guru:</strong> {teacherFilter}
+          </span>
+          <span>
+            <strong className="text-[#1C1B18]">Kelompok:</strong> {groupFilter}
+          </span>
+          {search.trim() && (
+            <span>
+              <strong className="text-[#1C1B18]">Kata Kunci:</strong> &ldquo;{search.trim()}&rdquo;
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Screen Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
           <p className="text-xs font-medium text-[#6B675F]">
             Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} ·{' '}
@@ -117,8 +216,8 @@ export function LessonScheduleView({
             Jadwal Pelajaran Sekolah
           </h1>
           <p className="mt-1 text-sm text-[#4A4740]">
-            Saring jadwal tatap muka berdasarkan kelas, hari, kelompok mata pelajaran,
-            atau nama guru pengampu.
+            Saring jadwal tatap muka berdasarkan kelas, guru pengampu, hari, atau mata
+            pelajaran, lalu cetak langsung tampilan yang dipilih.
           </p>
         </div>
 
@@ -147,6 +246,15 @@ export function LessonScheduleView({
               Matriks Mingguan
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Cetak {viewMode === 'tabel' ? 'Tabel' : 'Matriks'}
+          </button>
 
           <button
             type="button"
@@ -179,7 +287,7 @@ export function LessonScheduleView({
       {isAdmin && showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
+          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
         >
           <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
             <h2 className="text-sm font-semibold text-[#1C1B18]">
@@ -212,14 +320,25 @@ export function LessonScheduleView({
             </div>
             <div>
               <label className="block text-xs font-medium text-[#6B675F]">Kelas</label>
-              <input
-                type="text"
-                required
+              <select
                 value={formState.kelas}
-                onChange={(e) => setFormState({ ...formState, kelas: e.target.value })}
-                placeholder="Contoh: XI MIPA 1"
+                onChange={(e) =>
+                  setFormState({
+                    ...formState,
+                    kelas: e.target.value,
+                    ruang: `R. ${e.target.value.replace(/\s+/g, '-')}`,
+                  })
+                }
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
-              />
+              >
+                {classOptions
+                  .filter((c) => c !== 'Semua')
+                  .map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+              </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-[#6B675F]">Jam Ke-</label>
@@ -278,7 +397,7 @@ export function LessonScheduleView({
                 type="text"
                 value={formState.ruang}
                 onChange={(e) => setFormState({ ...formState, ruang: e.target.value })}
-                placeholder="R. XI-1 / Lab Fisika"
+                placeholder="R. 10-X / Lab Fisika"
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
               />
             </div>
@@ -306,34 +425,80 @@ export function LessonScheduleView({
         </form>
       )}
 
-      {/* Multi-Filter Bar */}
-      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative flex-1 max-w-md">
+      {/* Multi-Filter Bar: Kelas, Guru, Hari, Mata Pelajaran, Kelompok, & Kata Kunci */}
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative lg:col-span-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari mata pelajaran, guru, ruang, atau kelas..."
+              placeholder="Cari kata kunci mapel, guru, ruang, kelas..."
               className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter Kelas"
-              value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
-              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
-            >
-              {classOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c === 'Semua' ? 'Kelas: Semua' : `Kelas ${c}`}
-                </option>
-              ))}
-            </select>
+          <select
+            aria-label="Filter Kelas"
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-2"
+          >
+            {classOptions.map((c) => (
+              <option key={c} value={c}>
+                {c === 'Semua' ? 'Kelas: Semua' : `Kelas ${c}`}
+              </option>
+            ))}
+          </select>
 
+          <select
+            aria-label="Filter Mata Pelajaran"
+            value={subjectFilter}
+            onChange={(e) => setSubjectFilter(e.target.value)}
+            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-3"
+          >
+            {subjectOptions.map((subj) => (
+              <option key={subj} value={subj}>
+                {subj === 'Semua' ? 'Mata Pelajaran: Semua' : subj}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter Guru Pengampu"
+            value={teacherFilter}
+            onChange={(e) => setTeacherFilter(e.target.value)}
+            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-3"
+          >
+            {teacherOptions.map((teacher) => (
+              <option key={teacher} value={teacher}>
+                {teacher === 'Semua' ? 'Guru: Semua' : teacher}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Segmented Day Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+            {DAYS.map((day) => (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setDayFilter(day)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  dayFilter === day
+                    ? 'bg-white text-[#1C1B18] shadow-sm'
+                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                }`}
+              >
+                {day === 'Semua' ? 'Semua Hari' : day}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Filter Kelompok Mata Pelajaran"
               value={groupFilter}
@@ -347,50 +512,32 @@ export function LessonScheduleView({
               ))}
             </select>
 
-            {(search || dayFilter !== 'Semua' || classFilter !== 'Semua' || groupFilter !== 'Semua') && (
+            {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="rounded-md border border-[#E7E5E0] px-3 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                className="rounded-md border border-[#E7E5E0] px-3 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
               >
                 Reset Filter
               </button>
             )}
           </div>
         </div>
-
-        {/* Segmented Day Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
-          {DAYS.map((day) => (
-            <button
-              key={day}
-              type="button"
-              onClick={() => setDayFilter(day)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                dayFilter === day
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
-              }`}
-            >
-              {day === 'Semua' ? 'Semua Hari' : day}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* View Mode 1: Structured Table */}
       {viewMode === 'tabel' ? (
-        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white">
-          <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
+          <table className="w-full min-w-[820px] border-collapse text-left text-sm print:min-w-0 print:text-xs">
             <thead>
               <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
-                <th className="px-4 py-3">Hari & Jam</th>
-                <th className="px-4 py-3">Kelas</th>
-                <th className="px-4 py-3">Mata Pelajaran</th>
-                <th className="px-4 py-3">Kelompok</th>
-                <th className="px-4 py-3">Guru Pengampu</th>
-                <th className="px-4 py-3">Ruang</th>
-                {isAdmin && <th className="px-4 py-3 text-right">Aksi</th>}
+                <th className="px-4 py-3 print:px-3 print:py-2">Hari & Jam</th>
+                <th className="px-4 py-3 print:px-3 print:py-2">Kelas</th>
+                <th className="px-4 py-3 print:px-3 print:py-2">Mata Pelajaran</th>
+                <th className="px-4 py-3 print:px-3 print:py-2">Kelompok</th>
+                <th className="px-4 py-3 print:px-3 print:py-2">Guru Pengampu</th>
+                <th className="px-4 py-3 print:px-3 print:py-2">Ruang</th>
+                {isAdmin && <th className="px-4 py-3 text-right print:hidden">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E7E5E0]">
@@ -405,28 +552,30 @@ export function LessonScheduleView({
                 </tr>
               ) : (
                 filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FAF9F7]">
-                    <td className="px-4 py-3 whitespace-nowrap">
+                  <tr key={item.id} className="hover:bg-[#FAF9F7] break-inside-avoid">
+                    <td className="px-4 py-3 whitespace-nowrap print:px-3 print:py-2">
                       <p className="text-xs font-semibold text-[#1C1B18]">{item.hari}</p>
                       <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] tabular-nums">
                         Jam {item.jamKe} · {item.waktu}
                       </p>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] whitespace-nowrap print:px-3 print:py-2">
                       {item.kelas}
                     </td>
-                    <td className="px-4 py-3 font-medium text-[#1C1B18]">
+                    <td className="px-4 py-3 font-medium text-[#1C1B18] print:px-3 print:py-2">
                       {item.mataPelajaran}
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap print:px-3 print:py-2">
                       {item.kelompok}
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4740]">{item.guru}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#4A4740] whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs text-[#4A4740] print:px-3 print:py-2">
+                      {item.guru}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#4A4740] whitespace-nowrap print:px-3 print:py-2">
                       {item.ruang}
                     </td>
                     {isAdmin && (
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right print:hidden">
                         <button
                           type="button"
                           onClick={() => onDeleteSchedule(item.id)}
@@ -445,50 +594,54 @@ export function LessonScheduleView({
         </div>
       ) : (
         /* View Mode 2: 5-Day Notion Weekly Matrix */
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-          {DAY_ORDER.filter((d) => (dayFilter === 'Semua' ? true : d === dayFilter)).map(
-            (day) => {
-              const items = filtered.filter((s) => s.hari === day);
-              return (
-                <div
-                  key={day}
-                  className="flex flex-col rounded-xl border border-[#E7E5E0] bg-white"
-                >
-                  <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-[#F4F3F0] px-3.5 py-2.5">
-                    <h2 className="text-xs font-semibold text-[#1C1B18]">{day}</h2>
-                    <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
-                      {items.length}
-                    </span>
-                  </div>
-                  <div className="flex-1 divide-y divide-[#E7E5E0] p-2">
-                    {items.length === 0 ? (
-                      <p className="px-2 py-6 text-center text-xs text-[#8C877D]">
-                        Tidak ada sesi
-                      </p>
-                    ) : (
-                      items.map((item) => (
-                        <div key={item.id} className="p-2.5 space-y-1">
-                          <div className="flex items-center justify-between text-[11px] text-[#6B675F]">
-                            <span className="font-mono tabular-nums">{item.waktu}</span>
-                            <span className="font-semibold text-[#1C1B18]">
-                              {item.kelas}
-                            </span>
-                          </div>
-                          <p className="text-xs font-semibold text-[#1C1B18]">
-                            {item.mataPelajaran}
-                          </p>
-                          <p className="text-[11px] text-[#4A4740]">{item.guru}</p>
-                          <p className="text-[11px] text-[#6B675F]">
-                            {item.ruang} · {item.kelompok}
-                          </p>
-                        </div>
-                      ))
-                    )}
-                  </div>
+        <div
+          className={`grid gap-4 md:grid-cols-2 lg:grid-cols-5 print:gap-2 ${
+            visibleDays.length === 1 ? 'print:grid-cols-1' : 'print:grid-cols-5'
+          }`}
+        >
+          {visibleDays.map((day) => {
+            const items = filtered.filter((s) => s.hari === day);
+            return (
+              <div
+                key={day}
+                className="flex flex-col rounded-xl border border-[#E7E5E0] bg-white print:rounded-md print:border-[#D6D3CB]"
+              >
+                <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-[#F4F3F0] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
+                  <h2 className="text-xs font-semibold text-[#1C1B18]">{day}</h2>
+                  <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                    {items.length}
+                  </span>
                 </div>
-              );
-            }
-          )}
+                <div className="flex-1 divide-y divide-[#E7E5E0] p-2 print:p-1.5">
+                  {items.length === 0 ? (
+                    <p className="px-2 py-6 text-center text-xs text-[#8C877D]">
+                      Tidak ada sesi
+                    </p>
+                  ) : (
+                    items.map((item) => (
+                      <div key={item.id} className="p-2.5 space-y-1 break-inside-avoid print:p-1.5">
+                        <div className="flex items-center justify-between gap-1 text-[11px] text-[#6B675F]">
+                          <span className="font-mono tabular-nums">{item.waktu}</span>
+                          <span className="font-semibold text-[#1C1B18] whitespace-nowrap">
+                            {item.kelas}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-[#1C1B18] print:text-[11px]">
+                          {item.mataPelajaran}
+                        </p>
+                        <p className="text-[11px] text-[#4A4740] print:text-[10px]">
+                          {item.guru}
+                        </p>
+                        <p className="text-[11px] text-[#6B675F] print:text-[10px]">
+                          {item.ruang} · {item.kelompok}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

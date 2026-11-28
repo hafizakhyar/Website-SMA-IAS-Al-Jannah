@@ -529,7 +529,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] text-[#1C1B18]">
+    <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] text-[#1C1B18] print:h-auto print:overflow-visible print:bg-white">
       <NotionSidebar
         settings={portal.settings}
         academicPeriods={portal.academicPeriods}
@@ -546,9 +546,9 @@ export default function App() {
         onCloseMobile={() => setMobileSidebarOpen(false)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible">
         {/* Top Bar Contract: Breadcrumb + Global Period Selector (Zone 1) — Nav Links (Zone 2) — 1 Primary Action (Zone 3) */}
-        <header className="flex items-center justify-between gap-8 border-b border-[#E7E5E0] bg-white px-4 py-3 sm:px-6">
+        <header className="flex items-center justify-between gap-8 border-b border-[#E7E5E0] bg-white px-4 py-3 sm:px-6 print:hidden">
           <div className="flex min-w-0 items-center gap-2.5 text-sm">
             <button
               type="button"
@@ -645,7 +645,7 @@ export default function App() {
         </header>
 
         {/* Main Scrollable Workspace Viewport */}
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 print:overflow-visible print:p-0">
           {loading ? (
             <div className="mx-auto max-w-5xl space-y-4">
               <div className="h-52 animate-pulse rounded-xl bg-[#EAE7DF]" />
@@ -667,8 +667,10 @@ export default function App() {
                   activities={scopedActivities}
                   kaldik={scopedKaldik}
                   gallery={scopedGallery}
+                  notifications={portal.notifications}
                   isAdmin={isAdmin}
                   onNavigate={setActivePage}
+                  onOpenNotifications={handleOpenNotifDrawer}
                   onQuickRegister={handleQuickRegister}
                   onSelectGalleryItem={handleSelectGalleryFromHome}
                   onUpdateBlock={updateBlock}
@@ -690,6 +692,7 @@ export default function App() {
 
               {activePage === 'jadwal-pelajaran' && (
                 <LessonScheduleView
+                  schoolName={portal.settings.schoolName}
                   selectedPeriod={selectedPeriod}
                   schedules={scopedSchedules}
                   isAdmin={isAdmin}

@@ -227,9 +227,9 @@ export function NotionSidebar({
 
   return (
     <>
-      <div className="hidden lg:block lg:shrink-0">{sidebarContent}</div>
+      <div className="hidden lg:block lg:shrink-0 print:hidden">{sidebarContent}</div>
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex lg:hidden print:hidden">
           <div
             className="fixed inset-0 bg-black/30 backdrop-blur-[1px]"
             onClick={onCloseMobile}

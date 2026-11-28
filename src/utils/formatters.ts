@@ -259,7 +259,7 @@ export function exportLessonsToCsv(
 
 export function downloadSingleArchiveDoc(doc: ArchiveDocumentItem): void {
   const text = [
-    `SMA NEGERI 1 NUSANTARA — ARSIP RESMI SEKOLAH`,
+    `SMA ISLAM ALAM DAN SAINS AL-JANNAH — ARSIP RESMI SEKOLAH`,
     `============================================================`,
     `Kode Dokumen   : ${doc.kode}`,
     `Judul          : ${doc.judul}`,
@@ -275,7 +275,7 @@ export function downloadSingleArchiveDoc(doc: ArchiveDocumentItem): void {
     `ISI DOKUMEN ARSIP:`,
     doc.isiDokumen,
     `============================================================`,
-    `Diunduh dari Portal Kegiatan SMA Negeri 1 Nusantara`,
+    `Diunduh dari Portal Kegiatan SMA ISLAM ALAM DAN SAINS AL-JANNAH`,
   ].join('\n');
 
   const safeSlug = doc.kode.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
@@ -323,7 +323,7 @@ export function downloadUnifiedArchive(
 
   if (format === 'txt') {
     const lines = [
-      `PAKET UNDUH ARSIP — SMA NEGERI 1 NUSANTARA`,
+      `PAKET UNDUH ARSIP — SMA ISLAM ALAM DAN SAINS AL-JANNAH`,
       `Tanggal Unduh : ${dateTag}`,
       `Kata Kunci    : ${keyword || '(Semua)'}`,
       `Total Entri   : ${rows.length}`,

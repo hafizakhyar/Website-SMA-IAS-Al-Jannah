@@ -405,7 +405,7 @@ async function startServer() {
       semester: body.semester || state.settings.activeSemester,
       deskripsi: body.deskripsi || '',
       wajib: Boolean(body.wajib),
-      persyaratan: body.persyaratan || 'Siswa aktif SMA Negeri 1 Nusantara',
+      persyaratan: body.persyaratan || 'Siswa aktif SMA ISLAM ALAM DAN SAINS AL-JANNAH',
     };
     state.activities = [newActivity, ...state.activities];
     saveDb();

@@ -20,11 +20,12 @@ import type {
   BlockType,
   GalleryItem,
   KaldikItem,
+  NotificationItem,
   NotionModuleBlock,
   PageId,
   PortalSettings,
 } from '../types/portal';
-import { formatRentangTanggal, formatTanggal } from '../utils/formatters';
+import { formatRentangTanggal, formatTanggal, formatWaktuRelatif } from '../utils/formatters';
 
 interface NotionBlocksCanvasProps {
   settings: PortalSettings;
@@ -33,8 +34,10 @@ interface NotionBlocksCanvasProps {
   activities: ActivityItem[];
   kaldik: KaldikItem[];
   gallery: GalleryItem[];
+  notifications: NotificationItem[];
   isAdmin: boolean;
   onNavigate: (page: PageId) => void;
+  onOpenNotifications: () => void;
   onQuickRegister: (activityId: string) => void;
   onSelectGalleryItem: (item: GalleryItem) => void;
   onUpdateBlock: (id: string, patch: Partial<NotionModuleBlock>) => Promise<void>;
@@ -83,8 +86,10 @@ export function NotionBlocksCanvas({
   activities,
   kaldik,
   gallery,
+  notifications,
   isAdmin,
   onNavigate,
+  onOpenNotifications,
   onQuickRegister,
   onSelectGalleryItem,
   onUpdateBlock,
@@ -102,11 +107,15 @@ export function NotionBlocksCanvas({
 
   const isArchived = selectedPeriod.status === 'Arsip';
   const sortedBlocks = [...blocks].sort((a, b) => a.order - b.order);
-  const visibleBlocks = isAdmin ? sortedBlocks : sortedBlocks.filter((b) => b.visible);
+  const heroAnnouncement = sortedBlocks.find((b) => b.type === 'callout') || null;
+  const visibleBlocks = (isAdmin ? sortedBlocks : sortedBlocks.filter((b) => b.visible)).filter(
+    (b) => b.id !== heroAnnouncement?.id
+  );
 
   const highlightedActivities = activities.slice(0, 4);
   const upcomingKaldik = kaldik.slice(0, 5);
   const previewGallery = gallery.slice(0, 3);
+  const latestNotices = notifications.slice(0, 3);
 
   function startEdit(block: NotionModuleBlock) {
     setEditingBlockId(block.id);
@@ -217,6 +226,185 @@ export function NotionBlocksCanvas({
             </p>
           </div>
         </div>
+      )}
+
+      {/* Featured Announcement Board Directly Below Main Poster */}
+      {heroAnnouncement && (heroAnnouncement.visible || isAdmin) && (
+        <section
+          className={`mt-5 rounded-xl border p-5 sm:p-6 transition-opacity ${getCalloutBg(
+            heroAnnouncement.tone
+          )} ${!heroAnnouncement.visible ? 'opacity-60' : ''}`}
+        >
+          {editingBlockId === heroAnnouncement.id ? (
+            <div className="rounded-lg border border-[#1C1B18] bg-white p-4 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#6B675F]">
+                    Judul Pengumuman Utama
+                  </label>
+                  <input
+                    type="text"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#6B675F]">
+                    Nuansa Latar
+                  </label>
+                  <select
+                    value={editTone}
+                    onChange={(e) =>
+                      setEditTone(e.target.value as NotionModuleBlock['tone'])
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                  >
+                    <option value="amber">Hangat (Sorotan)</option>
+                    <option value="teal">Hijau Akademik</option>
+                    <option value="neutral">Netral Kertas</option>
+                    <option value="slate">Abu Profesional</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#6B675F]">
+                  Isi Pengumuman
+                </label>
+                <textarea
+                  rows={3}
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingBlockId(null)}
+                  className="rounded-md border border-[#D6D3CB] px-3.5 py-1.5 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveEdit(heroAnnouncement.id)}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Simpan Pengumuman
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="flex flex-col justify-between lg:col-span-7">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#4A4740]">
+                      <Megaphone className="h-4 w-4 shrink-0 text-[#1C1B18]" />
+                      <span>
+                        Pengumuman Resmi · {settings.schoolName}
+                        {!heroAnnouncement.visible && ' (Tersembunyi)'}
+                      </span>
+                    </div>
+                    {isAdmin && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateBlock(heroAnnouncement.id, {
+                              visible: !heroAnnouncement.visible,
+                            })
+                          }
+                          className="rounded border border-[#D6D3CB] bg-white/80 px-2 py-1 text-[11px] font-medium text-[#4A4740] hover:bg-white"
+                        >
+                          {heroAnnouncement.visible ? 'Sembunyikan' : 'Tampilkan'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startEdit(heroAnnouncement)}
+                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white/80 px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-white"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                          Sunting
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <h2 className="mt-2.5 font-serif text-xl font-bold tracking-tight text-[#1C1B18] sm:text-2xl">
+                    {heroAnnouncement.title}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#3F3C36]">
+                    {heroAnnouncement.content}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-black/10 pt-3">
+                  <button
+                    type="button"
+                    onClick={onOpenNotifications}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1C1B18] hover:underline whitespace-nowrap"
+                  >
+                    Buka Semua Pengumuman
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('tabel-kegiatan')}
+                    className="text-xs font-semibold text-teal-800 hover:underline whitespace-nowrap"
+                  >
+                    Lihat Jadwal Kegiatan →
+                  </button>
+                </div>
+              </div>
+
+              {/* Latest Real-Time Notice Feed */}
+              <div className="rounded-lg border border-black/10 bg-white/80 p-4 lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-2">
+                  <p className="text-xs font-semibold text-[#1C1B18]">
+                    Siaran &amp; Info Terkini
+                  </p>
+                  <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                    {latestNotices.length} terbaru
+                  </span>
+                </div>
+                {latestNotices.length === 0 ? (
+                  <p className="py-4 text-xs text-[#6B675F]">
+                    Belum ada pengumuman terbaru pada periode ini.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#E7E5E0]">
+                    {latestNotices.map((notice) => (
+                      <button
+                        key={notice.id}
+                        type="button"
+                        onClick={onOpenNotifications}
+                        className="block w-full py-2.5 text-left transition-colors hover:bg-[#FAF9F7]/80"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B675F]">
+                          <span className="truncate font-medium text-teal-800">
+                            {notice.targetAudience}
+                          </span>
+                          <span className="font-mono tabular-nums shrink-0">
+                            {formatWaktuRelatif(notice.createdAt)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#1C1B18]">
+                          {notice.judul}
+                        </p>
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-[#4A4740]">
+                          {notice.pesan}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {/* Quick Action Strip */}
