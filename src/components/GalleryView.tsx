@@ -1,15 +1,53 @@
-import { useMemo, useState } from 'react';
-import { Camera, Image as ImageIcon, Plus, Trash2, X } from 'lucide-react';
-import type { AcademicPeriod, ActivityCategory, GalleryItem } from '../types/portal';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
+import {
+  Camera,
+  CheckCircle2,
+  Cloud,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  LogOut,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  compressDocumentScan,
+  deleteGalleryItemFromFirestore,
+  fetchGalleryItemsFromFirestore,
+  firebaseProjectId,
+  googleFirebaseSignIn,
+  initAuth,
+  isSafeGalleryUrl,
+  logout,
+  syncGalleryItemToFirestore,
+  testConnection,
+  type FirestoreConnectionState,
+} from '../lib/firebase';
+import type {
+  AcademicPeriod,
+  ActivityCategory,
+  GalleryItem,
+  GalleryItemKind,
+} from '../types/portal';
 import { FormatToolbar } from './FormatToolbar';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { formatTanggal } from '../utils/formatters';
 import { downloadGalleryFormat, parseGalleryCsv } from '../utils/formatTemplates';
 
 interface GalleryViewProps {
   selectedPeriod: AcademicPeriod;
   gallery: GalleryItem[];
+  allGallery: GalleryItem[];
+  isAdmin: boolean;
   canManage: boolean;
-  onAddGalleryItem: (payload: Omit<GalleryItem, 'id'>) => Promise<void>;
+  onAddGalleryItem: (payload: Omit<GalleryItem, 'id'> & { id?: string }) => Promise<GalleryItem | void>;
+  onUpdateGalleryItem: (id: string, payload: Partial<GalleryItem>) => Promise<GalleryItem | void>;
   onDeleteGalleryItem: (id: string) => Promise<void>;
   selectedItem: GalleryItem | null;
   onSelectItem: (item: GalleryItem | null) => void;
@@ -42,11 +80,19 @@ const PRESET_CAMPUS_IMAGES = [
   },
 ];
 
+function isSafeDownloadUrl(url?: string): boolean {
+  if (!url) return false;
+  return url.startsWith('/api/') || url.startsWith('https://');
+}
+
 export function GalleryView({
   selectedPeriod,
   gallery,
+  allGallery,
+  isAdmin,
   canManage,
   onAddGalleryItem,
+  onUpdateGalleryItem,
   onDeleteGalleryItem,
   selectedItem,
   onSelectItem,
@@ -55,39 +101,412 @@ export function GalleryView({
     'Semua'
   );
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [lightboxTab, setLightboxTab] = useState<'gambar' | 'berkas'>('gambar');
+
+  // Upload states
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingDocFile, setUploadingDocFile] = useState(false);
+  const [savingItem, setSavingItem] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const docFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Firebase Firestore states
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [firestoreConn, setFirestoreConn] = useState<FirestoreConnectionState>('checking');
+  const [signingInFirebase, setSigningInFirebase] = useState(false);
+  const [syncingFirebase, setSyncingFirebase] = useState(false);
+  const [firebaseMsg, setFirebaseMsg] = useState('');
+  const [firebaseError, setFirebaseError] = useState('');
+  const [cloudCount, setCloudCount] = useState<number | null>(null);
+  const pulledUidRef = useRef<string | null>(null);
+  const allGalleryRef = useRef(allGallery);
+  allGalleryRef.current = allGallery;
 
   const [formState, setFormState] = useState({
     judul: '',
     acara: '',
-    tanggal: '2026-11-27',
+    tanggal: new Date().toISOString().slice(0, 10),
     kategori: 'Akademik' as ActivityCategory,
     fotografer: 'Tim Humas & Staf Sekolah',
     akses: 'Orang Tua & Staf' as 'Orang Tua & Staf' | 'Publik',
+    jenisItem: 'Foto Dokumentasi' as GalleryItemKind,
     imageUrl: PRESET_CAMPUS_IMAGES[0].url,
     deskripsi: '',
-    jumlahFoto: 16,
+    jumlahFoto: 1,
+    fileName: '',
+    mimeType: '',
+    ukuranLabel: '',
+    fileDownloadUrl: '',
+    syncToFirebase: true,
   });
 
+  useEffect(() => {
+    let active = true;
+    testConnection().then((res) => {
+      if (active) setFirestoreConn(res.status);
+    });
+    const unsub = initAuth(
+      (user) => {
+        if (!active) return;
+        setFirebaseUser(user);
+      },
+      () => {
+        if (!active) return;
+        setFirebaseUser(null);
+        pulledUidRef.current = null;
+      }
+    );
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  // Auto-pull gallery documents from Firestore once upon Google sign-in (staff/admin only)
+  useEffect(() => {
+    if (!canManage || !firebaseUser || firestoreConn !== 'connected') return;
+    if (pulledUidRef.current === firebaseUser.uid) return;
+    pulledUidRef.current = firebaseUser.uid;
+    void pullFromFirebase(firebaseUser, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canManage, firebaseUser, firestoreConn]);
+
+  useEffect(() => {
+    if (selectedItem) {
+      setLightboxTab(
+        selectedItem.jenisItem === 'Dokumen & Berkas' && isSafeDownloadUrl(selectedItem.fileDownloadUrl)
+          ? 'berkas'
+          : 'gambar'
+      );
+    }
+  }, [selectedItem]);
+
+  async function pullFromFirebase(userOverride?: User, silent = false) {
+    const activeUser = userOverride || firebaseUser;
+    if (!activeUser) return;
+    setSyncingFirebase(true);
+    setFirebaseError('');
+    if (!silent) setFirebaseMsg('');
+    try {
+      const cloudItems = await fetchGalleryItemsFromFirestore(activeUser);
+      setCloudCount(cloudItems.length);
+      const localMap = new Map(allGalleryRef.current.map((item) => [item.id, item]));
+      let importedCount = 0;
+
+      for (const cloud of cloudItems) {
+        const existing = localMap.get(cloud.id);
+        if (!existing) {
+          await onAddGalleryItem({ ...cloud });
+          importedCount += 1;
+        } else if (!existing.firebaseSyncedAt) {
+          await onUpdateGalleryItem(existing.id, {
+            firebaseSyncedAt: cloud.firebaseSyncedAt,
+            sourceStorage: 'firebase',
+          });
+        }
+      }
+
+      setFirebaseMsg(
+        importedCount > 0
+          ? `Berhasil memuat ${cloudItems.length} item galeri dari Firebase (${importedCount} ditambahkan ke portal).`
+          : `Terhubung ke Firebase: ${cloudItems.length} item galeri dokumen tersimpan online.`
+      );
+    } catch (err) {
+      if (!silent) {
+        setFirebaseError(
+          err instanceof Error ? err.message : 'Gagal memuat data galeri dari Firebase.'
+        );
+      }
+    } finally {
+      setSyncingFirebase(false);
+    }
+  }
+
+  async function handleFirebaseSignIn() {
+    setSigningInFirebase(true);
+    setFirebaseError('');
+    setFirebaseMsg('');
+    try {
+      const user = await googleFirebaseSignIn();
+      if (user) {
+        setFirebaseUser(user);
+      }
+    } catch (err) {
+      setFirebaseError(
+        err instanceof Error ? err.message : 'Gagal masuk dengan akun Google.'
+      );
+    } finally {
+      setSigningInFirebase(false);
+    }
+  }
+
+  async function handleFirebaseLogout() {
+    await logout();
+    setFirebaseUser(null);
+    setCloudCount(null);
+    pulledUidRef.current = null;
+    setFirebaseMsg('Sesi Google Firebase telah keluar.');
+  }
+
+  async function handleSyncAllToFirebase() {
+    if (!firebaseUser) {
+      setFirebaseError('Silakan masuk dengan Google terlebih dahulu untuk menyinkronkan ke Firebase.');
+      return;
+    }
+    setSyncingFirebase(true);
+    setFirebaseError('');
+    setFirebaseMsg('');
+    try {
+      const itemsToSync = allGallery;
+      let synced = 0;
+      for (const item of itemsToSync) {
+        const res = await syncGalleryItemToFirestore(
+          item,
+          firebaseUser,
+          `${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester}`,
+          itemsToSync.length
+        );
+        await onUpdateGalleryItem(item.id, {
+          firebaseSyncedAt: res.syncedAt,
+          sourceStorage: 'firebase',
+        });
+        synced += 1;
+      }
+      const fetched = await fetchGalleryItemsFromFirestore(firebaseUser);
+      setCloudCount(fetched.length);
+      setFirestoreConn('connected');
+      setFirebaseMsg(
+        `Berhasil menyinkronkan ${synced} item galeri & dokumen ke Firebase Firestore (${firebaseProjectId}).`
+      );
+    } catch (err) {
+      setFirebaseError(
+        err instanceof Error ? err.message : 'Gagal menyinkronkan galeri ke Firebase.'
+      );
+    } finally {
+      setSyncingFirebase(false);
+    }
+  }
+
+  function openNewForm(defaultKind: GalleryItemKind = 'Foto Dokumentasi') {
+    setEditingId(null);
+    setUploadError('');
+    setFormState({
+      judul: '',
+      acara: '',
+      tanggal: new Date().toISOString().slice(0, 10),
+      kategori: 'Akademik',
+      fotografer: 'Tim Humas & Staf Sekolah',
+      akses: 'Orang Tua & Staf',
+      jenisItem: defaultKind,
+      imageUrl: PRESET_CAMPUS_IMAGES[0].url,
+      deskripsi: '',
+      jumlahFoto: 1,
+      fileName: '',
+      mimeType: '',
+      ukuranLabel: '',
+      fileDownloadUrl: '',
+      syncToFirebase: true,
+    });
+    setShowAddForm(true);
+  }
+
+  function openEditForm(item: GalleryItem) {
+    setEditingId(item.id);
+    setUploadError('');
+    setFormState({
+      judul: item.judul,
+      acara: item.acara,
+      tanggal: item.tanggal,
+      kategori: item.kategori,
+      fotografer: item.fotografer,
+      akses: item.akses,
+      jenisItem: item.jenisItem || 'Foto Dokumentasi',
+      imageUrl: item.imageUrl,
+      deskripsi: item.deskripsi,
+      jumlahFoto: item.jumlahFoto,
+      fileName: item.fileName || '',
+      mimeType: item.mimeType || '',
+      ukuranLabel: item.ukuranLabel || '',
+      fileDownloadUrl: item.fileDownloadUrl || '',
+      syncToFirebase: true,
+    });
+    setShowAddForm(true);
+  }
+
+  async function handleImageFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError('');
+    setUploadingImage(true);
+    try {
+      const compressed = await compressDocumentScan(file);
+      setFormState((prev) => ({
+        ...prev,
+        judul: prev.judul || file.name.replace(/\.[^/.]+$/, ''),
+        imageUrl: compressed.dataUrl,
+        fileName: prev.fileName || compressed.fileName,
+        mimeType: prev.mimeType || compressed.mimeType,
+        ukuranLabel:
+          prev.ukuranLabel || `${Math.max(1, Math.round(compressed.sizeBytes / 1024))} KB`,
+      }));
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Gagal memproses gambar unggahan.');
+    } finally {
+      setUploadingImage(false);
+      if (imageInputRef.current) imageInputRef.current.value = '';
+    }
+  }
+
+  async function handleDocFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError('');
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError('Ukuran berkas dokumen maksimal 10 MB.');
+      return;
+    }
+
+    setUploadingDocFile(true);
+    try {
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Gagal membaca berkas lokal.'));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await fetch('/api/archives/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          base64Data,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Gagal mengunggah berkas dokumen.');
+      }
+
+      let nextPreviewImage = formState.imageUrl;
+      if (file.type.startsWith('image/')) {
+        try {
+          const compressed = await compressDocumentScan(file);
+          nextPreviewImage = compressed.dataUrl;
+        } catch {
+          // Keep existing imageUrl fallback
+        }
+      }
+
+      setFormState((prev) => ({
+        ...prev,
+        jenisItem: 'Dokumen & Berkas',
+        judul: prev.judul || file.name.replace(/\.[^/.]+$/, ''),
+        acara: prev.acara || 'Dokumen Resmi Sekolah',
+        imageUrl: nextPreviewImage,
+        fileName: data.fileName,
+        mimeType: data.mimeType,
+        ukuranLabel: data.ukuranLabel,
+        fileDownloadUrl: data.fileDownloadUrl,
+        deskripsi:
+          prev.deskripsi ||
+          (data.extractedText ? String(data.extractedText).slice(0, 300) : prev.deskripsi),
+      }));
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Gagal mengunggah berkas dokumen.');
+    } finally {
+      setUploadingDocFile(false);
+      if (docFileInputRef.current) docFileInputRef.current.value = '';
+    }
+  }
+
+  async function handleSubmitForm(e: React.FormEvent) {
+    e.preventDefault();
+    if (!formState.judul.trim() || !formState.acara.trim()) return;
+    setSavingItem(true);
+    setFirebaseError('');
+
+    try {
+      const payload: Omit<GalleryItem, 'id'> = {
+        judul: formState.judul.trim(),
+        acara: formState.acara.trim(),
+        tanggal: formState.tanggal,
+        kategori: formState.kategori,
+        tahunAjaran: selectedPeriod.tahunAjaran,
+        semester: selectedPeriod.semester,
+        fotografer: formState.fotografer.trim() || 'Tim Humas & Staf Sekolah',
+        akses: formState.akses,
+        jenisItem: formState.jenisItem,
+        imageUrl: formState.imageUrl,
+        deskripsi: formState.deskripsi.trim(),
+        jumlahFoto: Math.max(1, Number(formState.jumlahFoto) || 1),
+        fileName: formState.fileName || undefined,
+        mimeType: formState.mimeType || undefined,
+        ukuranLabel: formState.ukuranLabel || undefined,
+        fileDownloadUrl: formState.fileDownloadUrl || undefined,
+        sourceStorage: firebaseUser && formState.syncToFirebase ? 'firebase' : 'portal',
+      };
+
+      let savedItem: GalleryItem | void;
+      if (editingId) {
+        savedItem = await onUpdateGalleryItem(editingId, payload);
+      } else {
+        savedItem = await onAddGalleryItem(payload);
+      }
+
+      if (savedItem && firebaseUser && formState.syncToFirebase && firestoreConn === 'connected') {
+        try {
+          const syncRes = await syncGalleryItemToFirestore(
+            savedItem,
+            firebaseUser,
+            `${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester}`,
+            allGallery.length + (editingId ? 0 : 1)
+          );
+          await onUpdateGalleryItem(savedItem.id, {
+            firebaseSyncedAt: syncRes.syncedAt,
+            sourceStorage: 'firebase',
+          });
+          setFirebaseMsg(
+            `"${savedItem.judul}" tersimpan online ke Firebase Firestore.`
+          );
+        } catch (err) {
+          setFirebaseError(
+            err instanceof Error
+              ? `Tersimpan di portal lokal, gagal sinkron ke Firebase: ${err.message}`
+              : 'Tersimpan di portal lokal.'
+          );
+        }
+      }
+
+      setShowAddForm(false);
+      setEditingId(null);
+    } finally {
+      setSavingItem(false);
+    }
+  }
+
+  async function handleDelete(item: GalleryItem) {
+    await onDeleteGalleryItem(item.id);
+    if (firebaseUser && firestoreConn === 'connected') {
+      try {
+        await deleteGalleryItemFromFirestore(item.id);
+        setFirebaseMsg(`"${item.judul}" dihapus dari portal & Firebase Firestore.`);
+      } catch {
+        // Ignore if not stored in Firestore
+      }
+    }
+  }
+
   const filtered = useMemo(() => {
+    if (!canManage) return gallery;
     return gallery.filter((g) =>
       accessFilter === 'Semua' ? true : g.akses === accessFilter
     );
-  }, [gallery, accessFilter]);
-
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!formState.judul.trim() || !formState.acara.trim()) return;
-    await onAddGalleryItem({
-      ...formState,
-      judul: formState.judul.trim(),
-      acara: formState.acara.trim(),
-      tahunAjaran: selectedPeriod.tahunAjaran,
-      semester: selectedPeriod.semester,
-    });
-    setFormState((prev) => ({ ...prev, judul: '', acara: '', deskripsi: '' }));
-    setShowAddForm(false);
-  }
+  }, [gallery, accessFilter, canManage]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
@@ -95,10 +514,10 @@ export function GalleryView({
         <div>
           <p className="text-xs font-medium text-[#6B675F]">
             Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} ·
-            Akses Orang Tua & Staf
+            Akses Orang Tua &amp; Staf
           </p>
           <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
-            Galeri Dokumentasi Acara
+            Galeri Dokumentasi
           </h1>
           <p className="mt-1 text-sm text-[#4A4740]">
             Kumpulan dokumentasi kegiatan akademik, prestasi siswa, dan acara sekolah yang
@@ -106,81 +525,325 @@ export function GalleryView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
-            {(['Semua', 'Orang Tua & Staf', 'Publik'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setAccessFilter(tab)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  accessFilter === tab
-                    ? 'bg-white text-[#1C1B18] shadow-sm'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+              {(['Semua', 'Orang Tua & Staf', 'Publik'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setAccessFilter(tab)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    accessFilter === tab
+                      ? 'bg-white text-[#1C1B18] shadow-sm'
+                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
 
-          {canManage && (
-            <>
-              <FormatToolbar
-                onDownloadFormat={() => downloadGalleryFormat(selectedPeriod)}
-                onImportFile={async (file) => {
-                  const items = await parseGalleryCsv(file, selectedPeriod);
-                  for (const item of items) {
-                    await onAddGalleryItem(item);
-                  }
-                  return { imported: items.length };
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Unggah Dokumentasi
-              </button>
-            </>
-          )}
-        </div>
+            <FormatToolbar
+              onDownloadFormat={() => downloadGalleryFormat(selectedPeriod)}
+              onImportFile={async (file) => {
+                const items = await parseGalleryCsv(file, selectedPeriod);
+                for (const item of items) {
+                  await onAddGalleryItem(item);
+                }
+                return { imported: items.length };
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => openNewForm('Dokumen & Berkas')}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Unggah Galeri Dokumen
+            </button>
+            <button
+              type="button"
+              onClick={() => openNewForm('Foto Dokumentasi')}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Unggah Dokumentasi
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Add Album Form (Admin / Staf) */}
+      {/* Firebase Online Cloud Sync Bar (Staff / Guru / Admin only) */}
+      {canManage && (
+        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-2.5">
+              <div className="mt-0.5 rounded-md bg-[#F4F3F0] p-2 text-[#1C1B18]">
+                <Cloud className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-[#1C1B18]">
+                  Penyimpanan Online Galeri Dokumen &amp; Foto (Firebase Firestore)
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B675F]">
+                  Proyek <span className="font-mono">{firebaseProjectId}</span> · Status:{' '}
+                  <span
+                    className={`font-semibold ${
+                      firestoreConn === 'connected'
+                        ? 'text-emerald-700'
+                        : firestoreConn === 'checking'
+                        ? 'text-[#6B675F]'
+                        : 'text-amber-700'
+                    }`}
+                  >
+                    {firestoreConn === 'connected'
+                      ? 'Terhubung'
+                      : firestoreConn === 'checking'
+                      ? 'Memeriksa...'
+                      : 'Siaga (Lokal Aktif)'}
+                  </span>
+                  {firebaseUser && ` · ${firebaseUser.displayName || firebaseUser.email}`}
+                  {cloudCount !== null && ` · ${cloudCount} item di Firebase`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {firebaseUser ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleSyncAllToFirebase}
+                    disabled={syncingFirebase}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    {syncingFirebase ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-teal-700" />
+                    )}
+                    Sinkronkan Galeri ke Firebase
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pullFromFirebase()}
+                    disabled={syncingFirebase}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${syncingFirebase ? 'animate-spin' : ''}`} />
+                    Muat dari Firebase
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleFirebaseLogout}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] px-2.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Keluar
+                  </button>
+                </>
+              ) : (
+                <GoogleSignInButton
+                  onClick={handleFirebaseSignIn}
+                  disabled={signingInFirebase}
+                  label={signingInFirebase ? 'Menghubungkan...' : 'Masuk Google (Firebase)'}
+                />
+              )}
+            </div>
+          </div>
+
+          {firebaseMsg && (
+            <p className="rounded-md bg-teal-50 px-3 py-2 text-xs text-teal-800">{firebaseMsg}</p>
+          )}
+          {firebaseError && (
+            <p className="rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700">{firebaseError}</p>
+          )}
+        </div>
+      )}
+
+      {/* Add / Edit Form (Admin / Guru / Staf) */}
       {canManage && showAddForm && (
         <form
-          onSubmit={handleAdd}
+          onSubmit={handleSubmitForm}
           className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
         >
           <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-            <h2 className="text-sm font-semibold text-[#1C1B18]">
-              Tambah Album Dokumentasi ({selectedPeriod.tahunAjaran} - {selectedPeriod.semester})
-            </h2>
+            <div>
+              <h2 className="text-sm font-semibold text-[#1C1B18]">
+                {editingId
+                  ? 'Sunting Item Galeri & Dokumen'
+                  : `Unggah ke Galeri (${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester})`}
+              </h2>
+              <p className="text-xs text-[#6B675F]">
+                Unggah foto kegiatan, pindai dokumen (PNG/JPG/WEBP), atau lampirkan berkas PDF/Word/Teks.
+              </p>
+            </div>
             <button
               type="button"
-              onClick={() => setShowAddForm(false)}
+              onClick={() => {
+                setShowAddForm(false);
+                setEditingId(null);
+              }}
               className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
             >
               Tutup
             </button>
           </div>
+
+          {/* Upload Visual Image & Document File Dropzones */}
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-[#1C1B18]">
+                    Unggah Foto / Gambar Pratinjau
+                  </p>
+                  <p className="text-[11px] text-[#6B675F]">
+                    PNG, JPG, WEBP — dikompresi otomatis agar tersimpan online di Firebase.
+                  </p>
+                </div>
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleImageFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => imageInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                >
+                  {uploadingImage ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  Pilih Gambar
+                </button>
+              </div>
+              {formState.imageUrl && (
+                <div className="flex items-center gap-3 rounded-md border border-[#E7E5E0] bg-white p-2">
+                  <img
+                    src={formState.imageUrl}
+                    alt="Pratinjau sampul"
+                    referrerPolicy="no-referrer"
+                    className="h-12 w-16 rounded object-cover border border-[#E7E5E0]"
+                  />
+                  <div className="min-w-0 flex-1 text-[11px] text-[#4A4740]">
+                    <p className="truncate font-medium text-[#1C1B18]">
+                      {formState.imageUrl.startsWith('data:image/')
+                        ? 'Gambar terkompresi siap simpan cloud'
+                        : 'Sampul galeri terpilih'}
+                    </p>
+                    <p className="text-[#6B675F]">Digunakan sebagai tampilan kartu galeri.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-[#1C1B18]">
+                    Unggah Berkas Dokumen (Opsional)
+                  </p>
+                  <p className="text-[11px] text-[#6B675F]">
+                    PDF, DOC/DOCX, TXT, CSV, atau gambar pindai surat (maks. 10 MB).
+                  </p>
+                </div>
+                <input
+                  ref={docFileInputRef}
+                  type="file"
+                  accept=".pdf,.txt,.csv,.md,.doc,.docx,.png,.jpg,.jpeg,.webp"
+                  onChange={handleDocFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingDocFile}
+                  onClick={() => docFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                >
+                  {uploadingDocFile ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5" />
+                  )}
+                  {formState.fileName ? 'Ganti Berkas' : 'Pilih Dokumen'}
+                </button>
+              </div>
+              {formState.fileName ? (
+                <div className="flex items-center justify-between gap-2 rounded-md border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-teal-800">
+                  <span className="truncate font-mono">
+                    {formState.fileName} ({formState.ukuranLabel || 'siap'})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        fileName: '',
+                        mimeType: '',
+                        ukuranLabel: '',
+                        fileDownloadUrl: '',
+                      }))
+                    }
+                    className="text-[11px] font-medium text-rose-700 hover:underline whitespace-nowrap shrink-0"
+                  >
+                    Hapus Lampiran
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[11px] text-[#6B675F]">
+                  Lampiran dokumen memungkinkan warga sekolah mengunduh atau membaca surat di galeri.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {uploadError && (
+            <p className="rounded-md bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              {uploadError}
+            </p>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Judul Album</label>
+              <label className="block text-xs font-medium text-[#6B675F]">Jenis Item Galeri</label>
+              <select
+                value={formState.jenisItem}
+                onChange={(e) =>
+                  setFormState({
+                    ...formState,
+                    jenisItem: e.target.value as GalleryItemKind,
+                  })
+                }
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+              >
+                <option value="Foto Dokumentasi">Foto Dokumentasi</option>
+                <option value="Dokumen & Berkas">Dokumen &amp; Berkas</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">
+                Judul Album / Dokumen
+              </label>
               <input
                 type="text"
                 required
                 value={formState.judul}
                 onChange={(e) => setFormState({ ...formState, judul: e.target.value })}
-                placeholder="Contoh: Seminar Orang Tua & Wali Kelas"
+                placeholder="Contoh: SK Pembagian Tugas & Galeri Dokumentasi"
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Acara</label>
+              <label className="block text-xs font-medium text-[#6B675F]">
+                Nama Acara / Unit Sumber
+              </label>
               <input
                 type="text"
                 required
@@ -191,13 +854,30 @@ export function GalleryView({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Acara</label>
+              <label className="block text-xs font-medium text-[#6B675F]">Tanggal</label>
               <input
                 type="date"
                 value={formState.tanggal}
                 onChange={(e) => setFormState({ ...formState, tanggal: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm font-mono"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">Kategori</label>
+              <select
+                value={formState.kategori}
+                onChange={(e) =>
+                  setFormState({ ...formState, kategori: e.target.value as ActivityCategory })
+                }
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+              >
+                <option value="Akademik">Akademik</option>
+                <option value="Ekstrakurikuler">Ekstrakurikuler</option>
+                <option value="Olimpiade & Riset">Olimpiade &amp; Riset</option>
+                <option value="Seni & Budaya">Seni &amp; Budaya</option>
+                <option value="Olahraga">Olahraga</option>
+                <option value="Sosial & Lingkungan">Sosial &amp; Lingkungan</option>
+              </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-[#6B675F]">Akses Galeri</label>
@@ -211,19 +891,30 @@ export function GalleryView({
                 }
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
               >
-                <option value="Orang Tua & Staf">Orang Tua & Staf</option>
+                <option value="Orang Tua & Staf">Orang Tua &amp; Staf</option>
                 <option value="Publik">Publik</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-[#6B675F]">
-                Foto Sampul Dokumentasi
+                Sampul Alternatif Kampus
               </label>
               <select
-                value={formState.imageUrl}
-                onChange={(e) => setFormState({ ...formState, imageUrl: e.target.value })}
+                value={
+                  PRESET_CAMPUS_IMAGES.some((p) => p.url === formState.imageUrl)
+                    ? formState.imageUrl
+                    : ''
+                }
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setFormState({ ...formState, imageUrl: e.target.value });
+                  }
+                }}
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
               >
+                {!PRESET_CAMPUS_IMAGES.some((p) => p.url === formState.imageUrl) && (
+                  <option value="">(Menggunakan Gambar Unggahan Sendiri)</option>
+                )}
                 {PRESET_CAMPUS_IMAGES.map((img) => (
                   <option key={img.url} value={img.url}>
                     {img.label}
@@ -232,12 +923,29 @@ export function GalleryView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Fotografer</label>
+              <label className="block text-xs font-medium text-[#6B675F]">
+                Fotografer / Pengunggah
+              </label>
               <input
                 type="text"
                 value={formState.fotografer}
                 onChange={(e) => setFormState({ ...formState, fotografer: e.target.value })}
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">
+                Jumlah Foto / Halaman
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={formState.jumlahFoto}
+                onChange={(e) =>
+                  setFormState({ ...formState, jumlahFoto: Number(e.target.value) || 1 })
+                }
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
@@ -246,18 +954,53 @@ export function GalleryView({
                 rows={2}
                 value={formState.deskripsi}
                 onChange={(e) => setFormState({ ...formState, deskripsi: e.target.value })}
-                placeholder="Ringkasan momen acara untuk orang tua dan staf..."
+                placeholder="Ringkasan momen acara atau isi dokumen untuk orang tua dan staf..."
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
               />
             </div>
           </div>
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
-            >
-              Terbitkan ke Galeri
-            </button>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E0] pt-3">
+            {firebaseUser ? (
+              <label className="inline-flex items-center gap-2 text-xs text-[#4A4740]">
+                <input
+                  type="checkbox"
+                  checked={formState.syncToFirebase}
+                  onChange={(e) =>
+                    setFormState({ ...formState, syncToFirebase: e.target.checked })
+                  }
+                  className="rounded border-[#D6D3CB]"
+                />
+                Simpan otomatis ke Firebase Firestore ({firebaseProjectId})
+              </label>
+            ) : (
+              <span className="text-xs text-[#6B675F]">
+                Masuk Google (Firebase) di atas agar unggahan tersimpan otomatis secara online.
+              </span>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddForm(false);
+                  setEditingId(null);
+                }}
+                className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingItem}
+                className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              >
+                {savingItem
+                  ? 'Menyimpan...'
+                  : editingId
+                  ? 'Simpan Perubahan'
+                  : 'Terbitkan ke Galeri'}
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -267,18 +1010,20 @@ export function GalleryView({
         <div className="rounded-xl border border-[#E7E5E0] bg-white px-6 py-16 text-center">
           <ImageIcon className="mx-auto h-8 w-8 text-[#9E9A90]" />
           <p className="mt-3 text-sm font-semibold text-[#1C1B18]">
-            Belum ada album dokumentasi untuk periode {selectedPeriod.tahunAjaran} -{' '}
+            Belum ada item galeri untuk filter ini pada periode {selectedPeriod.tahunAjaran} -{' '}
             {selectedPeriod.semester}
           </p>
           <p className="mt-1 text-xs text-[#6B675F]">
-            Pilih periode tahun ajaran lain pada sidebar untuk melihat arsip dokumentasi
-            acara sebelumnya.
+            Pilih periode atau filter lain, atau unggah dokumentasi foto dan dokumen baru.
           </p>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item) => {
             const isFailed = failedImages[item.id];
+            const isDocument = item.jenisItem === 'Dokumen & Berkas';
+            const isCloudSynced =
+              Boolean(item.firebaseSyncedAt) || item.sourceStorage === 'firebase';
             return (
               <article
                 key={item.id}
@@ -289,7 +1034,7 @@ export function GalleryView({
                   onClick={() => onSelectItem(item)}
                   className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE7DF] text-left"
                 >
-                  {!isFailed ? (
+                  {!isFailed && isSafeGalleryUrl(item.imageUrl) ? (
                     <img
                       src={item.imageUrl}
                       alt={item.judul}
@@ -301,7 +1046,11 @@ export function GalleryView({
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F3F0] to-[#E7E5E0] p-4 text-center text-[#6B675F]">
-                      <ImageIcon className="h-8 w-8 opacity-60" />
+                      {isDocument ? (
+                        <FileText className="h-8 w-8 opacity-70" />
+                      ) : (
+                        <ImageIcon className="h-8 w-8 opacity-60" />
+                      )}
                       <p className="mt-2 text-xs font-medium">{item.acara}</p>
                     </div>
                   )}
@@ -309,15 +1058,23 @@ export function GalleryView({
 
                 <div className="flex flex-1 flex-col justify-between p-4">
                   <div>
-                    <p className="text-xs text-[#6B675F]">
-                      <span className="font-mono tabular-nums">
-                        {formatTanggal(item.tanggal, true)}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675F]">
+                      <span>
+                        <span className="font-mono tabular-nums">
+                          {formatTanggal(item.tanggal, true)}
+                        </span>
+                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span>{isDocument ? 'Dokumen' : item.kategori}</span>
+                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span className="font-medium text-teal-700">{item.akses}</span>
                       </span>
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      <span>{item.kategori}</span>
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      <span className="font-medium text-teal-700">{item.akses}</span>
-                    </p>
+                      {isCloudSynced && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                          <Cloud className="h-3 w-3" />
+                          Firebase
+                        </span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() => onSelectItem(item)}
@@ -326,32 +1083,65 @@ export function GalleryView({
                       {item.judul}
                     </button>
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4740]">
-                      {item.deskripsi}
+                      {item.deskripsi || item.acara}
                     </p>
+                    {item.fileName && (
+                      <p className="mt-1.5 truncate font-mono text-[11px] text-[#6B675F]">
+                        Berkas: {item.fileName}
+                        {item.ukuranLabel ? ` (${item.ukuranLabel})` : ''}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-4 flex items-center justify-between border-t border-[#E7E5E0] pt-3 text-xs text-[#6B675F]">
                     <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                      <Camera className="h-3.5 w-3.5" />
-                      {item.jumlahFoto} foto
+                      {isDocument ? (
+                        <FileText className="h-3.5 w-3.5" />
+                      ) : (
+                        <Camera className="h-3.5 w-3.5" />
+                      )}
+                      {isDocument
+                        ? `${item.jumlahFoto} hal/lampiran`
+                        : `${item.jumlahFoto} foto`}
                     </span>
                     <div className="flex items-center gap-2">
+                      {isSafeDownloadUrl(item.fileDownloadUrl) && (
+                        <a
+                          href={item.fileDownloadUrl}
+                          download={item.fileName || true}
+                          className="inline-flex items-center gap-1 font-medium text-teal-700 hover:underline whitespace-nowrap"
+                          title="Unduh berkas"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Unduh
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => onSelectItem(item)}
-                        className="font-medium text-[#1C1B18] hover:underline"
+                        className="font-medium text-[#1C1B18] hover:underline whitespace-nowrap"
                       >
                         Lihat Rincian
                       </button>
-                      {canManage && (
-                        <button
-                          type="button"
-                          onClick={() => onDeleteGalleryItem(item.id)}
-                          className="rounded p-1 text-rose-700 hover:bg-rose-50"
-                          title="Hapus album"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                      {(canManage || isAdmin) && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(item)}
+                            className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                            title="Sunting item galeri"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                            title="Hapus item galeri"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -385,30 +1175,100 @@ export function GalleryView({
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {isSafeDownloadUrl(selectedItem.fileDownloadUrl) && (
+              <div className="flex items-center gap-2 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-2">
+                <button
+                  type="button"
+                  onClick={() => setLightboxTab('gambar')}
+                  className={`rounded-md px-3 py-1 text-xs font-medium ${
+                    lightboxTab === 'gambar'
+                      ? 'bg-[#1C1B18] text-white'
+                      : 'bg-white text-[#4A4740] border border-[#E7E5E0]'
+                  }`}
+                >
+                  Gambar / Pindai Sampul
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxTab('berkas')}
+                  className={`rounded-md px-3 py-1 text-xs font-medium ${
+                    lightboxTab === 'berkas'
+                      ? 'bg-[#1C1B18] text-white'
+                      : 'bg-white text-[#4A4740] border border-[#E7E5E0]'
+                  }`}
+                >
+                  Pratinjau Dokumen ({selectedItem.fileName || 'Berkas'})
+                </button>
+              </div>
+            )}
+
             <div className="aspect-[16/10] w-full bg-[#1C1B18]">
-              <img
-                src={selectedItem.imageUrl}
-                alt={selectedItem.judul}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-contain"
-              />
+              {lightboxTab === 'berkas' && isSafeDownloadUrl(selectedItem.fileDownloadUrl) ? (
+                selectedItem.mimeType?.startsWith('image/') ? (
+                  <img
+                    src={selectedItem.fileDownloadUrl}
+                    alt={selectedItem.fileName || selectedItem.judul}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-contain"
+                  />
+                ) : selectedItem.mimeType === 'application/pdf' ||
+                  selectedItem.mimeType?.startsWith('text/') ? (
+                  <iframe
+                    title={selectedItem.fileName || selectedItem.judul}
+                    src={selectedItem.fileDownloadUrl}
+                    className="h-full w-full bg-white"
+                  />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center bg-[#FAF9F7] p-6 text-center">
+                    <FileText className="h-10 w-10 text-[#6B675F]" />
+                    <p className="mt-3 text-sm font-medium text-[#1C1B18]">
+                      {selectedItem.fileName || selectedItem.judul}
+                    </p>
+                    <p className="mt-1 text-xs text-[#6B675F]">
+                      Klik tombol Unduh Berkas di bawah untuk membuka dokumen.
+                    </p>
+                  </div>
+                )
+              ) : (
+                <img
+                  src={selectedItem.imageUrl}
+                  alt={selectedItem.judul}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-contain"
+                />
+              )}
             </div>
-            <div className="p-5">
-              <h2 className="font-serif text-xl font-bold text-[#1C1B18]">
-                {selectedItem.judul}
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#4A4740]">
-                {selectedItem.deskripsi}
-              </p>
-              <p className="mt-3 text-xs text-[#6B675F]">
-                Tanggal: {formatTanggal(selectedItem.tanggal, false)}
-                <span className="mx-2" aria-hidden="true">·</span>
-                Dokumentasi oleh {selectedItem.fotografer}
-                <span className="mx-2" aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">
-                  {selectedItem.jumlahFoto} arsip foto
-                </span>
-              </p>
+
+            <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-end">
+              <div>
+                <h2 className="font-serif text-xl font-bold text-[#1C1B18]">
+                  {selectedItem.judul}
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A4740]">
+                  {selectedItem.deskripsi}
+                </p>
+                <p className="mt-3 text-xs text-[#6B675F]">
+                  Tanggal: {formatTanggal(selectedItem.tanggal, false)}
+                  <span className="mx-2" aria-hidden="true">·</span>
+                  Oleh {selectedItem.fotografer}
+                  <span className="mx-2" aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">
+                    {selectedItem.jumlahFoto}{' '}
+                    {selectedItem.jenisItem === 'Dokumen & Berkas' ? 'berkas/hal' : 'arsip foto'}
+                  </span>
+                </p>
+              </div>
+              {isSafeDownloadUrl(selectedItem.fileDownloadUrl) && (
+                <a
+                  href={selectedItem.fileDownloadUrl}
+                  download={selectedItem.fileName || true}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Unduh Berkas
+                </a>
+              )}
             </div>
           </div>
         </div>

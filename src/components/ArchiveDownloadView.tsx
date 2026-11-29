@@ -9,6 +9,9 @@ import {
   FileText,
   FolderOpen,
   HardDrive,
+  Image as ImageIcon,
+  LayoutGrid,
+  List,
   Loader2,
   LogOut,
   Pencil,
@@ -20,12 +23,15 @@ import {
   X,
 } from 'lucide-react';
 import {
+  compressDocumentScan,
   deleteArchiveFromFirestore,
   fetchArchivesFromFirestore,
   firebaseProjectId,
   getAccessToken,
+  googleFirebaseSignIn,
   googleSignIn,
   initAuth,
+  isSafeGalleryUrl,
   logout,
   syncArchiveToFirestore,
   testConnection,
@@ -62,7 +68,9 @@ interface ArchiveDownloadViewProps {
   selectedPeriod: AcademicPeriod;
   isAdmin: boolean;
   canUseFormats?: boolean;
-  onAddArchive: (payload: Omit<ArchiveDocumentItem, 'id'>) => Promise<ArchiveDocumentItem | void>;
+  onAddArchive: (
+    payload: Omit<ArchiveDocumentItem, 'id'> & { id?: string }
+  ) => Promise<ArchiveDocumentItem | void>;
   onUpdateArchive: (
     id: string,
     payload: Partial<ArchiveDocumentItem>
@@ -120,6 +128,7 @@ export function ArchiveDownloadView({
   );
   const [periodScope, setPeriodScope] = useState<'semua' | string>('semua');
   const [exportFormat, setExportFormat] = useState<'csv' | 'json' | 'txt'>('csv');
+  const [docViewMode, setDocViewMode] = useState<'tabel' | 'galeri'>('tabel');
 
   // Document preview state (Portal Archive + Optional Drive preview)
   const [previewDoc, setPreviewDoc] = useState<ArchiveDocumentItem | null>(null);
@@ -130,6 +139,7 @@ export function ArchiveDownloadView({
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
   const [savingDoc, setSavingDoc] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadingPreviewImg, setUploadingPreviewImg] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [pendingLocalFile, setPendingLocalFile] = useState<File | null>(null);
   const [syncToFirebaseOnSave, setSyncToFirebaseOnSave] = useState(true);
@@ -147,20 +157,26 @@ export function ArchiveDownloadView({
     fileSizeBytes: 0,
     ukuranLabel: '',
     fileDownloadUrl: '',
+    previewImageUrl: '',
     driveFileId: '',
     driveWebViewLink: '',
   });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewImgInputRef = useRef<HTMLInputElement | null>(null);
 
   // Firebase Auth & Firestore state
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [driveToken, setDriveToken] = useState<string | null>(null);
   const [needsAuth, setNeedsAuth] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
+  const [signingInFirebase, setSigningInFirebase] = useState(false);
   const [firestoreConn, setFirestoreConn] = useState<FirestoreConnectionState>('checking');
   const [firebaseMsg, setFirebaseMsg] = useState('');
   const [syncingFirebase, setSyncingFirebase] = useState(false);
   const [cloudDocs, setCloudDocs] = useState<ArchiveDocumentItem[]>([]);
+  const pulledArchivesUidRef = useRef<string | null>(null);
+  const archivesRef = useRef(portal.archives);
+  archivesRef.current = portal.archives;
 
   // Google Drive Explorer & Letter Preview state
   const [drivePanelOpen, setDrivePanelOpen] = useState(false);
@@ -207,6 +223,7 @@ export function ArchiveDownloadView({
         setFirebaseUser(null);
         setDriveToken(null);
         setNeedsAuth(true);
+        pulledArchivesUidRef.current = null;
       }
     );
 
@@ -215,6 +232,15 @@ export function ArchiveDownloadView({
       unsub();
     };
   }, []);
+
+  // Auto-pull & merge Firestore archives when signed in and connected
+  useEffect(() => {
+    if (!firebaseUser || firestoreConn !== 'connected') return;
+    if (pulledArchivesUidRef.current === firebaseUser.uid) return;
+    pulledArchivesUidRef.current = firebaseUser.uid;
+    void handlePullFromFirebase(firebaseUser, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseUser, firestoreConn]);
 
   // Revoke any created Blob preview URLs on unmount/change
   useEffect(() => {
@@ -247,12 +273,32 @@ export function ArchiveDownloadView({
     }
   }
 
+  async function handleFirebaseConnectOnly() {
+    setSigningInFirebase(true);
+    setFirebaseMsg('');
+    try {
+      const user = await googleFirebaseSignIn();
+      if (user) {
+        setFirebaseUser(user);
+        setFirebaseMsg(`Terhubung ke Firebase sebagai ${user.displayName || user.email}.`);
+      }
+    } catch (err) {
+      setFirebaseMsg(
+        err instanceof Error ? err.message : 'Gagal masuk ke Google Firebase.'
+      );
+    } finally {
+      setSigningInFirebase(false);
+    }
+  }
+
   async function handleGoogleLogout() {
     await logout();
     setFirebaseUser(null);
     setDriveToken(null);
     setNeedsAuth(true);
     setDriveFiles([]);
+    setCloudDocs([]);
+    pulledArchivesUidRef.current = null;
     setDrivePanelOpen(false);
   }
 
@@ -319,7 +365,7 @@ export function ArchiveDownloadView({
 
   async function openPortalDocDrivePreview(doc: ArchiveDocumentItem) {
     setPreviewDoc(doc);
-    if (doc.fileDownloadUrl) {
+    if (isSafeUrl(doc.fileDownloadUrl) || isSafeGalleryUrl(doc.previewImageUrl)) {
       setPreviewTab('berkas');
     } else if (doc.driveFileId) {
       setPreviewTab('drive');
@@ -425,12 +471,18 @@ export function ArchiveDownloadView({
           `${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester}`,
           docsToSync.length
         );
+        if (!item.firebaseSyncedAt) {
+          await onUpdateArchive(item.id, {
+            firebaseSyncedAt: new Date().toISOString(),
+            sourceStorage: item.driveFileId ? 'hybrid' : 'firebase',
+          });
+        }
       }
       const fetched = await fetchArchivesFromFirestore(firebaseUser);
       setCloudDocs(fetched);
       setFirestoreConn('connected');
       setFirebaseMsg(
-        `Berhasil menyinkronkan ${docsToSync.length} dokumen arsip ke Firebase Firestore (${firebaseProjectId}).`
+        `Berhasil menyinkronkan ${docsToSync.length} dokumen arsip & galeri dokumen ke Firebase Firestore (${firebaseProjectId}).`
       );
     } catch (err) {
       setFirebaseMsg(
@@ -443,20 +495,45 @@ export function ArchiveDownloadView({
     }
   }
 
-  async function handlePullFromFirebase() {
-    if (!firebaseUser) return;
+  async function handlePullFromFirebase(userOverride?: User, silent = false) {
+    const activeUser = userOverride || firebaseUser;
+    if (!activeUser) return;
     setSyncingFirebase(true);
-    setFirebaseMsg('');
+    if (!silent) setFirebaseMsg('');
     try {
-      const fetched = await fetchArchivesFromFirestore(firebaseUser);
+      const fetched = await fetchArchivesFromFirestore(activeUser);
       setCloudDocs(fetched);
+      const localMap = new Map(archivesRef.current.map((d) => [d.id, d]));
+      let importedCount = 0;
+
+      for (const cloudDoc of fetched) {
+        const existing = localMap.get(cloudDoc.id);
+        if (!existing) {
+          await onAddArchive({ ...cloudDoc });
+          importedCount += 1;
+        } else if (
+          (!existing.previewImageUrl && cloudDoc.previewImageUrl) ||
+          !existing.firebaseSyncedAt
+        ) {
+          await onUpdateArchive(existing.id, {
+            previewImageUrl: existing.previewImageUrl || cloudDoc.previewImageUrl,
+            firebaseSyncedAt: cloudDoc.firebaseSyncedAt,
+            sourceStorage: existing.driveFileId ? 'hybrid' : 'firebase',
+          });
+        }
+      }
+
       setFirebaseMsg(
-        `Terhubung ke Firestore: ditemukan ${fetched.length} dokumen arsip tersimpan di cloud.`
+        importedCount > 0
+          ? `Terhubung ke Firestore: ditemukan ${fetched.length} dokumen (${importedCount} ditambahkan ke arsip portal).`
+          : `Terhubung ke Firestore: ditemukan ${fetched.length} dokumen arsip tersimpan di cloud.`
       );
     } catch (err) {
-      setFirebaseMsg(
-        err instanceof Error ? err.message : 'Gagal memuat arsip dari Firestore.'
-      );
+      if (!silent) {
+        setFirebaseMsg(
+          err instanceof Error ? err.message : 'Gagal memuat arsip dari Firestore.'
+        );
+      }
     } finally {
       setSyncingFirebase(false);
     }
@@ -480,6 +557,7 @@ export function ArchiveDownloadView({
       fileSizeBytes: 0,
       ukuranLabel: '',
       fileDownloadUrl: '',
+      previewImageUrl: '',
       driveFileId: '',
       driveWebViewLink: '',
     });
@@ -504,6 +582,7 @@ export function ArchiveDownloadView({
       fileSizeBytes: doc.fileSizeBytes || 0,
       ukuranLabel: doc.ukuranLabel || '',
       fileDownloadUrl: doc.fileDownloadUrl || '',
+      previewImageUrl: doc.previewImageUrl || '',
       driveFileId: doc.driveFileId || '',
       driveWebViewLink: doc.driveWebViewLink || '',
     });
@@ -543,6 +622,16 @@ export function ArchiveDownloadView({
         throw new Error(data.message || 'Gagal mengunggah berkas.');
       }
 
+      let compressedPreviewUrl = '';
+      if (file.type.startsWith('image/')) {
+        try {
+          const compressed = await compressDocumentScan(file);
+          compressedPreviewUrl = compressed.dataUrl;
+        } catch {
+          // Non-fatal fallback
+        }
+      }
+
       setDocForm((prev) => ({
         ...prev,
         judul: prev.judul || file.name.replace(/\.[^/.]+$/, ''),
@@ -551,12 +640,32 @@ export function ArchiveDownloadView({
         fileSizeBytes: data.fileSizeBytes,
         ukuranLabel: data.ukuranLabel,
         fileDownloadUrl: data.fileDownloadUrl,
+        previewImageUrl: compressedPreviewUrl || prev.previewImageUrl,
         isiDokumen: prev.isiDokumen || data.extractedText || prev.isiDokumen,
       }));
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Gagal mengunggah berkas.');
     } finally {
       setUploadingFile(false);
+    }
+  }
+
+  async function handlePreviewImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError('');
+    setUploadingPreviewImg(true);
+    try {
+      const compressed = await compressDocumentScan(file);
+      setDocForm((prev) => ({
+        ...prev,
+        previewImageUrl: compressed.dataUrl,
+      }));
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Gagal memproses gambar pratinjau.');
+    } finally {
+      setUploadingPreviewImg(false);
+      if (previewImgInputRef.current) previewImgInputRef.current.value = '';
     }
   }
 
@@ -586,6 +695,7 @@ export function ArchiveDownloadView({
         fileSizeBytes: docForm.fileSizeBytes || undefined,
         ukuranLabel: docForm.ukuranLabel || undefined,
         fileDownloadUrl: docForm.fileDownloadUrl || undefined,
+        previewImageUrl: docForm.previewImageUrl || undefined,
         driveFileId: docForm.driveFileId || undefined,
         driveWebViewLink: docForm.driveWebViewLink || undefined,
         sourceStorage:
@@ -613,9 +723,17 @@ export function ArchiveDownloadView({
             `${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester}`,
             portal.archives.length + (editingDocId ? 0 : 1)
           );
-          setFirebaseMsg(`Arsip "${savedItem.judul}" tersimpan & tersinkron ke Firebase.`);
-        } catch {
-          // Handled cleanly without breaking local portal save
+          await onUpdateArchive(savedItem.id, {
+            firebaseSyncedAt: new Date().toISOString(),
+            sourceStorage: savedItem.driveFileId ? 'hybrid' : 'firebase',
+          });
+          setFirebaseMsg(`Arsip & galeri dokumen "${savedItem.judul}" tersimpan online di Firebase.`);
+        } catch (err) {
+          setFirebaseMsg(
+            err instanceof Error
+              ? `Tersimpan di portal lokal, gagal sinkron ke Firebase: ${err.message}`
+              : 'Tersimpan di portal lokal.'
+          );
         }
       }
 
@@ -799,14 +917,14 @@ export function ArchiveDownloadView({
               }}
             />
           )}
-          {isAdmin && (
+          {canInputFormats && (
             <button
               type="button"
               onClick={() => (showDocForm ? setShowDocForm(false) : openNewDocForm())}
               className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
-              {showDocForm && !editingDocId ? 'Tutup Form' : 'Unggah / Terbitkan Arsip'}
+              {showDocForm && !editingDocId ? 'Tutup Form' : 'Unggah Galeri Dokumen & Arsip'}
             </button>
           )}
           <button
@@ -904,7 +1022,7 @@ export function ArchiveDownloadView({
               </div>
               <div>
                 <h2 className="text-sm font-semibold text-[#1C1B18]">
-                  Penyimpanan Cloud Firebase Firestore
+                  Penyimpanan Cloud Firebase Firestore (Arsip &amp; Galeri Dokumen)
                 </h2>
                 <p className="mt-0.5 text-xs text-[#6B675F]">
                   Proyek <span className="font-mono">{firebaseProjectId}</span> · Status:{' '}
@@ -923,10 +1041,21 @@ export function ArchiveDownloadView({
                       ? 'Memeriksa...'
                       : 'Siaga (Lokal Aktif)'}
                   </span>
+                  {firebaseUser && ` · ${firebaseUser.displayName || firebaseUser.email}`}
                   {cloudDocs.length > 0 && ` · ${cloudDocs.length} dokumen di cloud`}
                 </p>
               </div>
             </div>
+            {firebaseUser && (
+              <button
+                type="button"
+                onClick={handleGoogleLogout}
+                className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              >
+                <LogOut className="h-3 w-3" />
+                Keluar
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -947,19 +1076,20 @@ export function ArchiveDownloadView({
                 </button>
                 <button
                   type="button"
-                  onClick={handlePullFromFirebase}
+                  onClick={() => handlePullFromFirebase()}
                   disabled={syncingFirebase}
                   className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Cek Data Cloud
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncingFirebase ? 'animate-spin' : ''}`} />
+                  Muat dari Firebase
                 </button>
               </>
             ) : (
-              <p className="text-xs text-[#6B675F]">
-                Masuk dengan Google di panel samping untuk mengaktifkan sinkronisasi langsung ke
-                Firebase Firestore.
-              </p>
+              <GoogleSignInButton
+                onClick={handleFirebaseConnectOnly}
+                disabled={signingInFirebase}
+                label={signingInFirebase ? 'Menghubungkan...' : 'Masuk Google (Firebase)'}
+              />
             )}
           </div>
           {firebaseMsg && (
@@ -1102,8 +1232,8 @@ export function ArchiveDownloadView({
         </div>
       )}
 
-      {/* Admin Publish / Edit & Upload Archive Document Form */}
-      {isAdmin && showDocForm && (
+      {/* Admin / Staf Publish, Edit & Upload Document Gallery + Archive Form */}
+      {canInputFormats && showDocForm && (
         <form
           onSubmit={handleSaveArchiveForm}
           className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
@@ -1112,11 +1242,11 @@ export function ArchiveDownloadView({
             <div>
               <h2 className="text-sm font-semibold text-[#1C1B18]">
                 {editingDocId
-                  ? 'Sunting Dokumen Arsip'
-                  : `Unggah & Terbitkan Dokumen Arsip (${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester})`}
+                  ? 'Sunting Dokumen Arsip & Galeri'
+                  : `Unggah Galeri Dokumen & Arsip Sekolah (${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester})`}
               </h2>
               <p className="text-xs text-[#6B675F]">
-                Unggah berkas PDF, Word, teks, atau gambar surat, lalu lengkapi metadata arsip.
+                Unggah berkas PDF, Word, teks, atau foto pindai dokumen untuk ditampilkan di Galeri Dokumen dan disimpan ke Firebase.
               </p>
             </div>
             <button
@@ -1131,74 +1261,134 @@ export function ArchiveDownloadView({
             </button>
           </div>
 
-          {/* File Upload Dropzone */}
-          <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-4">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <Upload className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740]" />
-                <div>
-                  <p className="text-xs font-semibold text-[#1C1B18]">
-                    Unggah Dokumen / Surat Resmi (PDF, DOC/DOCX, TXT, CSV, PNG/JPG, maks. 10 MB)
-                  </p>
-                  {docForm.fileName ? (
-                    <p className="mt-1 font-mono text-xs text-teal-700">
-                      Berkas terlampir: {docForm.fileName} ({docForm.ukuranLabel || 'terunggah'})
+          {/* File & Gallery Scan Thumbnail Dropzones */}
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-4 space-y-2.5">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-2.5">
+                  <Upload className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740]" />
+                  <div>
+                    <p className="text-xs font-semibold text-[#1C1B18]">
+                      Unggah Berkas Dokumen / Surat Resmi
                     </p>
-                  ) : (
                     <p className="mt-0.5 text-[11px] text-[#6B675F]">
-                      Opsional — berkas unggahan dapat langsung dipratinjau dan diunduh warga sekolah.
+                      PDF, DOC/DOCX, TXT, CSV, atau gambar pindai (PNG/JPG, maks. 10 MB).
                     </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.txt,.csv,.md,.doc,.docx,.png,.jpg,.jpeg,.webp"
+                    onChange={handleFileInputChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingFile}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  >
+                    {uploadingFile ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    {docForm.fileName ? 'Ganti Berkas' : 'Pilih Berkas'}
+                  </button>
+                  {driveToken && (pendingLocalFile || docForm.isiDokumen.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDriveConfirmUpload({
+                          name:
+                            pendingLocalFile?.name ||
+                            docForm.fileName ||
+                            `${docForm.judul || 'surat-arsip'}.txt`,
+                          mimeType: pendingLocalFile?.type || 'text/plain',
+                          content: pendingLocalFile || docForm.isiDokumen,
+                          archiveId: editingDocId || undefined,
+                          description: docForm.ringkasan,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-md border border-teal-700/30 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100 whitespace-nowrap shrink-0"
+                    >
+                      <HardDrive className="h-3.5 w-3.5" />
+                      Simpan ke Drive
+                    </button>
                   )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              {docForm.fileName && (
+                <p className="rounded-md bg-teal-50/70 px-3 py-1.5 font-mono text-xs text-teal-800">
+                  Berkas terlampir: {docForm.fileName} ({docForm.ukuranLabel || 'terunggah'})
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-4 space-y-2.5">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-2.5">
+                  <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740]" />
+                  <div>
+                    <p className="text-xs font-semibold text-[#1C1B18]">
+                      Gambar Sampul / Scan Galeri Dokumen (Opsional)
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                      Tampil di kartu Galeri Dokumen &amp; otomatis tersimpan online di Firebase.
+                    </p>
+                  </div>
+                </div>
                 <input
-                  ref={fileInputRef}
+                  ref={previewImgInputRef}
                   type="file"
-                  accept=".pdf,.txt,.csv,.md,.doc,.docx,.png,.jpg,.jpeg,.webp"
-                  onChange={handleFileInputChange}
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handlePreviewImageChange}
                   className="hidden"
                 />
                 <button
                   type="button"
-                  disabled={uploadingFile}
-                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingPreviewImg}
+                  onClick={() => previewImgInputRef.current?.click()}
                   className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
                 >
-                  {uploadingFile ? (
+                  {uploadingPreviewImg ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Upload className="h-3.5 w-3.5" />
+                    <ImageIcon className="h-3.5 w-3.5" />
                   )}
-                  {docForm.fileName ? 'Ganti Berkas' : 'Pilih Berkas'}
+                  {docForm.previewImageUrl ? 'Ganti Gambar' : 'Unggah Gambar'}
                 </button>
-                {driveToken && (pendingLocalFile || docForm.isiDokumen.trim()) && (
+              </div>
+              {docForm.previewImageUrl && (
+                <div className="flex items-center justify-between gap-3 rounded-md border border-[#E7E5E0] bg-white p-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={docForm.previewImageUrl}
+                      alt="Pratinjau galeri dokumen"
+                      referrerPolicy="no-referrer"
+                      className="h-11 w-16 rounded object-cover border border-[#E7E5E0]"
+                    />
+                    <span className="truncate text-[11px] font-medium text-[#1C1B18]">
+                      Gambar galeri dokumen siap simpan cloud
+                    </span>
+                  </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      setDriveConfirmUpload({
-                        name:
-                          pendingLocalFile?.name ||
-                          docForm.fileName ||
-                          `${docForm.judul || 'surat-arsip'}.txt`,
-                        mimeType: pendingLocalFile?.type || 'text/plain',
-                        content: pendingLocalFile || docForm.isiDokumen,
-                        archiveId: editingDocId || undefined,
-                        description: docForm.ringkasan,
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-teal-700/30 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100 whitespace-nowrap shrink-0"
+                    onClick={() => setDocForm((prev) => ({ ...prev, previewImageUrl: '' }))}
+                    className="text-[11px] font-medium text-rose-700 hover:underline whitespace-nowrap shrink-0"
                   >
-                    <HardDrive className="h-3.5 w-3.5" />
-                    Simpan ke Google Drive
+                    Hapus
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
-            {uploadError && (
-              <p className="mt-2 text-xs font-medium text-rose-700">{uploadError}</p>
-            )}
           </div>
+
+          {uploadError && (
+            <p className="text-xs font-medium text-rose-700">{uploadError}</p>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -1435,105 +1625,378 @@ export function ArchiveDownloadView({
         </div>
       </div>
 
-      {/* Official Archive Documents Section */}
-      {filteredDocs.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-base font-semibold text-[#1C1B18]">
-            Dokumen Resmi Siap Unduh ({filteredDocs.length})
-          </h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {filteredDocs.map((doc) => (
-              <div
-                key={doc.id}
-                className="flex flex-col justify-between rounded-xl border border-[#E7E5E0] bg-white p-4"
+      {/* Official Archive Documents & Document Gallery Section (Table-first with Filter) */}
+      <div className="space-y-4">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-base font-semibold text-[#1C1B18]">
+              Tabel Dokumen &amp; Arsip Resmi Sekolah ({filteredDocs.length})
+            </h2>
+            <p className="text-xs text-[#6B675F]">
+              Daftar dokumen surat edaran, unggahan galeri dokumen, dan berkas arsip siap unduh sesuai filter.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+              <button
+                type="button"
+                onClick={() => setDocViewMode('tabel')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  docViewMode === 'tabel'
+                    ? 'bg-white text-[#1C1B18] shadow-sm'
+                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                }`}
               >
-                <div>
-                  <p className="text-xs text-[#6B675F]">
-                    <span className="font-mono font-semibold text-[#1C1B18]">
-                      {doc.kode}
-                    </span>
-                    <span className="mx-1.5" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>{doc.kategori}</span>
-                    <span className="mx-1.5" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>
-                      TA {doc.tahunAjaran} ({doc.semester})
-                    </span>
-                  </p>
-                  <h3 className="mt-1.5 text-sm font-semibold text-[#1C1B18]">
-                    {doc.judul}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#4A4740]">
-                    {doc.ringkasan}
-                  </p>
-                  <p className="mt-2 text-[11px] text-[#6B675F]">
-                    Diterbitkan {formatTanggal(doc.tanggalTerbit, true)} oleh {doc.penerbit}
-                    {doc.fileName ? ` · Lampiran: ${doc.fileName}` : ''}
-                    {doc.driveFileId ? ' · Tertaut Google Drive' : ''}
-                  </p>
-                </div>
+                <List className="h-3.5 w-3.5" />
+                Tampilan Tabel
+              </button>
+              <button
+                type="button"
+                onClick={() => setDocViewMode('galeri')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  docViewMode === 'galeri'
+                    ? 'bg-white text-[#1C1B18] shadow-sm'
+                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Galeri Dokumen
+              </button>
+            </div>
+            {canInputFormats && (
+              <button
+                type="button"
+                onClick={() => openNewDocForm()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Unggah Dokumen
+              </button>
+            )}
+          </div>
+        </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
+        {docViewMode === 'tabel' ? (
+          <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white">
+            <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+                  <th className="px-4 py-3">Kode</th>
+                  <th className="px-4 py-3">Dokumen &amp; Ringkasan</th>
+                  <th className="px-4 py-3">Kategori</th>
+                  <th className="px-4 py-3">Periode &amp; Terbit</th>
+                  <th className="px-4 py-3">Berkas / Cloud</th>
+                  <th className="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E7E5E0]">
+                {filteredDocs.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#6B675F]">
+                      Tidak ada dokumen resmi yang cocok dengan kata kunci atau filter saat ini.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDocs.map((doc) => {
+                    const visualUrl = isSafeGalleryUrl(doc.previewImageUrl)
+                      ? doc.previewImageUrl
+                      : doc.mimeType?.startsWith('image/') && isSafeUrl(doc.fileDownloadUrl)
+                      ? doc.fileDownloadUrl
+                      : undefined;
+                    const isCloudSynced =
+                      Boolean(doc.firebaseSyncedAt) ||
+                      doc.sourceStorage === 'firebase' ||
+                      doc.sourceStorage === 'hybrid';
+                    return (
+                      <tr key={doc.id} className="hover:bg-[#FAF9F7] align-top">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] whitespace-nowrap">
+                          {doc.kode}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-start gap-3">
+                            {visualUrl && (
+                              <button
+                                type="button"
+                                onClick={() => openPortalDocDrivePreview(doc)}
+                                className="h-11 w-14 shrink-0 overflow-hidden rounded border border-[#E7E5E0] bg-[#FAF9F7]"
+                                title="Lihat pratinjau dokumen"
+                              >
+                                <img
+                                  src={visualUrl}
+                                  alt={doc.judul}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              </button>
+                            )}
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => openPortalDocDrivePreview(doc)}
+                                className="text-left text-sm font-semibold text-[#1C1B18] hover:underline"
+                              >
+                                {doc.judul}
+                              </button>
+                              <p className="mt-0.5 line-clamp-2 text-xs text-[#4A4740]">
+                                {doc.ringkasan}
+                              </p>
+                              <p className="mt-1 text-[11px] text-[#6B675F]">
+                                Penerbit: {doc.penerbit}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs font-medium text-[#4A4740] whitespace-nowrap">
+                          {doc.kategori}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap">
+                          <p className="font-mono">
+                            {doc.tahunAjaran} · {doc.semester}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                            {formatTanggal(doc.tanggalTerbit, true)}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-xs whitespace-nowrap">
+                          <div className="space-y-1">
+                            {doc.fileName ? (
+                              <p className="font-mono text-[11px] text-[#1C1B18]">
+                                {doc.fileName} {doc.ukuranLabel ? `(${doc.ukuranLabel})` : ''}
+                              </p>
+                            ) : (
+                              <p className="text-[11px] text-[#6B675F]">
+                                {doc.ukuranLabel || 'Dokumen Teks'}
+                              </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              {isCloudSynced && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                                  <Cloud className="h-3 w-3" />
+                                  Firebase
+                                </span>
+                              )}
+                              {doc.driveFileId && (
+                                <span className="text-[11px] font-medium text-teal-700">
+                                  Google Drive
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openPortalDocDrivePreview(doc)}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                            >
+                              <Eye className="h-3 w-3" />
+                              Pratinjau
+                            </button>
+                            {isSafeUrl(doc.fileDownloadUrl) ? (
+                              <a
+                                href={doc.fileDownloadUrl}
+                                download={doc.fileName || true}
+                                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                              >
+                                <Download className="h-3 w-3" />
+                                Unduh
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => downloadSingleArchiveDoc(doc)}
+                                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                              >
+                                <Download className="h-3 w-3" />
+                                Unduh
+                              </button>
+                            )}
+                            {canInputFormats && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditDocForm(doc)}
+                                  className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                                  title="Sunting dokumen"
+                                  aria-label={`Sunting ${doc.judul}`}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteArchiveDoc(doc)}
+                                  className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                                  title="Hapus dokumen"
+                                  aria-label={`Hapus ${doc.judul}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredDocs.map((doc) => {
+              const visualUrl = isSafeGalleryUrl(doc.previewImageUrl)
+                ? doc.previewImageUrl
+                : doc.mimeType?.startsWith('image/') && isSafeUrl(doc.fileDownloadUrl)
+                ? doc.fileDownloadUrl
+                : undefined;
+              const isCloudSynced =
+                Boolean(doc.firebaseSyncedAt) ||
+                doc.sourceStorage === 'firebase' ||
+                doc.sourceStorage === 'hybrid';
+              const formatBadge = doc.fileName
+                ? doc.fileName.split('.').pop()?.toUpperCase() || 'BERKAS'
+                : doc.driveFileId
+                ? 'DRIVE'
+                : 'SURAT';
+
+              return (
+                <article
+                  key={doc.id}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] bg-white transition-colors hover:border-[#C9C5BA]"
+                >
                   <button
                     type="button"
                     onClick={() => openPortalDocDrivePreview(doc)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4A4740] hover:text-[#1C1B18] whitespace-nowrap"
+                    className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#E7E5E0] bg-[#FAF9F7] text-left"
                   >
-                    <Eye className="h-3.5 w-3.5" />
-                    Pratinjau Surat
-                  </button>
-                  <div className="flex items-center gap-1.5">
-                    {isSafeUrl(doc.fileDownloadUrl) ? (
-                      <a
-                        href={doc.fileDownloadUrl}
-                        download={doc.fileName || true}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Unduh Berkas
-                      </a>
+                    {visualUrl ? (
+                      <img
+                        src={visualUrl}
+                        alt={doc.judul}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
                     ) : (
+                      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#FAF9F7] to-[#F1EFEA] p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-[#1C1B18]">
+                            {doc.kode}
+                          </span>
+                          <span className="rounded border border-[#D6D3CB] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4A4740]">
+                            {formatBadge}
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-medium text-teal-700">
+                            <FileText className="h-3.5 w-3.5" />
+                            <span>{doc.kategori}</span>
+                          </div>
+                          <p className="line-clamp-3 text-xs leading-relaxed text-[#4A4740]">
+                            {doc.isiDokumen || doc.ringkasan}
+                          </p>
+                        </div>
+                        <p className="font-mono text-[10px] text-[#6B675F]">
+                          {doc.penerbit} · {doc.ukuranLabel || 'Arsip Resmi'}
+                        </p>
+                      </div>
+                    )}
+                  </button>
+
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B675F]">
+                        <span>
+                          <span className="font-mono font-semibold text-[#1C1B18]">
+                            {doc.kode}
+                          </span>
+                          <span className="mx-1.5" aria-hidden="true">·</span>
+                          <span>{doc.kategori}</span>
+                        </span>
+                        {isCloudSynced && (
+                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                            <Cloud className="h-3 w-3" />
+                            Firebase
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
-                        onClick={() => downloadSingleArchiveDoc(doc)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                        onClick={() => openPortalDocDrivePreview(doc)}
+                        className="mt-1.5 text-left text-sm font-semibold text-[#1C1B18] hover:underline"
                       >
-                        <Download className="h-3.5 w-3.5" />
-                        Unduh Dokumen
+                        {doc.judul}
                       </button>
-                    )}
-                    {isAdmin && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => openEditDocForm(doc)}
-                          className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
-                          title="Sunting dokumen arsip"
-                          aria-label={`Sunting ${doc.judul}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteArchiveDoc(doc)}
-                          className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
-                          title="Hapus dokumen arsip"
-                          aria-label={`Hapus ${doc.judul}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4740]">
+                        {doc.ringkasan}
+                      </p>
+                      <p className="mt-2 text-[11px] text-[#6B675F]">
+                        {formatTanggal(doc.tanggalTerbit, true)} · TA {doc.tahunAjaran} (
+                        {doc.semester})
+                      </p>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => openPortalDocDrivePreview(doc)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#4A4740] hover:text-[#1C1B18] whitespace-nowrap"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Pratinjau
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {isSafeUrl(doc.fileDownloadUrl) ? (
+                          <a
+                            href={doc.fileDownloadUrl}
+                            download={doc.fileName || true}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                          >
+                            <Download className="h-3 w-3" />
+                            Unduh
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => downloadSingleArchiveDoc(doc)}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                          >
+                            <Download className="h-3 w-3" />
+                            Unduh
+                          </button>
+                        )}
+                        {canInputFormats && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditDocForm(doc)}
+                              className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                              title="Sunting dokumen"
+                              aria-label={`Sunting ${doc.judul}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteArchiveDoc(doc)}
+                              className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                              title="Hapus dokumen"
+                              aria-label={`Hapus ${doc.judul}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Unified Filtered Results Preview Table */}
       <div className="space-y-3">
@@ -1643,7 +2106,8 @@ export function ArchiveDownloadView({
               >
                 Teks Surat
               </button>
-              {isSafeUrl(previewDoc.fileDownloadUrl) && (
+              {(isSafeUrl(previewDoc.fileDownloadUrl) ||
+                isSafeGalleryUrl(previewDoc.previewImageUrl)) && (
                 <button
                   type="button"
                   onClick={() => setPreviewTab('berkas')}
@@ -1653,7 +2117,7 @@ export function ArchiveDownloadView({
                       : 'bg-[#F4F3F0] text-[#4A4740] hover:bg-[#E7E5E0]'
                   }`}
                 >
-                  Pratinjau Berkas Unggahan ({previewDoc.fileName || 'Lampiran'})
+                  Pratinjau Gambar / Berkas ({previewDoc.fileName || 'Lampiran'})
                 </button>
               )}
               {previewDoc.driveFileId && (
@@ -1685,39 +2149,58 @@ export function ArchiveDownloadView({
                 </div>
               )}
 
-              {previewTab === 'berkas' && isSafeUrl(previewDoc.fileDownloadUrl) && (
-                <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3">
-                  {previewDoc.mimeType?.startsWith('image/') ? (
-                    <img
-                      src={previewDoc.fileDownloadUrl}
-                      alt={previewDoc.fileName || previewDoc.judul}
-                      className="mx-auto max-h-[55vh] rounded object-contain"
-                    />
-                  ) : previewDoc.mimeType === 'application/pdf' ||
-                    previewDoc.mimeType?.startsWith('text/') ? (
-                    <iframe
-                      title={previewDoc.fileName || previewDoc.judul}
-                      src={previewDoc.fileDownloadUrl}
-                      className="h-[55vh] w-full rounded border border-[#E7E5E0] bg-white"
-                    />
-                  ) : (
-                    <div className="py-10 text-center text-xs text-[#4A4740] space-y-2">
-                      <p>
-                        Berkas <span className="font-mono">{previewDoc.fileName}</span> siap
-                        diunduh untuk dibuka di aplikasi pengolah dokumen.
-                      </p>
-                      <a
-                        href={previewDoc.fileDownloadUrl}
-                        download={previewDoc.fileName || true}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Unduh {previewDoc.fileName}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
+              {previewTab === 'berkas' &&
+                (isSafeUrl(previewDoc.fileDownloadUrl) ||
+                  isSafeGalleryUrl(previewDoc.previewImageUrl)) && (
+                  <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3 space-y-3">
+                    {isSafeGalleryUrl(previewDoc.previewImageUrl) && (
+                      <img
+                        src={previewDoc.previewImageUrl}
+                        alt={previewDoc.fileName || previewDoc.judul}
+                        referrerPolicy="no-referrer"
+                        className="mx-auto max-h-[55vh] rounded object-contain"
+                      />
+                    )}
+                    {isSafeUrl(previewDoc.fileDownloadUrl) &&
+                      previewDoc.mimeType?.startsWith('image/') &&
+                      !isSafeGalleryUrl(previewDoc.previewImageUrl) && (
+                        <img
+                          src={previewDoc.fileDownloadUrl}
+                          alt={previewDoc.fileName || previewDoc.judul}
+                          referrerPolicy="no-referrer"
+                          className="mx-auto max-h-[55vh] rounded object-contain"
+                        />
+                      )}
+                    {isSafeUrl(previewDoc.fileDownloadUrl) &&
+                      (previewDoc.mimeType === 'application/pdf' ||
+                        previewDoc.mimeType?.startsWith('text/')) && (
+                        <iframe
+                          title={previewDoc.fileName || previewDoc.judul}
+                          src={previewDoc.fileDownloadUrl}
+                          className="h-[55vh] w-full rounded border border-[#E7E5E0] bg-white"
+                        />
+                      )}
+                    {isSafeUrl(previewDoc.fileDownloadUrl) &&
+                      !previewDoc.mimeType?.startsWith('image/') &&
+                      previewDoc.mimeType !== 'application/pdf' &&
+                      !previewDoc.mimeType?.startsWith('text/') && (
+                        <div className="py-10 text-center text-xs text-[#4A4740] space-y-2">
+                          <p>
+                            Berkas <span className="font-mono">{previewDoc.fileName}</span> siap
+                            diunduh untuk dibuka di aplikasi pengolah dokumen.
+                          </p>
+                          <a
+                            href={previewDoc.fileDownloadUrl}
+                            download={previewDoc.fileName || true}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Unduh {previewDoc.fileName}
+                          </a>
+                        </div>
+                      )}
+                  </div>
+                )}
 
               {previewTab === 'drive' && previewDoc.driveFileId && (
                 <div className="space-y-2">

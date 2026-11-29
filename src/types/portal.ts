@@ -13,12 +13,18 @@ export type PageId =
   | 'data-pelajaran'
   | 'data-ekskul'
   | 'data-magang'
+  | 'data-kerja-sama'
+  | 'data-kompetisi'
+  | 'data-osis'
+  | 'data-pelatihan-guru'
+  | 'data-rapat-guru'
   | 'prestasi-siswa'
   | 'kehadiran-siswa'
   | 'catatan-kedisiplinan'
   | 'tabel-kegiatan'
   | 'pendaftaran'
   | 'galeri'
+  | 'fasilitas-sekolah'
   | 'unduh-arsip'
   | 'admin-modul';
 
@@ -157,6 +163,8 @@ export interface StudentItem {
   tahunMasuk: string;
   status: StudentStatus;
   fotoUrl?: string;
+  fotoFirebaseSyncedAt?: string;
+  fotoFileName?: string;
   nisn?: string;
   tempatLahir?: string;
   tanggalLahir?: string;
@@ -182,6 +190,76 @@ export interface TeacherStaffItem {
   bidang: string;
   statusKepegawaian: EmploymentStatus;
   noHp: string;
+  fotoUrl?: string;
+  fotoFirebaseSyncedAt?: string;
+  fotoFileName?: string;
+  createdAt?: string;
+}
+
+export type TeacherTrainingCategory =
+  | 'Kurikulum & Pembelajaran'
+  | 'Teknologi & Digital'
+  | 'Tahsin & Karakter'
+  | 'Sains & Riset Alam'
+  | 'Manajemen & Kepemimpinan'
+  | 'Lainnya';
+
+export type TeacherTrainingStatus = 'Terjadwal' | 'Berlangsung' | 'Selesai';
+
+export interface TeacherTrainingItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  namaPelatihan: string;
+  kategori: TeacherTrainingCategory;
+  penyelenggara: string;
+  pesertaGuru: string;
+  tanggalMulai: string;
+  tanggalSelesai: string;
+  durasiJp: number;
+  lokasi: string;
+  status: TeacherTrainingStatus;
+  sertifikat: string;
+  catatan: string;
+  driveLink?: string;
+  driveLabel?: string;
+  driveFileId?: string;
+  driveFileName?: string;
+  createdAt?: string;
+}
+
+export type TeacherMeetingType =
+  | 'Rapat Pleno Guru'
+  | 'Rapat Kurikulum & KBM'
+  | 'Rapat Kesiswaan & Pembinaan'
+  | 'Rapat Kenaikan / Kelulusan'
+  | 'Rapat Koordinasi Pimpinan'
+  | 'Lainnya';
+
+export type TeacherMeetingStatus = 'Terjadwal' | 'Berlangsung' | 'Selesai';
+
+export interface TeacherMeetingItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  judulRapat: string;
+  jenisRapat: TeacherMeetingType;
+  tanggal: string;
+  waktu: string;
+  lokasi: string;
+  pimpinanRapat: string;
+  notulis: string;
+  pesertaTarget: string;
+  jumlahHadir: number;
+  agendaUtama: string;
+  hasilKeputusan: string;
+  status: TeacherMeetingStatus;
+  driveLink?: string;
+  driveLabel?: string;
+  driveFileId?: string;
+  driveFileName?: string;
   createdAt?: string;
 }
 
@@ -261,6 +339,71 @@ export interface InternshipItem {
   periode: string;
   pembimbingSekolah: string;
   status: InternshipStatus;
+  createdAt?: string;
+}
+
+export type PartnershipType =
+  | 'Magang'
+  | 'Edu Trip'
+  | 'Kompetisi'
+  | 'Kunjungan Industri'
+  | 'Beasiswa & Akademik'
+  | 'Lainnya';
+
+export type PartnershipStatus = 'Aktif' | 'Dalam Proses' | 'Perpanjangan' | 'Selesai';
+
+export interface PartnershipItem {
+  id: string;
+  kodeMoU: string;
+  namaMitra: string;
+  kategoriInstansi: string;
+  jenisKerjaSama: PartnershipType;
+  periodeBerlaku: string;
+  picSekolah: string;
+  narahubungMitra: string;
+  kontakMitra: string;
+  status: PartnershipStatus;
+  keterangan: string;
+  createdAt?: string;
+}
+
+export type CompetitionScope = 'Internal' | 'Eksternal';
+
+export type CompetitionOrganizerCategory =
+  | 'Internal Sekolah'
+  | 'Dinas Pendidikan'
+  | 'Kampus'
+  | 'Pihak Lainnya';
+
+export type CompetitionLevel =
+  | 'Sekolah'
+  | 'Kabupaten/Kota'
+  | 'Provinsi'
+  | 'Nasional'
+  | 'Internasional';
+
+export type CompetitionStatus =
+  | 'Pendaftaran Dibuka'
+  | 'Segera Hadir'
+  | 'Berlangsung'
+  | 'Selesai';
+
+export interface CompetitionItem {
+  id: string;
+  kode: string;
+  namaKompetisi: string;
+  lingkup: CompetitionScope;
+  kategoriPenyelenggara: CompetitionOrganizerCategory;
+  penyelenggara: string;
+  bidang: string;
+  tingkat: CompetitionLevel;
+  tanggalPelaksanaan: string;
+  batasPendaftaran: string;
+  sasaranPeserta: string;
+  lokasi: string;
+  pembina: string;
+  status: CompetitionStatus;
+  keterangan: string;
   createdAt?: string;
 }
 
@@ -389,6 +532,7 @@ export interface ArchiveDocumentItem {
   fileSizeBytes?: number;
   ukuranLabel?: string;
   fileDownloadUrl?: string;
+  previewImageUrl?: string;
   driveFileId?: string;
   driveWebViewLink?: string;
   sourceStorage?: 'portal' | 'firebase' | 'google-drive' | 'hybrid';
@@ -425,6 +569,8 @@ export interface RegistrationItem {
   createdAt: string;
 }
 
+export type GalleryItemKind = 'Foto Dokumentasi' | 'Dokumen & Berkas';
+
 export interface GalleryItem {
   id: string;
   judul: string;
@@ -435,9 +581,62 @@ export interface GalleryItem {
   semester: 'Ganjil' | 'Genap';
   fotografer: string;
   akses: 'Orang Tua & Staf' | 'Publik';
+  jenisItem?: GalleryItemKind;
   imageUrl: string;
   deskripsi: string;
   jumlahFoto: number;
+  fileName?: string;
+  mimeType?: string;
+  ukuranLabel?: string;
+  fileDownloadUrl?: string;
+  firebaseSyncedAt?: string;
+  sourceStorage?: 'portal' | 'firebase' | 'hybrid';
+}
+
+export type FacilityZone =
+  | 'Ibadah & Karakter'
+  | 'Alam & Lingkungan'
+  | 'Sains & Literasi'
+  | 'Olahraga & Kolam'
+  | 'Ruang Belajar & Penunjang';
+
+export interface SchoolFacilityItem {
+  id: string;
+  nama: string;
+  zona: FacilityZone;
+  lokasi: string;
+  kapasitas?: string;
+  deskripsi: string;
+  imageUrl: string;
+  createdAt?: string;
+}
+
+export type OsisStatus = 'Aktif' | 'Demisioner';
+
+export type OsisDivision =
+  | 'Pengurus Harian Inti'
+  | 'Sekbid I · Keimanan & Ketakwaan'
+  | 'Sekbid II · Budi Pekerti & Karakter'
+  | 'Sekbid III · Kepemimpinan & Organisasi'
+  | 'Sekbid IV · Akademik, Sains & Riset'
+  | 'Sekbid V · Olahraga & Kesehatan'
+  | 'Sekbid VI · Seni, Budaya & Literasi'
+  | 'Sekbid VII · Lingkungan Hidup & Alam'
+  | 'Sekbid VIII · TIK, Media & Humas';
+
+export interface OsisMemberItem {
+  id: string;
+  kode: string;
+  namaSiswa: string;
+  kelas: string;
+  jabatan: string;
+  sekbid: OsisDivision;
+  periode: string;
+  programKerja: string;
+  pembina: string;
+  status: OsisStatus;
+  keterangan: string;
+  createdAt?: string;
 }
 
 export type NotificationType =
@@ -514,6 +713,8 @@ export interface PortalState {
   subjects: SubjectItem[];
   extracurriculars: ExtracurricularItem[];
   internships: InternshipItem[];
+  partnerships: PartnershipItem[];
+  competitions: CompetitionItem[];
   tahsinTahfiz: TahsinTahfizItem[];
   achievements: StudentAchievementItem[];
   attendance: StudentAttendanceItem[];
@@ -521,6 +722,10 @@ export interface PortalState {
   archives: ArchiveDocumentItem[];
   registrations: RegistrationItem[];
   gallery: GalleryItem[];
+  facilities?: SchoolFacilityItem[];
+  osisMembers?: OsisMemberItem[];
+  teacherTrainings?: TeacherTrainingItem[];
+  teacherMeetings?: TeacherMeetingItem[];
   notifications: NotificationItem[];
   blocks: NotionModuleBlock[];
 }

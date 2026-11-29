@@ -4,12 +4,14 @@ import type {
   AlumniItem,
   ArchiveDocumentItem,
   ClassRoomItem,
+  CompetitionItem,
   ExtracurricularItem,
   InternshipItem,
   KaldikCategory,
   KaldikItem,
   LessonScheduleItem,
   NotificationType,
+  PartnershipItem,
   StudentAchievementItem,
   StudentAttendanceItem,
   StudentDisciplineItem,
@@ -194,7 +196,7 @@ export function exportActivitiesToCsv(
     'Tanggal Selesai',
     'Waktu',
     'Lokasi',
-    'Pembina',
+    'Penanggung Jawab',
     'Target Peserta',
     'Kuota',
     'Terdaftar',
@@ -416,6 +418,94 @@ export function exportInternshipsToCsv(
       m.periode,
       m.pembimbingSekolah,
       m.status,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportPartnershipsToCsv(
+  items: PartnershipItem[],
+  filenamePrefix = 'data-kerja-sama'
+): void {
+  const headers = [
+    'Kode MoU',
+    'Instansi / Mitra',
+    'Kategori Instansi',
+    'Jenis Kerja Sama',
+    'Masa Berlaku',
+    'PIC Sekolah',
+    'Narahubung Mitra',
+    'Kontak Mitra',
+    'Status',
+    'Keterangan',
+  ];
+  const rows = items.map((p) =>
+    [
+      p.kodeMoU,
+      p.namaMitra,
+      p.kategoriInstansi,
+      p.jenisKerjaSama,
+      p.periodeBerlaku,
+      p.picSekolah,
+      p.narahubungMitra,
+      p.kontakMitra,
+      p.status,
+      p.keterangan,
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  triggerFileDownload(
+    csv,
+    `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
+    'text/csv;charset=utf-8;'
+  );
+}
+
+export function exportCompetitionsToCsv(
+  items: CompetitionItem[],
+  filenamePrefix = 'data-kompetisi'
+): void {
+  const headers = [
+    'Kode',
+    'Nama Kompetisi',
+    'Lingkup',
+    'Kategori Penyelenggara',
+    'Penyelenggara',
+    'Bidang Lomba',
+    'Tingkat',
+    'Tanggal Pelaksanaan',
+    'Batas Pendaftaran',
+    'Sasaran Peserta',
+    'Lokasi',
+    'Pembina',
+    'Status',
+    'Keterangan',
+  ];
+  const rows = items.map((c) =>
+    [
+      c.kode,
+      c.namaKompetisi,
+      c.lingkup,
+      c.kategoriPenyelenggara,
+      c.penyelenggara,
+      c.bidang,
+      c.tingkat,
+      c.tanggalPelaksanaan,
+      c.batasPendaftaran,
+      c.sasaranPeserta,
+      c.lokasi,
+      c.pembina,
+      c.status,
+      c.keterangan,
     ]
       .map(escapeCsvCell)
       .join(',')

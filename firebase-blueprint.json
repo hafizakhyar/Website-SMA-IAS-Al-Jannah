@@ -101,6 +101,17 @@
           "description": "Tautan unduh berkas pada portal.",
           "maxLength": 500
         },
+        "fileSizeBytes": {
+          "type": "number",
+          "description": "Ukuran berkas lampiran dalam byte (maksimal 52428800)."
+        },
+        "previewImageUrl": {
+          "type": "string",
+          "description": "Gambar pratinjau/scan terkompresi (JPEG/PNG/WEBP) untuk tampilan Galeri Dokumen.",
+          "minLength": 5,
+          "maxLength": 250000,
+          "pattern": "^(data:image/(jpeg|png|webp);base64,|https://|/api/archives/files/|/src/assets/images/).*"
+        },
         "driveFileId": {
           "type": "string",
           "description": "ID berkas Google Drive jika tertaut ke Drive.",
@@ -193,6 +204,303 @@
         "archiveCount",
         "updatedAt"
       ]
+    },
+    "TeacherPhoto": {
+      "title": "TeacherPhoto",
+      "description": "Foto profil guru dan staf kependidikan yang diunggah oleh admin dan disimpan secara online di Firebase Firestore.",
+      "type": "object",
+      "properties": {
+        "teacherId": {
+          "type": "string",
+          "description": "ID guru/staf pada direktori sekolah.",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "namaGuru": {
+          "type": "string",
+          "description": "Nama lengkap guru atau staf.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "jabatan": {
+          "type": "string",
+          "description": "Jabatan atau tugas utama guru/staf.",
+          "maxLength": 140
+        },
+        "fotoDataUrl": {
+          "type": "string",
+          "description": "Data URL foto terkompresi (JPEG/PNG/WEBP) atau tautan foto aman.",
+          "minLength": 10,
+          "maxLength": 250000,
+          "pattern": "^(data:image/(jpeg|png|webp);base64,|https://|/api/archives/files/).*"
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Tipe MIME foto yang diunggah.",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "maxLength": 60
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Nama berkas foto asli.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "Ukuran data foto terkompresi dalam byte (maksimal 200000)."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID admin Firebase yang mengunggah foto.",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat foto pertama kali diunggah."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat foto diperbarui."
+        }
+      },
+      "required": [
+        "teacherId",
+        "namaGuru",
+        "fotoDataUrl",
+        "mimeType",
+        "fileName",
+        "sizeBytes",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentPhoto": {
+      "title": "StudentPhoto",
+      "description": "Foto profil siswa yang diunggah oleh admin dan disimpan secara online di Firebase Firestore.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "description": "ID siswa pada direktori sekolah.",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "namaSiswa": {
+          "type": "string",
+          "description": "Nama lengkap siswa.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "kelas": {
+          "type": "string",
+          "description": "Kelas aktif siswa.",
+          "maxLength": 60
+        },
+        "fotoDataUrl": {
+          "type": "string",
+          "description": "Data URL foto terkompresi (JPEG/PNG/WEBP) atau tautan foto aman.",
+          "minLength": 10,
+          "maxLength": 250000,
+          "pattern": "^(data:image/(jpeg|png|webp);base64,|https://|/api/archives/files/).*"
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Tipe MIME foto yang diunggah.",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "maxLength": 60
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Nama berkas foto asli.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "Ukuran data foto terkompresi dalam byte (maksimal 200000)."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID admin Firebase yang mengunggah foto.",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat foto pertama kali diunggah."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat foto diperbarui."
+        }
+      },
+      "required": [
+        "studentId",
+        "namaSiswa",
+        "fotoDataUrl",
+        "mimeType",
+        "fileName",
+        "sizeBytes",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryDocument": {
+      "title": "GalleryDocument",
+      "description": "Entri galeri dokumentasi acara dan galeri dokumen sekolah yang tersimpan online di Firebase Firestore.",
+      "type": "object",
+      "properties": {
+        "galleryId": {
+          "type": "string",
+          "description": "ID unik item galeri dokumentasi atau galeri dokumen.",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "judul": {
+          "type": "string",
+          "description": "Judul album dokumentasi atau dokumen galeri.",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "acara": {
+          "type": "string",
+          "description": "Nama acara atau unit sumber dokumen.",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "tanggal": {
+          "type": "string",
+          "description": "Tanggal kegiatan/dokumen dalam format YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "kategori": {
+          "type": "string",
+          "description": "Kategori kegiatan sekolah.",
+          "enum": [
+            "Akademik",
+            "Ekstrakurikuler",
+            "Olimpiade & Riset",
+            "Seni & Budaya",
+            "Olahraga",
+            "Sosial & Lingkungan"
+          ],
+          "maxLength": 40
+        },
+        "tahunAjaran": {
+          "type": "string",
+          "description": "Tahun ajaran item galeri, misalnya 2026/2027.",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}/[0-9]{4}$"
+        },
+        "semester": {
+          "type": "string",
+          "description": "Semester akademik.",
+          "enum": ["Ganjil", "Genap"],
+          "maxLength": 10
+        },
+        "fotografer": {
+          "type": "string",
+          "description": "Nama petugas dokumentasi atau pengunggah.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "akses": {
+          "type": "string",
+          "description": "Tingkat visibilitas item galeri.",
+          "enum": ["Orang Tua & Staf", "Publik"],
+          "maxLength": 30
+        },
+        "jenisItem": {
+          "type": "string",
+          "description": "Jenis entri galeri: foto dokumentasi atau dokumen & berkas.",
+          "enum": ["Foto Dokumentasi", "Dokumen & Berkas"],
+          "maxLength": 30
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Data URL gambar terkompresi atau jalur gambar sampul aman.",
+          "minLength": 5,
+          "maxLength": 250000,
+          "pattern": "^(data:image/(jpeg|png|webp);base64,|https://|/api/archives/files/|/src/assets/images/).*"
+        },
+        "deskripsi": {
+          "type": "string",
+          "description": "Keterangan singkat dokumentasi atau dokumen.",
+          "maxLength": 1000
+        },
+        "jumlahFoto": {
+          "type": "number",
+          "description": "Jumlah foto atau halaman dokumen (1..500)."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Nama berkas dokumen asli jika ada.",
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Tipe MIME berkas lampiran.",
+          "maxLength": 120
+        },
+        "ukuranLabel": {
+          "type": "string",
+          "description": "Label ukuran berkas.",
+          "maxLength": 32
+        },
+        "fileDownloadUrl": {
+          "type": "string",
+          "description": "Tautan unduh berkas pada portal atau cloud.",
+          "maxLength": 500
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID pengguna Firebase yang menyimpan entri galeri.",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat item dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat item diperbarui."
+        }
+      },
+      "required": [
+        "galleryId",
+        "judul",
+        "acara",
+        "tanggal",
+        "kategori",
+        "tahunAjaran",
+        "semester",
+        "fotografer",
+        "akses",
+        "jenisItem",
+        "imageUrl",
+        "deskripsi",
+        "jumlahFoto",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -207,6 +515,18 @@
     "/portalSync/{syncId}": {
       "schema": { "$ref": "#/entities/PortalSyncState" },
       "description": "Metadata status sinkronisasi portal di Firestore."
+    },
+    "/teacherPhotos/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherPhoto" },
+      "description": "Koleksi foto profil guru dan staf yang diunggah oleh Admin Sekolah ke Firebase Firestore."
+    },
+    "/studentPhotos/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentPhoto" },
+      "description": "Koleksi foto profil siswa yang diunggah oleh Admin Sekolah ke Firebase Firestore."
+    },
+    "/galleryItems/{galleryId}": {
+      "schema": { "$ref": "#/entities/GalleryDocument" },
+      "description": "Koleksi unggahan galeri dokumentasi acara dan galeri dokumen sekolah di Firebase Firestore."
     }
   }
 }

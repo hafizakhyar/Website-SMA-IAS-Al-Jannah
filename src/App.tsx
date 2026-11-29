@@ -5,7 +5,9 @@ import { AdminModuleManager } from './components/AdminModuleManager';
 import { AlumniView } from './components/AlumniView';
 import { ArchiveDownloadView } from './components/ArchiveDownloadView';
 import { ClassesView } from './components/ClassesView';
+import { CompetitionsView } from './components/CompetitionsView';
 import { ExtracurricularsView } from './components/ExtracurricularsView';
+import { FacilitiesView } from './components/FacilitiesView';
 import { GalleryView } from './components/GalleryView';
 import { InternshipsView } from './components/InternshipsView';
 import { KaldikView } from './components/KaldikView';
@@ -13,6 +15,8 @@ import { LessonScheduleView } from './components/LessonScheduleView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { NotionBlocksCanvas } from './components/NotionBlocksCanvas';
 import { NotionSidebar } from './components/NotionSidebar';
+import { OsisView } from './components/OsisView';
+import { PartnershipsView } from './components/PartnershipsView';
 import { RegistrationView } from './components/RegistrationView';
 import { StudentsView } from './components/StudentsView';
 import { StudentAchievementsView } from './components/StudentAchievementsView';
@@ -21,7 +25,9 @@ import { StudentDisciplineView } from './components/StudentDisciplineView';
 import { StudentProfileView } from './components/StudentProfileView';
 import { SubjectsView } from './components/SubjectsView';
 import { TahsinTahfizView } from './components/TahsinTahfizView';
+import { TeacherMeetingsView } from './components/TeacherMeetingsView';
 import { TeachersStaffView } from './components/TeachersStaffView';
+import { TeacherTrainingsView } from './components/TeacherTrainingsView';
 import { INITIAL_PORTAL_DATA } from './data/initialPortalData';
 import type {
   AcademicPeriod,
@@ -29,6 +35,7 @@ import type {
   AlumniItem,
   ArchiveDocumentItem,
   ClassRoomItem,
+  CompetitionItem,
   ExtracurricularItem,
   GalleryItem,
   InternshipItem,
@@ -37,18 +44,23 @@ import type {
   NotificationItem,
   NotificationType,
   NotionModuleBlock,
+  OsisMemberItem,
   PageId,
+  PartnershipItem,
   PortalSettings,
   PortalState,
   RegistrationItem,
   RegistrationStatus,
+  SchoolFacilityItem,
   StudentAchievementItem,
   StudentAttendanceItem,
   StudentDisciplineItem,
   StudentItem,
   SubjectItem,
   TahsinTahfizItem,
+  TeacherMeetingItem,
   TeacherStaffItem,
+  TeacherTrainingItem,
   UserRole,
 } from './types/portal';
 
@@ -65,12 +77,18 @@ const PAGE_LABELS: Record<PageId, string> = {
   'data-pelajaran': 'Data Pelajaran',
   'data-ekskul': 'Data Ekskul',
   'data-magang': 'Data Magang',
+  'data-kerja-sama': 'Data Kerja Sama',
+  'data-kompetisi': 'Data Kompetisi',
+  'data-osis': 'Data OSIS',
+  'data-pelatihan-guru': 'Data Pelatihan Guru',
+  'data-rapat-guru': 'Data Rapat Guru',
   'prestasi-siswa': 'Data Prestasi',
   'kehadiran-siswa': 'Data Kehadiran',
   'catatan-kedisiplinan': 'Catatan Kedisiplinan',
   'tabel-kegiatan': 'Jadwal Kegiatan',
   pendaftaran: 'Pendaftaran Daring',
   galeri: 'Galeri Dokumentasi',
+  'fasilitas-sekolah': 'Fasilitas Sekolah',
   'unduh-arsip': 'Unduh Arsip',
   'admin-modul': 'Kelola Modul & TA',
 };
@@ -313,10 +331,13 @@ export default function App() {
       (activePage === 'data-siswa' ||
         activePage === 'profil-siswa' ||
         activePage === 'data-guru' ||
+        activePage === 'data-pelatihan-guru' ||
+        activePage === 'data-rapat-guru' ||
         activePage === 'data-kelas' ||
         activePage === 'data-pelajaran' ||
         activePage === 'data-ekskul' ||
         activePage === 'data-magang' ||
+        activePage === 'data-kerja-sama' ||
         activePage === 'prestasi-siswa' ||
         activePage === 'kehadiran-siswa' ||
         activePage === 'catatan-kedisiplinan')
@@ -490,13 +511,17 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
-  async function addStudent(payload: Omit<StudentItem, 'id'>) {
+  async function addStudent(payload: Omit<StudentItem, 'id'>): Promise<StudentItem | void> {
     const res = await fetch('/api/students', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (res.ok) await fetchPortal();
+    if (res.ok) {
+      const created = (await res.json()) as StudentItem;
+      await fetchPortal();
+      return created;
+    }
   }
 
   async function updateStudent(id: string, patch: Partial<StudentItem>) {
@@ -513,13 +538,19 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
-  async function addTeacher(payload: Omit<TeacherStaffItem, 'id'>) {
+  async function addTeacher(
+    payload: Omit<TeacherStaffItem, 'id'>
+  ): Promise<TeacherStaffItem | void> {
     const res = await fetch('/api/teachers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (res.ok) await fetchPortal();
+    if (res.ok) {
+      const created = (await res.json()) as TeacherStaffItem;
+      await fetchPortal();
+      return created;
+    }
   }
 
   async function updateTeacher(id: string, patch: Partial<TeacherStaffItem>) {
@@ -625,6 +656,52 @@ export default function App() {
 
   async function deleteInternship(id: string) {
     const res = await fetch(`/api/internships/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addPartnership(payload: Omit<PartnershipItem, 'id'>) {
+    const res = await fetch('/api/partnerships', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updatePartnership(id: string, patch: Partial<PartnershipItem>) {
+    const res = await fetch(`/api/partnerships/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deletePartnership(id: string) {
+    const res = await fetch(`/api/partnerships/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addCompetition(payload: Omit<CompetitionItem, 'id'>) {
+    const res = await fetch('/api/competitions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function updateCompetition(id: string, patch: Partial<CompetitionItem>) {
+    const res = await fetch(`/api/competitions/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteCompetition(id: string) {
+    const res = await fetch(`/api/competitions/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
@@ -787,8 +864,80 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
-  async function addGalleryItem(payload: Omit<GalleryItem, 'id'>) {
+  async function addGalleryItem(
+    payload: Omit<GalleryItem, 'id'>
+  ): Promise<GalleryItem | void> {
     const res = await fetch('/api/gallery', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      const created = (await res.json()) as GalleryItem;
+      await fetchPortal();
+      return created;
+    }
+  }
+
+  async function updateGalleryItem(
+    id: string,
+    payload: Partial<GalleryItem>
+  ): Promise<GalleryItem | void> {
+    const res = await fetch(`/api/gallery/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      const updated = (await res.json()) as GalleryItem;
+      await fetchPortal();
+      return updated;
+    }
+  }
+
+  async function deleteGalleryItem(id: string) {
+    const res = await fetch(`/api/gallery/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addFacility(
+    payload: Omit<SchoolFacilityItem, 'id'>
+  ): Promise<SchoolFacilityItem | void> {
+    const res = await fetch('/api/facilities', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      const created = (await res.json()) as SchoolFacilityItem;
+      await fetchPortal();
+      return created;
+    }
+  }
+
+  async function updateFacility(
+    id: string,
+    payload: Partial<SchoolFacilityItem>
+  ): Promise<SchoolFacilityItem | void> {
+    const res = await fetch(`/api/facilities/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      const updated = (await res.json()) as SchoolFacilityItem;
+      await fetchPortal();
+      return updated;
+    }
+  }
+
+  async function deleteFacility(id: string) {
+    const res = await fetch(`/api/facilities/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addOsisMember(payload: Omit<OsisMemberItem, 'id'>) {
+    const res = await fetch('/api/osis', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -796,8 +945,84 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
-  async function deleteGalleryItem(id: string) {
-    const res = await fetch(`/api/gallery/${id}`, { method: 'DELETE' });
+  async function updateOsisMember(id: string, patch: Partial<OsisMemberItem>) {
+    const res = await fetch(`/api/osis/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteOsisMember(id: string) {
+    const res = await fetch(`/api/osis/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function extractErrorMessage(res: Response, fallback: string): Promise<string> {
+    try {
+      const data = (await res.json()) as { message?: string };
+      return data.message || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  async function addTeacherTraining(payload: Omit<TeacherTrainingItem, 'id'>) {
+    const res = await fetch('/api/teacher-trainings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan data pelatihan guru.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateTeacherTraining(id: string, patch: Partial<TeacherTrainingItem>) {
+    const res = await fetch(`/api/teacher-trainings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui data pelatihan guru.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteTeacherTraining(id: string) {
+    const res = await fetch(`/api/teacher-trainings/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addTeacherMeeting(payload: Omit<TeacherMeetingItem, 'id'>) {
+    const res = await fetch('/api/teacher-meetings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan data rapat guru.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateTeacherMeeting(id: string, patch: Partial<TeacherMeetingItem>) {
+    const res = await fetch(`/api/teacher-meetings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui data rapat guru.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteTeacherMeeting(id: string) {
+    const res = await fetch(`/api/teacher-meetings/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
@@ -1111,6 +1336,7 @@ export default function App() {
                   schoolName={portal.settings.schoolName}
                   students={portal.students || []}
                   canManage={canAccessStaffMenus}
+                  isAdmin={isAdmin}
                   onAddStudent={addStudent}
                   onUpdateStudent={updateStudent}
                   onDeleteStudent={deleteStudent}
@@ -1134,6 +1360,7 @@ export default function App() {
                   onClearPreselectedStudent={() => setPreselectedProfileStudentId(null)}
                   onNavigateMenu={setActivePage}
                   canManage={canAccessStaffMenus}
+                  isAdmin={isAdmin}
                   onUpdateStudent={updateStudent}
                   onAddTahsin={addTahsinRecord}
                   onAddAttendance={addAttendanceRecord}
@@ -1149,9 +1376,38 @@ export default function App() {
                   schoolName={portal.settings.schoolName}
                   teachers={portal.teachers || []}
                   canManage={canAccessStaffMenus}
+                  isAdmin={isAdmin}
                   onAddTeacher={addTeacher}
                   onUpdateTeacher={updateTeacher}
                   onDeleteTeacher={deleteTeacher}
+                />
+              )}
+
+              {activePage === 'data-pelatihan-guru' && canAccessStaffMenus && (
+                <TeacherTrainingsView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  trainings={portal.teacherTrainings || []}
+                  teachers={portal.teachers || []}
+                  role={role}
+                  canManage={canAccessStaffMenus}
+                  onAddTraining={addTeacherTraining}
+                  onUpdateTraining={updateTeacherTraining}
+                  onDeleteTraining={deleteTeacherTraining}
+                />
+              )}
+
+              {activePage === 'data-rapat-guru' && canAccessStaffMenus && (
+                <TeacherMeetingsView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  meetings={portal.teacherMeetings || []}
+                  teachers={portal.teachers || []}
+                  role={role}
+                  canManage={canAccessStaffMenus}
+                  onAddMeeting={addTeacherMeeting}
+                  onUpdateMeeting={updateTeacherMeeting}
+                  onDeleteMeeting={deleteTeacherMeeting}
                 />
               )}
 
@@ -1198,6 +1454,43 @@ export default function App() {
                   onUpdateInternship={updateInternship}
                   onDeleteInternship={deleteInternship}
                   onOpenStudentProfile={handleOpenStudentProfile}
+                />
+              )}
+
+              {activePage === 'data-kerja-sama' && canAccessStaffMenus && (
+                <PartnershipsView
+                  schoolName={portal.settings.schoolName}
+                  partnerships={portal.partnerships || []}
+                  canManage={canAccessStaffMenus}
+                  onAddPartnership={addPartnership}
+                  onUpdatePartnership={updatePartnership}
+                  onDeletePartnership={deletePartnership}
+                />
+              )}
+
+              {activePage === 'data-kompetisi' && (
+                <CompetitionsView
+                  schoolName={portal.settings.schoolName}
+                  competitions={portal.competitions || []}
+                  role={role}
+                  canManage={canAccessStaffMenus}
+                  onAddCompetition={addCompetition}
+                  onUpdateCompetition={updateCompetition}
+                  onDeleteCompetition={deleteCompetition}
+                  onBroadcastNotification={broadcastNotification}
+                />
+              )}
+
+              {activePage === 'data-osis' && (
+                <OsisView
+                  schoolName={portal.settings.schoolName}
+                  osisMembers={portal.osisMembers || []}
+                  students={portal.students || []}
+                  role={role}
+                  canManage={isAdmin}
+                  onAddMember={addOsisMember}
+                  onUpdateMember={updateOsisMember}
+                  onDeleteMember={deleteOsisMember}
                 />
               )}
 
@@ -1283,11 +1576,25 @@ export default function App() {
                 <GalleryView
                   selectedPeriod={selectedPeriod}
                   gallery={scopedGallery}
+                  allGallery={portal.gallery}
+                  isAdmin={isAdmin}
                   canManage={canManageGallery}
                   onAddGalleryItem={addGalleryItem}
+                  onUpdateGalleryItem={updateGalleryItem}
                   onDeleteGalleryItem={deleteGalleryItem}
                   selectedItem={selectedGalleryItem}
                   onSelectItem={setSelectedGalleryItem}
+                />
+              )}
+
+              {activePage === 'fasilitas-sekolah' && (
+                <FacilitiesView
+                  schoolName={portal.settings.schoolName}
+                  facilities={portal.facilities || []}
+                  canManage={canAccessStaffMenus}
+                  onAddFacility={addFacility}
+                  onUpdateFacility={updateFacility}
+                  onDeleteFacility={deleteFacility}
                 />
               )}
 

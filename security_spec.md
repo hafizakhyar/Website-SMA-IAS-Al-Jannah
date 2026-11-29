@@ -20,3 +20,43 @@
 10. Admin attempting `create` with `kataKunci` exceeding 15 items or non-string first element.
 11. Admin attempting `update` modifying immutable `createdAt` or `authorUid`.
 12. Non-admin attempting to self-promote by creating `/admins/{uid}` with `role: 'admin'`.
+
+## 3. TeacherPhoto Invariants & Additional Dirty Dozen (`/teacherPhotos/{teacherId}`)
+- Every document in `/teacherPhotos/{teacherId}` must have a valid `teacherId` matching the document path ID (`^[a-zA-Z0-9_-]+$`, length <= 128), valid `namaGuru` (2..140 chars), valid `fotoDataUrl` (<= 250000 chars, matching `^(data:image/(jpeg|png|webp);base64,|https://|/api/archives/files/).*`), `mimeType` in `['image/jpeg', 'image/png', 'image/webp']`, `sizeBytes` in `1..200000`, `authorUid == request.auth.uid`, and server timestamps (`createdAt == request.time`, `updatedAt == request.time`).
+- Zero PII is stored inside `/teacherPhotos/{teacherId}` (no email, phone, or home address).
+- Only verified Admins (`isAdmin()`) may create, update, or delete `/teacherPhotos/{teacherId}`.
+- Immutable fields on update: `teacherId`, `authorUid`, and `createdAt`.
+- Additional Dirty Dozen rejection checks (Expected: `PERMISSION_DENIED`):
+  1. Unauthenticated read or write on `/teacherPhotos/tch-1`.
+  2. Verified non-admin user attempting `create`, `update`, or `delete` on `/teacherPhotos/tch-1`.
+  3. Admin attempting `create` with mismatched `teacherId` vs path parameter.
+  4. Admin attempting `create` with unverified `email_verified == false` or spoofed `authorUid != request.auth.uid`.
+  5. Admin attempting `create` with `fotoDataUrl` exceeding 250000 chars or `javascript:` URI scheme.
+  6. Admin attempting `update` modifying immutable `createdAt`, `authorUid`, or `teacherId`, or injecting a shadow field (`isVerified: true`).
+
+## 4. StudentPhoto Invariants & Additional Dirty Dozen (`/studentPhotos/{studentId}`)
+- Every document in `/studentPhotos/{studentId}` must have a valid `studentId` matching the document path ID (`^[a-zA-Z0-9_-]+$`, length <= 128), valid `namaSiswa` (2..140 chars), optional `kelas` (<= 60 chars), valid `fotoDataUrl` (<= 250000 chars, matching `^(data:image/(jpeg|png|webp);base64,|https://|/api/archives/files/).*`), `mimeType` in `['image/jpeg', 'image/png', 'image/webp']`, `sizeBytes` in `1..200000`, `authorUid == request.auth.uid`, and server timestamps (`createdAt == request.time`, `updatedAt == request.time`).
+- Zero PII is stored inside `/studentPhotos/{studentId}` (no NIS/NISN, parent phone, student email, birth date, or home address).
+- Only verified Admins (`isAdmin()`) may create, update, or delete `/studentPhotos/{studentId}`.
+- Immutable fields on update: `studentId`, `authorUid`, and `createdAt`.
+- Additional Dirty Dozen rejection checks (Expected: `PERMISSION_DENIED`):
+  1. Unauthenticated read or write on `/studentPhotos/std-1`.
+  2. Verified non-admin user attempting `create`, `update`, or `delete` on `/studentPhotos/std-1`.
+  3. Admin attempting `create` with mismatched `studentId` vs path parameter.
+  4. Admin attempting `create` with unverified `email_verified == false` or spoofed `authorUid != request.auth.uid`.
+  5. Admin attempting `create` with `fotoDataUrl` exceeding 250000 chars or `javascript:` URI scheme.
+  6. Admin attempting `update` modifying immutable `createdAt`, `authorUid`, or `studentId`, or injecting a shadow field (`isVerified: true`).
+
+## 5. GalleryDocument & Archive Preview Invariants (`/galleryItems/{galleryId}`, `/archives/{archiveId}`)
+- `/archives/{archiveId}` optionally includes `fileSizeBytes` (0..52428800) and `previewImageUrl` (5..250000 chars, matching `^(data:image/(jpeg|png|webp);base64,|https://|/api/archives/files/|/src/assets/images/).*`) for visual Document Gallery thumbnails.
+- Every document in `/galleryItems/{galleryId}` must have a valid `galleryId` matching the document path ID (`^[a-zA-Z0-9_-]+$`, length 2..128), valid `judul` (2..180 chars), `acara` (2..180 chars), `tanggal` (`YYYY-MM-DD`), `kategori`, `tahunAjaran` (`YYYY/YYYY`), `semester` (`Ganjil` | `Genap`), `fotografer` (2..120 chars), `akses` (`Orang Tua & Staf` | `Publik`), `jenisItem` (`Foto Dokumentasi` | `Dokumen & Berkas`), safe `imageUrl` (<= 250000 chars), `deskripsi` (<= 1000 chars), `jumlahFoto` (1..500), optional bounded `fileName`/`mimeType`/`ukuranLabel`/`fileDownloadUrl`, `authorUid == request.auth.uid`, and server timestamps (`createdAt == request.time`, `updatedAt == request.time`).
+- Only verified authenticated users (`isVerifiedUser()`) creating for themselves (`authorUid == request.auth.uid`) or verified Admins (`isAdmin()`) may manage `/galleryItems/{galleryId}`. Listing without `authorUid == request.auth.uid` is restricted to `isBootstrapAdmin()`.
+- Immutable fields on `/galleryItems/{galleryId}` updates: `galleryId`, `authorUid`, and `createdAt`.
+- Additional Dirty Dozen rejection checks (Expected: `PERMISSION_DENIED`):
+  1. Unauthenticated read or write on `/galleryItems/gal-1`.
+  2. Verified user attempting `create` on `/galleryItems/gal-1` with unverified email or spoofed `authorUid != request.auth.uid`.
+  3. Verified user attempting `create` with mismatched `galleryId` vs path parameter.
+  4. Verified user attempting `create` with `imageUrl` using `javascript:` scheme or > 250000 chars, or invalid `jenisItem`.
+  5. Verified user attempting `update` or `delete` on another author's document without admin privileges.
+  6. User attempting `update` modifying immutable `createdAt`, `authorUid`, or `galleryId`, or injecting undeclared fields (`isApproved: true`).
+

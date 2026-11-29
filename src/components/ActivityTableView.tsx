@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowUpDown,
   Download,
-  Folder,
   HardDrive,
   Plus,
   Search,
@@ -399,12 +398,12 @@ export function ActivityTableView({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Pembina</label>
+              <label className="block text-xs font-medium text-[#6B675F]">Penanggung Jawab</label>
               <input
                 type="text"
                 value={newAct.pembina}
                 onChange={(e) => setNewAct({ ...newAct, pembina: e.target.value })}
-                placeholder="Nama guru pembina"
+                placeholder="Nama penanggung jawab"
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
               />
             </div>
@@ -470,7 +469,7 @@ export function ActivityTableView({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kegiatan, kode, lokasi, atau pembina..."
+            placeholder="Cari kegiatan, kode, lokasi, atau penanggung jawab..."
             className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
           />
         </div>
@@ -508,50 +507,64 @@ export function ActivityTableView({
 
       {/* Notion Database Table */}
       <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white">
-        <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[920px] table-fixed border-collapse text-left text-sm">
+          <colgroup>
+            <col className="w-[7%]" />
+            <col className={canInput ? 'w-[18%]' : 'w-[21%]'} />
+            <col className={canInput ? 'w-[13%]' : 'w-[15%]'} />
+            <col className="w-[9%]" />
+            <col className="w-[13%]" />
+            <col className="w-[9%]" />
+            <col className="w-[7%]" />
+            <col className="w-[11%]" />
+            <col className={canInput ? 'w-[13%]' : 'w-[8%]'} />
+          </colgroup>
           <thead>
-            <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
-              <th className="px-4 py-3">Kode</th>
-              <th className="px-4 py-3">
+            <tr className="h-[44px] border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+              <th className="px-2.5 py-2 whitespace-nowrap">Kode</th>
+              <th className="px-2.5 py-2 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => toggleSort('nama')}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1B18]"
+                  className="inline-flex max-w-full items-center gap-1 hover:text-[#1C1B18]"
                 >
-                  Nama Kegiatan & Pembina
-                  <ArrowUpDown className="h-3 w-3" />
+                  <span className="truncate">Nama Kegiatan</span>
+                  <ArrowUpDown className="h-3 w-3 shrink-0" />
                 </button>
               </th>
-              <th className="px-4 py-3">Kategori</th>
-              <th className="px-4 py-3">
+              <th className="px-2.5 py-2 whitespace-nowrap truncate" title="Penanggung Jawab">
+                Penanggung Jawab
+              </th>
+              <th className="px-2.5 py-2 whitespace-nowrap">Kategori</th>
+              <th className="px-2.5 py-2 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => toggleSort('tanggal')}
-                  className="inline-flex items-center gap-1 hover:text-[#1C1B18]"
+                  className="inline-flex max-w-full items-center gap-1 hover:text-[#1C1B18]"
                 >
-                  Tanggal & Waktu
-                  <ArrowUpDown className="h-3 w-3" />
+                  <span className="truncate">Tanggal &amp; Waktu</span>
+                  <ArrowUpDown className="h-3 w-3 shrink-0" />
                 </button>
               </th>
-              <th className="px-4 py-3">Lokasi</th>
-              <th className="px-4 py-3 text-right">
+              <th className="px-2.5 py-2 whitespace-nowrap">Lokasi</th>
+              <th className="px-2.5 py-2 text-right whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => toggleSort('kuota')}
                   className="inline-flex items-center gap-1 hover:text-[#1C1B18]"
                 >
-                  Terisi / Kuota
-                  <ArrowUpDown className="h-3 w-3" />
+                  <span>Kuota</span>
+                  <ArrowUpDown className="h-3 w-3 shrink-0" />
                 </button>
               </th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Aksi</th>
+              <th className="px-2.5 py-2 whitespace-nowrap">Status</th>
+              <th className="px-2.5 py-2 text-right whitespace-nowrap">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E7E5E0]">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-sm text-[#6B675F]">
+                <td colSpan={9} className="px-4 py-12 text-center text-sm text-[#6B675F]">
                   Tidak ada kegiatan pada periode {selectedPeriod.tahunAjaran} -{' '}
                   {selectedPeriod.semester} yang cocok dengan filter saat ini.
                 </td>
@@ -564,64 +577,77 @@ export function ActivityTableView({
                   <tr
                     key={act.id}
                     onClick={() => setSelectedActivityId(act.id)}
-                    className="cursor-pointer transition-colors hover:bg-[#FAF9F7]"
+                    className="h-[52px] cursor-pointer transition-colors hover:bg-[#FAF9F7]"
                   >
-                    <td className="px-4 py-3 font-mono text-xs text-[#6B675F] tabular-nums whitespace-nowrap">
+                    <td
+                      className="px-2.5 py-2 font-mono text-xs text-[#6B675F] tabular-nums truncate"
+                      title={act.kode}
+                    >
                       {act.kode}
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1C1B18]">{act.nama}</p>
-                      <p className="mt-0.5 text-xs text-[#6B675F]">
-                        {act.pembina} · {act.pesertaTarget}
+                    <td className="px-2.5 py-2">
+                      <p className="truncate text-xs font-semibold text-[#1C1B18]" title={act.nama}>
+                        {act.nama}
                       </p>
-                      {canInput && act.deskripsi && (
-                        <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[#4A4740]">
-                          {act.deskripsi}
-                        </p>
-                      )}
-                      {canInput && (act.driveFolderName || (act.driveFiles && act.driveFiles.length > 0)) && (
-                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-teal-800">
-                          <Folder className="h-3 w-3 shrink-0" />
-                          {act.driveFolderName ? `Drive: ${act.driveFolderName}` : 'Drive Terhubung'}
-                          {act.driveFiles && act.driveFiles.length > 0
-                            ? ` · ${act.driveFiles.length} berkas`
-                            : ''}
-                        </p>
-                      )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap">
-                      {act.kategori}
+                    <td className="px-2.5 py-2">
+                      <p
+                        className="truncate text-xs text-[#4A4740]"
+                        title={act.pembina || '-'}
+                      >
+                        {act.pembina || '-'}
+                      </p>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="font-mono text-xs font-medium text-[#1C1B18] tabular-nums">
+                    <td className="px-2.5 py-2">
+                      <p className="truncate text-xs text-[#4A4740]" title={act.kategori}>
+                        {act.kategori}
+                      </p>
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <p
+                        className="truncate font-mono text-[11px] font-medium leading-tight text-[#1C1B18] tabular-nums"
+                        title={`${formatRentangTanggal(act.tanggalMulai, act.tanggalSelesai)} · ${act.waktu}`}
+                      >
                         {formatRentangTanggal(act.tanggalMulai, act.tanggalSelesai)}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#6B675F]">{act.waktu}</p>
+                      <p
+                        className="mt-0.5 truncate text-[11px] leading-tight text-[#6B675F]"
+                        title={act.waktu}
+                      >
+                        {act.waktu}
+                      </p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4740]">{act.lokasi}</td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-[#1C1B18] tabular-nums whitespace-nowrap">
-                      {act.terdaftar} / {act.kuota}
+                    <td className="px-2.5 py-2">
+                      <p className="truncate text-xs text-[#4A4740]" title={act.lokasi}>
+                        {act.lokasi}
+                      </p>
+                    </td>
+                    <td className="px-2.5 py-2 text-right font-mono text-xs text-[#1C1B18] tabular-nums whitespace-nowrap">
+                      {act.terdaftar}/{act.kuota}
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <p
+                        className={`truncate text-xs font-semibold ${getActivityStatusColor(
+                          act.status
+                        )}`}
+                        title={act.status}
+                      >
+                        {act.status}
+                      </p>
                     </td>
                     <td
-                      className={`px-4 py-3 text-xs font-semibold whitespace-nowrap ${getActivityStatusColor(
-                        act.status
-                      )}`}
-                    >
-                      {act.status}
-                    </td>
-                    <td
-                      className="px-4 py-3 text-right whitespace-nowrap"
+                      className="px-2.5 py-2 text-right whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center justify-end gap-1">
                         {canInput && (
                           <button
                             type="button"
                             onClick={() => setSelectedActivityId(act.id)}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#BFE0DA] bg-[#F2F9F7] px-2.5 py-1 text-xs font-medium text-teal-900 hover:bg-[#E4F4EF]"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#BFE0DA] bg-[#F2F9F7] px-2 py-1 text-[11px] font-medium text-teal-900 hover:bg-[#E4F4EF] whitespace-nowrap shrink-0"
                             title="Buka deskripsi lengkap & folder Google Drive"
                           >
-                            <HardDrive className="h-3 w-3" />
+                            <HardDrive className="h-3 w-3 shrink-0" />
                             Drive
                           </button>
                         )}
@@ -629,7 +655,7 @@ export function ActivityTableView({
                           <button
                             type="button"
                             onClick={() => onQuickRegister(act.id)}
-                            className="rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white"
+                            className="rounded-md border border-[#D6D3CB] bg-white px-2 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap shrink-0"
                           >
                             Daftar
                           </button>
@@ -642,7 +668,7 @@ export function ActivityTableView({
                           <button
                             type="button"
                             onClick={() => onDeleteActivity(act.id)}
-                            className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                            className="rounded p-1 text-rose-700 hover:bg-rose-50 shrink-0"
                             title="Hapus kegiatan"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -721,7 +747,7 @@ export function ActivityTableView({
                   </span>
                 </div>
                 <div className="flex justify-between gap-4 py-2.5">
-                  <span className="text-xs text-[#6B675F]">Pembina</span>
+                  <span className="text-xs text-[#6B675F]">Penanggung Jawab</span>
                   <span className="text-xs font-medium text-[#1C1B18]">
                     {peekActivity.pembina}
                   </span>

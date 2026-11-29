@@ -11,6 +11,7 @@ import type {
   AlumniItem,
   ArchiveDocumentItem,
   ClassRoomItem,
+  CompetitionItem,
   ExtracurricularItem,
   GalleryItem,
   InternshipItem,
@@ -18,19 +19,24 @@ import type {
   LessonScheduleItem,
   NotificationItem,
   NotionModuleBlock,
+  OsisMemberItem,
   PageId,
+  PartnershipItem,
   PeriodStatus,
   PortalSettings,
   PortalState,
   RegistrationItem,
   RegistrationStatus,
+  SchoolFacilityItem,
   StudentAchievementItem,
   StudentAttendanceItem,
   StudentDisciplineItem,
   StudentItem,
   SubjectItem,
   TahsinTahfizItem,
+  TeacherMeetingItem,
   TeacherStaffItem,
+  TeacherTrainingItem,
 } from './src/types/portal.ts';
 
 const PORT = 3000;
@@ -174,11 +180,19 @@ function ensureDb(): PortalState {
     const hasSubjects = Array.isArray(parsed.subjects) && parsed.subjects.length > 0;
     const hasExtracurriculars = Array.isArray(parsed.extracurriculars) && parsed.extracurriculars.length > 0;
     const hasInternships = Array.isArray(parsed.internships) && parsed.internships.length > 0;
+    const hasPartnerships = Array.isArray(parsed.partnerships) && parsed.partnerships.length > 0;
+    const hasCompetitions = Array.isArray(parsed.competitions) && parsed.competitions.length > 0;
     const hasTahsin = Array.isArray(parsed.tahsinTahfiz) && parsed.tahsinTahfiz.length > 0;
     const hasAchievements = Array.isArray(parsed.achievements) && parsed.achievements.length > 0;
     const hasAttendance = Array.isArray(parsed.attendance) && parsed.attendance.length > 0;
     const hasDiscipline = Array.isArray(parsed.disciplineRecords) && parsed.disciplineRecords.length > 0;
     const hasArchives = Array.isArray(parsed.archives) && parsed.archives.length > 0;
+    const hasFacilities = Array.isArray(parsed.facilities) && parsed.facilities.length > 0;
+    const hasOsisMembers = Array.isArray(parsed.osisMembers) && parsed.osisMembers.length > 0;
+    const hasTeacherTrainings =
+      Array.isArray(parsed.teacherTrainings) && parsed.teacherTrainings.length > 0;
+    const hasTeacherMeetings =
+      Array.isArray(parsed.teacherMeetings) && parsed.teacherMeetings.length > 0;
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -234,6 +248,12 @@ function ensureDb(): PortalState {
       internships: hasInternships
         ? parsed.internships!
         : structuredClone(INITIAL_PORTAL_DATA.internships),
+      partnerships: hasPartnerships
+        ? parsed.partnerships!
+        : structuredClone(INITIAL_PORTAL_DATA.partnerships),
+      competitions: hasCompetitions
+        ? parsed.competitions!
+        : structuredClone(INITIAL_PORTAL_DATA.competitions),
       tahsinTahfiz: hasTahsin
         ? parsed.tahsinTahfiz!
         : structuredClone(INITIAL_PORTAL_DATA.tahsinTahfiz),
@@ -251,6 +271,18 @@ function ensureDb(): PortalState {
         : structuredClone(INITIAL_PORTAL_DATA.archives),
       registrations: existingRegistrations,
       gallery: existingGallery,
+      facilities: hasFacilities
+        ? parsed.facilities!
+        : structuredClone(INITIAL_PORTAL_DATA.facilities),
+      osisMembers: hasOsisMembers
+        ? parsed.osisMembers!
+        : structuredClone(INITIAL_PORTAL_DATA.osisMembers),
+      teacherTrainings: hasTeacherTrainings
+        ? parsed.teacherTrainings!
+        : structuredClone(INITIAL_PORTAL_DATA.teacherTrainings),
+      teacherMeetings: hasTeacherMeetings
+        ? parsed.teacherMeetings!
+        : structuredClone(INITIAL_PORTAL_DATA.teacherMeetings),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
@@ -270,11 +302,17 @@ function ensureDb(): PortalState {
       !hasSubjects ||
       !hasExtracurriculars ||
       !hasInternships ||
+      !hasPartnerships ||
+      !hasCompetitions ||
       !hasTahsin ||
       !hasAchievements ||
       !hasAttendance ||
       !hasDiscipline ||
-      !hasArchives
+      !hasArchives ||
+      !hasFacilities ||
+      !hasOsisMembers ||
+      !hasTeacherTrainings ||
+      !hasTeacherMeetings
     ) {
       fs.writeFileSync(DB_FILE, JSON.stringify(migrated, null, 2), 'utf-8');
     }
@@ -850,15 +888,26 @@ async function startServer() {
     });
   });
 
+  function sanitizePortalFotoUrl(raw: unknown): string | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    if (
+      /^(\/src\/assets\/images\/|\/api\/archives\/files\/|https:\/\/|data:image\/(png|jpeg|webp);base64,)/.test(
+        trimmed
+      )
+    ) {
+      return trimmed.slice(0, 260000);
+    }
+    return undefined;
+  }
+
   app.post('/api/students', (req, res) => {
     const body = req.body as Partial<StudentItem>;
     if (!body.nama || !body.kelas) {
       return res.status(400).json({ message: 'Nama siswa dan kelas wajib diisi.' });
     }
-    const safeFoto =
-      body.fotoUrl && /^(\/src\/assets\/images\/|\/api\/archives\/files\/|https:\/\/)/.test(String(body.fotoUrl))
-        ? String(body.fotoUrl).trim().slice(0, 400)
-        : undefined;
+    const safeFoto = sanitizePortalFotoUrl(body.fotoUrl);
     const item: StudentItem = {
       id: makeId('std'),
       nis: String(body.nis || `NIS-${Math.floor(100000 + Math.random() * 899999)}`).trim().slice(0, 30),
@@ -868,6 +917,12 @@ async function startServer() {
       tahunMasuk: String(body.tahunMasuk || new Date().getFullYear()).trim().slice(0, 10),
       status: body.status || 'Aktif',
       ...(safeFoto ? { fotoUrl: safeFoto } : {}),
+      ...(body.fotoFirebaseSyncedAt
+        ? { fotoFirebaseSyncedAt: String(body.fotoFirebaseSyncedAt).trim().slice(0, 60) }
+        : {}),
+      ...(body.fotoFileName
+        ? { fotoFileName: String(body.fotoFileName).trim().slice(0, 200) }
+        : {}),
       ...(body.nisn ? { nisn: String(body.nisn).trim().slice(0, 24) } : {}),
       ...(body.tempatLahir ? { tempatLahir: String(body.tempatLahir).trim().slice(0, 60) } : {}),
       ...(body.tanggalLahir ? { tanggalLahir: String(body.tanggalLahir).trim().slice(0, 20) } : {}),
@@ -918,10 +973,7 @@ async function startServer() {
     const body = req.body as Partial<StudentItem>;
     const nextFoto =
       body.fotoUrl !== undefined
-        ? body.fotoUrl &&
-          /^(\/src\/assets\/images\/|\/api\/archives\/files\/|https:\/\/)/.test(String(body.fotoUrl))
-          ? String(body.fotoUrl).trim().slice(0, 400)
-          : undefined
+        ? sanitizePortalFotoUrl(body.fotoUrl)
         : prev.fotoUrl;
     const updated: StudentItem = {
       ...prev,
@@ -931,7 +983,15 @@ async function startServer() {
       jenisKelamin: body.jenisKelamin === 'Perempuan' || body.jenisKelamin === 'Laki-laki' ? body.jenisKelamin : prev.jenisKelamin,
       tahunMasuk: body.tahunMasuk !== undefined ? String(body.tahunMasuk).trim().slice(0, 10) || prev.tahunMasuk : prev.tahunMasuk,
       status: body.status || prev.status,
-      fotoUrl: nextFoto,
+      fotoUrl: nextFoto === '' ? undefined : nextFoto,
+      fotoFirebaseSyncedAt:
+        body.fotoFirebaseSyncedAt !== undefined
+          ? String(body.fotoFirebaseSyncedAt).trim().slice(0, 60) || undefined
+          : prev.fotoFirebaseSyncedAt,
+      fotoFileName:
+        body.fotoFileName !== undefined
+          ? String(body.fotoFileName).trim().slice(0, 200) || undefined
+          : prev.fotoFileName,
       nisn: body.nisn !== undefined ? String(body.nisn).trim().slice(0, 24) : prev.nisn,
       tempatLahir:
         body.tempatLahir !== undefined ? String(body.tempatLahir).trim().slice(0, 60) : prev.tempatLahir,
@@ -1005,12 +1065,27 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  function sanitizeTeacherFotoUrl(raw: unknown): string | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    if (
+      /^(\/src\/assets\/images\/|\/api\/archives\/files\/|https:\/\/|data:image\/(png|jpeg|webp);base64,)/.test(
+        trimmed
+      )
+    ) {
+      return trimmed.slice(0, 260000);
+    }
+    return undefined;
+  }
+
   // Teachers & Staff CRUD
   app.post('/api/teachers', (req, res) => {
     const body = req.body as Partial<TeacherStaffItem>;
     if (!body.nama || !body.jabatan) {
       return res.status(400).json({ message: 'Nama dan jabatan guru/staf wajib diisi.' });
     }
+    const safeFoto = sanitizeTeacherFotoUrl(body.fotoUrl);
     const item: TeacherStaffItem = {
       id: makeId('tch'),
       nip: String(body.nip || `NUPTK-${Math.floor(10000 + Math.random() * 89999)}`).trim().slice(0, 40),
@@ -1019,6 +1094,13 @@ async function startServer() {
       bidang: String(body.bidang || 'Umum').trim().slice(0, 120),
       statusKepegawaian: body.statusKepegawaian || 'Guru Tetap Yayasan',
       noHp: String(body.noHp || '-').trim().slice(0, 40),
+      ...(safeFoto ? { fotoUrl: safeFoto } : {}),
+      ...(body.fotoFirebaseSyncedAt
+        ? { fotoFirebaseSyncedAt: String(body.fotoFirebaseSyncedAt).trim().slice(0, 60) }
+        : {}),
+      ...(body.fotoFileName
+        ? { fotoFileName: String(body.fotoFileName).trim().slice(0, 200) }
+        : {}),
       createdAt: new Date().toISOString(),
     };
     state.teachers = [item, ...(state.teachers || [])];
@@ -1035,6 +1117,10 @@ async function startServer() {
     }
     const prev = list[idx];
     const body = req.body as Partial<TeacherStaffItem>;
+    const nextFoto =
+      body.fotoUrl !== undefined
+        ? sanitizeTeacherFotoUrl(body.fotoUrl)
+        : prev.fotoUrl;
     const updated: TeacherStaffItem = {
       ...prev,
       nip: body.nip !== undefined ? String(body.nip).trim().slice(0, 40) || prev.nip : prev.nip,
@@ -1043,6 +1129,15 @@ async function startServer() {
       bidang: body.bidang !== undefined ? String(body.bidang).trim().slice(0, 120) || prev.bidang : prev.bidang,
       statusKepegawaian: body.statusKepegawaian || prev.statusKepegawaian,
       noHp: body.noHp !== undefined ? String(body.noHp).trim().slice(0, 40) || prev.noHp : prev.noHp,
+      fotoUrl: nextFoto === '' ? undefined : nextFoto,
+      fotoFirebaseSyncedAt:
+        body.fotoFirebaseSyncedAt !== undefined
+          ? String(body.fotoFirebaseSyncedAt).trim().slice(0, 60) || undefined
+          : prev.fotoFirebaseSyncedAt,
+      fotoFileName:
+        body.fotoFileName !== undefined
+          ? String(body.fotoFileName).trim().slice(0, 200) || undefined
+          : prev.fotoFileName,
     };
     list[idx] = updated;
     state.teachers = list;
@@ -1298,6 +1393,194 @@ async function startServer() {
 
   app.delete('/api/internships/:id', (req, res) => {
     state.internships = (state.internships || []).filter((i) => i.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Partnerships CRUD (Data Kerja Sama)
+  app.post('/api/partnerships', (req, res) => {
+    const body = req.body as Partial<PartnershipItem>;
+    if (!body.namaMitra) {
+      return res.status(400).json({ message: 'Nama instansi/mitra kerja sama wajib diisi.' });
+    }
+    const jenisKerjaSama = body.jenisKerjaSama || 'Magang';
+    const item: PartnershipItem = {
+      id: makeId('kjs'),
+      kodeMoU: String(body.kodeMoU || `MoU-AJ/${Math.floor(100 + Math.random() * 899)}`)
+        .trim()
+        .slice(0, 60),
+      namaMitra: String(body.namaMitra).trim().slice(0, 180),
+      kategoriInstansi: String(body.kategoriInstansi || 'Mitra Eksternal').trim().slice(0, 120),
+      jenisKerjaSama,
+      periodeBerlaku: String(body.periodeBerlaku || '2026–2027').trim().slice(0, 80),
+      picSekolah: String(body.picSekolah || 'Wakasek Humas & Kemitraan').trim().slice(0, 140),
+      narahubungMitra: String(body.narahubungMitra || '-').trim().slice(0, 140),
+      kontakMitra: String(body.kontakMitra || '-').trim().slice(0, 80),
+      status: body.status || 'Aktif',
+      keterangan: String(body.keterangan || `Jenis Kerja Sama: ${jenisKerjaSama}`)
+        .trim()
+        .slice(0, 600),
+      createdAt: new Date().toISOString(),
+    };
+    state.partnerships = [item, ...(state.partnerships || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/partnerships/:id', (req, res) => {
+    const list = state.partnerships || [];
+    const idx = list.findIndex((p) => p.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data kerja sama tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<PartnershipItem>;
+    const updated: PartnershipItem = {
+      ...prev,
+      kodeMoU:
+        body.kodeMoU !== undefined ? String(body.kodeMoU).trim().slice(0, 60) || prev.kodeMoU : prev.kodeMoU,
+      namaMitra:
+        body.namaMitra !== undefined
+          ? String(body.namaMitra).trim().slice(0, 180) || prev.namaMitra
+          : prev.namaMitra,
+      kategoriInstansi:
+        body.kategoriInstansi !== undefined
+          ? String(body.kategoriInstansi).trim().slice(0, 120) || prev.kategoriInstansi
+          : prev.kategoriInstansi,
+      jenisKerjaSama: body.jenisKerjaSama || prev.jenisKerjaSama,
+      periodeBerlaku:
+        body.periodeBerlaku !== undefined
+          ? String(body.periodeBerlaku).trim().slice(0, 80) || prev.periodeBerlaku
+          : prev.periodeBerlaku,
+      picSekolah:
+        body.picSekolah !== undefined
+          ? String(body.picSekolah).trim().slice(0, 140) || prev.picSekolah
+          : prev.picSekolah,
+      narahubungMitra:
+        body.narahubungMitra !== undefined
+          ? String(body.narahubungMitra).trim().slice(0, 140) || '-'
+          : prev.narahubungMitra,
+      kontakMitra:
+        body.kontakMitra !== undefined
+          ? String(body.kontakMitra).trim().slice(0, 80) || '-'
+          : prev.kontakMitra,
+      status: body.status || prev.status,
+      keterangan:
+        body.keterangan !== undefined ? String(body.keterangan).trim().slice(0, 600) : prev.keterangan,
+    };
+    list[idx] = updated;
+    state.partnerships = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/partnerships/:id', (req, res) => {
+    state.partnerships = (state.partnerships || []).filter((p) => p.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Competitions CRUD (Data Kompetisi)
+  app.post('/api/competitions', (req, res) => {
+    const body = req.body as Partial<CompetitionItem>;
+    if (!body.namaKompetisi) {
+      return res.status(400).json({ message: 'Nama kompetisi wajib diisi.' });
+    }
+    const lingkup = body.lingkup === 'Internal' ? 'Internal' : 'Eksternal';
+    const kategoriPenyelenggara =
+      body.kategoriPenyelenggara ||
+      (lingkup === 'Internal' ? 'Internal Sekolah' : 'Dinas Pendidikan');
+    const today = new Date().toISOString().slice(0, 10);
+    const item: CompetitionItem = {
+      id: makeId('kmp'),
+      kode: String(body.kode || `KMP-${Math.floor(100 + Math.random() * 899)}`)
+        .trim()
+        .slice(0, 60),
+      namaKompetisi: String(body.namaKompetisi).trim().slice(0, 180),
+      lingkup,
+      kategoriPenyelenggara,
+      penyelenggara: String(
+        body.penyelenggara ||
+          (lingkup === 'Internal' ? state.settings.schoolName : kategoriPenyelenggara)
+      )
+        .trim()
+        .slice(0, 180),
+      bidang: String(body.bidang || 'Sains & Akademik').trim().slice(0, 140),
+      tingkat: body.tingkat || (lingkup === 'Internal' ? 'Sekolah' : 'Provinsi'),
+      tanggalPelaksanaan: String(body.tanggalPelaksanaan || today).trim().slice(0, 40),
+      batasPendaftaran: String(body.batasPendaftaran || today).trim().slice(0, 40),
+      sasaranPeserta: String(body.sasaranPeserta || 'Seluruh Siswa').trim().slice(0, 140),
+      lokasi: String(body.lokasi || 'Menyesuaikan Penyelenggara').trim().slice(0, 160),
+      pembina: String(body.pembina || 'Guru Pembina Kompetisi').trim().slice(0, 140),
+      status: body.status || 'Pendaftaran Dibuka',
+      keterangan: String(body.keterangan || '').trim().slice(0, 700),
+      createdAt: new Date().toISOString(),
+    };
+    state.competitions = [item, ...(state.competitions || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/competitions/:id', (req, res) => {
+    const list = state.competitions || [];
+    const idx = list.findIndex((c) => c.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data kompetisi tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<CompetitionItem>;
+    const updated: CompetitionItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 60) || prev.kode : prev.kode,
+      namaKompetisi:
+        body.namaKompetisi !== undefined
+          ? String(body.namaKompetisi).trim().slice(0, 180) || prev.namaKompetisi
+          : prev.namaKompetisi,
+      lingkup: body.lingkup || prev.lingkup,
+      kategoriPenyelenggara: body.kategoriPenyelenggara || prev.kategoriPenyelenggara,
+      penyelenggara:
+        body.penyelenggara !== undefined
+          ? String(body.penyelenggara).trim().slice(0, 180) || prev.penyelenggara
+          : prev.penyelenggara,
+      bidang:
+        body.bidang !== undefined ? String(body.bidang).trim().slice(0, 140) || prev.bidang : prev.bidang,
+      tingkat: body.tingkat || prev.tingkat,
+      tanggalPelaksanaan:
+        body.tanggalPelaksanaan !== undefined
+          ? String(body.tanggalPelaksanaan).trim().slice(0, 40) || prev.tanggalPelaksanaan
+          : prev.tanggalPelaksanaan,
+      batasPendaftaran:
+        body.batasPendaftaran !== undefined
+          ? String(body.batasPendaftaran).trim().slice(0, 40) || prev.batasPendaftaran
+          : prev.batasPendaftaran,
+      sasaranPeserta:
+        body.sasaranPeserta !== undefined
+          ? String(body.sasaranPeserta).trim().slice(0, 140) || prev.sasaranPeserta
+          : prev.sasaranPeserta,
+      lokasi:
+        body.lokasi !== undefined ? String(body.lokasi).trim().slice(0, 160) || prev.lokasi : prev.lokasi,
+      pembina:
+        body.pembina !== undefined
+          ? String(body.pembina).trim().slice(0, 140) || prev.pembina
+          : prev.pembina,
+      status: body.status || prev.status,
+      keterangan:
+        body.keterangan !== undefined ? String(body.keterangan).trim().slice(0, 700) : prev.keterangan,
+    };
+    list[idx] = updated;
+    state.competitions = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/competitions/:id', (req, res) => {
+    state.competitions = (state.competitions || []).filter((c) => c.id !== req.params.id);
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });
@@ -1769,8 +2052,18 @@ async function startServer() {
         ? String(body.driveWebViewLink).slice(0, 500)
         : undefined;
 
+    const safePreviewImage = sanitizePortalFotoUrl(body.previewImageUrl);
+    const requestedId =
+      typeof body.id === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(body.id.trim())
+        ? body.id.trim()
+        : '';
+    const finalId =
+      requestedId && !state.archives.some((a) => a.id === requestedId)
+        ? requestedId
+        : makeId('arc');
+
     const item: ArchiveDocumentItem = {
-      id: makeId('arc'),
+      id: finalId,
       kode: body.kode || `ARS-${Math.floor(100 + Math.random() * 900)}/${new Date().getFullYear()}`,
       judul: String(body.judul).trim(),
       kategori: body.kategori || 'Surat Edaran',
@@ -1791,6 +2084,7 @@ async function startServer() {
       ...(body.fileSizeBytes !== undefined ? { fileSizeBytes: Number(body.fileSizeBytes) } : {}),
       ...(body.ukuranLabel ? { ukuranLabel: String(body.ukuranLabel).slice(0, 32) } : {}),
       ...(safeDownloadUrl ? { fileDownloadUrl: safeDownloadUrl } : {}),
+      ...(safePreviewImage ? { previewImageUrl: safePreviewImage } : {}),
       ...(body.driveFileId ? { driveFileId: String(body.driveFileId).slice(0, 128) } : {}),
       ...(safeDriveLink ? { driveWebViewLink: safeDriveLink } : {}),
       sourceStorage: body.sourceStorage || 'portal',
@@ -1832,6 +2126,11 @@ async function startServer() {
           : undefined
         : prev.driveWebViewLink;
 
+    const safePreviewImage =
+      body.previewImageUrl !== undefined
+        ? sanitizePortalFotoUrl(body.previewImageUrl) || undefined
+        : prev.previewImageUrl;
+
     const updated: ArchiveDocumentItem = {
       ...prev,
       kode: body.kode !== undefined ? String(body.kode).trim() || prev.kode : prev.kode,
@@ -1851,6 +2150,7 @@ async function startServer() {
       fileSizeBytes: body.fileSizeBytes !== undefined ? Number(body.fileSizeBytes) : prev.fileSizeBytes,
       ukuranLabel: body.ukuranLabel !== undefined ? String(body.ukuranLabel).slice(0, 32) : prev.ukuranLabel,
       fileDownloadUrl: safeDownloadUrl,
+      previewImageUrl: safePreviewImage,
       driveFileId: body.driveFileId !== undefined ? (body.driveFileId ? String(body.driveFileId).slice(0, 128) : undefined) : prev.driveFileId,
       driveWebViewLink: safeDriveLink,
       sourceStorage: body.sourceStorage || prev.sourceStorage || 'portal',
@@ -2013,25 +2313,49 @@ async function startServer() {
     if (!body.judul || !body.acara) {
       return res.status(400).json({ message: 'Judul dan nama acara dokumentasi wajib diisi.' });
     }
+    const safeImageUrl =
+      sanitizePortalFotoUrl(body.imageUrl) ||
+      '/src/assets/images/school_cover_banner_1795827230798.jpg';
+    const safeDownloadUrl =
+      body.fileDownloadUrl && /^(\/api\/|https:\/\/)/.test(String(body.fileDownloadUrl))
+        ? String(body.fileDownloadUrl).slice(0, 500)
+        : undefined;
+    const requestedId =
+      typeof body.id === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(body.id.trim())
+        ? body.id.trim()
+        : '';
+    const finalId =
+      requestedId && !state.gallery.some((g) => g.id === requestedId)
+        ? requestedId
+        : makeId('gal');
+
     const item: GalleryItem = {
-      id: makeId('gal'),
-      judul: String(body.judul).trim(),
-      acara: String(body.acara).trim(),
+      id: finalId,
+      judul: String(body.judul).trim().slice(0, 180),
+      acara: String(body.acara).trim().slice(0, 180),
       tanggal: body.tanggal || new Date().toISOString().slice(0, 10),
       kategori: body.kategori || 'Akademik',
       tahunAjaran: body.tahunAjaran || state.settings.academicYear,
-      semester: body.semester || state.settings.activeSemester,
-      fotografer: body.fotografer || 'Tim Humas Sekolah',
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      fotografer: String(body.fotografer || 'Tim Humas Sekolah').trim().slice(0, 120),
       akses: body.akses === 'Publik' ? 'Publik' : 'Orang Tua & Staf',
-      imageUrl: body.imageUrl || '/src/assets/images/school_cover_banner_1795827230798.jpg',
-      deskripsi: body.deskripsi || '',
-      jumlahFoto: Math.max(1, Number(body.jumlahFoto) || 12),
+      jenisItem:
+        body.jenisItem === 'Dokumen & Berkas' ? 'Dokumen & Berkas' : 'Foto Dokumentasi',
+      imageUrl: safeImageUrl,
+      deskripsi: String(body.deskripsi || '').trim().slice(0, 1000),
+      jumlahFoto: Math.max(1, Math.min(500, Number(body.jumlahFoto) || 1)),
+      ...(body.fileName ? { fileName: sanitizeFilename(body.fileName) } : {}),
+      ...(body.mimeType ? { mimeType: String(body.mimeType).slice(0, 120) } : {}),
+      ...(body.ukuranLabel ? { ukuranLabel: String(body.ukuranLabel).slice(0, 32) } : {}),
+      ...(safeDownloadUrl ? { fileDownloadUrl: safeDownloadUrl } : {}),
+      ...(body.firebaseSyncedAt ? { firebaseSyncedAt: String(body.firebaseSyncedAt) } : {}),
+      sourceStorage: body.sourceStorage || 'portal',
     };
     state.gallery = [item, ...state.gallery];
     saveDb();
     pushNotification({
       judul: `Dokumentasi Baru (${item.tahunAjaran}): ${item.judul}`,
-      pesan: `Album ${item.acara} telah diunggah ke Galeri Dokumentasi (${item.akses}).`,
+      pesan: `${item.jenisItem === 'Dokumen & Berkas' ? 'Dokumen' : 'Album'} ${item.acara} telah diunggah ke Galeri (${item.akses}).`,
       tipe: 'pengumuman',
       targetAudience: item.akses,
       penting: false,
@@ -2040,8 +2364,568 @@ async function startServer() {
     res.status(201).json(item);
   });
 
+  app.patch('/api/gallery/:id', (req, res) => {
+    const idx = state.gallery.findIndex((g) => g.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Item galeri tidak ditemukan.' });
+    }
+    const prev = state.gallery[idx];
+    const body = req.body as Partial<GalleryItem>;
+    const safeImageUrl =
+      body.imageUrl !== undefined
+        ? sanitizePortalFotoUrl(body.imageUrl) || prev.imageUrl
+        : prev.imageUrl;
+    const safeDownloadUrl =
+      body.fileDownloadUrl !== undefined
+        ? body.fileDownloadUrl && /^(\/api\/|https:\/\/)/.test(String(body.fileDownloadUrl))
+          ? String(body.fileDownloadUrl).slice(0, 500)
+          : undefined
+        : prev.fileDownloadUrl;
+
+    const updated: GalleryItem = {
+      ...prev,
+      judul:
+        body.judul !== undefined ? String(body.judul).trim().slice(0, 180) || prev.judul : prev.judul,
+      acara:
+        body.acara !== undefined ? String(body.acara).trim().slice(0, 180) || prev.acara : prev.acara,
+      tanggal: body.tanggal || prev.tanggal,
+      kategori: body.kategori || prev.kategori,
+      tahunAjaran: body.tahunAjaran || prev.tahunAjaran,
+      semester:
+        body.semester === 'Genap' || body.semester === 'Ganjil' ? body.semester : prev.semester,
+      fotografer:
+        body.fotografer !== undefined
+          ? String(body.fotografer).trim().slice(0, 120) || prev.fotografer
+          : prev.fotografer,
+      akses:
+        body.akses === 'Publik' || body.akses === 'Orang Tua & Staf' ? body.akses : prev.akses,
+      jenisItem:
+        body.jenisItem === 'Dokumen & Berkas' || body.jenisItem === 'Foto Dokumentasi'
+          ? body.jenisItem
+          : prev.jenisItem,
+      imageUrl: safeImageUrl,
+      deskripsi:
+        body.deskripsi !== undefined ? String(body.deskripsi).trim().slice(0, 1000) : prev.deskripsi,
+      jumlahFoto:
+        body.jumlahFoto !== undefined
+          ? Math.max(1, Math.min(500, Number(body.jumlahFoto) || 1))
+          : prev.jumlahFoto,
+      fileName:
+        body.fileName !== undefined
+          ? body.fileName
+            ? sanitizeFilename(body.fileName)
+            : undefined
+          : prev.fileName,
+      mimeType:
+        body.mimeType !== undefined
+          ? body.mimeType
+            ? String(body.mimeType).slice(0, 120)
+            : undefined
+          : prev.mimeType,
+      ukuranLabel:
+        body.ukuranLabel !== undefined
+          ? body.ukuranLabel
+            ? String(body.ukuranLabel).slice(0, 32)
+            : undefined
+          : prev.ukuranLabel,
+      fileDownloadUrl: safeDownloadUrl,
+      firebaseSyncedAt:
+        body.firebaseSyncedAt !== undefined ? body.firebaseSyncedAt : prev.firebaseSyncedAt,
+      sourceStorage: body.sourceStorage || prev.sourceStorage || 'portal',
+    };
+
+    state.gallery[idx] = updated;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
   app.delete('/api/gallery/:id', (req, res) => {
+    const target = state.gallery.find((g) => g.id === req.params.id);
+    if (target?.fileDownloadUrl && target.fileDownloadUrl.startsWith('/api/archives/files/')) {
+      const key = decodeURIComponent(target.fileDownloadUrl.replace('/api/archives/files/', ''));
+      const filePath = resolveUploadPath(key);
+      if (filePath && fs.existsSync(filePath)) {
+        try {
+          fs.unlinkSync(filePath);
+        } catch {
+          // Ignore file cleanup errors
+        }
+      }
+    }
     state.gallery = state.gallery.filter((g) => g.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // School Facilities CRUD (Fasilitas Sekolah)
+  app.post('/api/facilities', (req, res) => {
+    const body = req.body as Partial<SchoolFacilityItem>;
+    if (!body.nama) {
+      return res.status(400).json({ message: 'Nama tempat fasilitas wajib diisi.' });
+    }
+    const safeImageUrl =
+      sanitizePortalFotoUrl(body.imageUrl) ||
+      '/src/assets/images/facility_masjid_aljannah_1795947589529.jpg';
+    const item: SchoolFacilityItem = {
+      id: makeId('fac'),
+      nama: String(body.nama).trim().slice(0, 140),
+      zona: body.zona || 'Ruang Belajar & Penunjang',
+      lokasi: String(body.lokasi || 'Area Kampus Al-Jannah').trim().slice(0, 140),
+      ...(body.kapasitas ? { kapasitas: String(body.kapasitas).trim().slice(0, 60) } : {}),
+      deskripsi: String(body.deskripsi || '').trim().slice(0, 600),
+      imageUrl: safeImageUrl,
+      createdAt: new Date().toISOString(),
+    };
+    state.facilities = [...(state.facilities || []), item];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/facilities/:id', (req, res) => {
+    const list = state.facilities || [];
+    const idx = list.findIndex((f) => f.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data fasilitas tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<SchoolFacilityItem>;
+    const safeImageUrl =
+      body.imageUrl !== undefined
+        ? sanitizePortalFotoUrl(body.imageUrl) || prev.imageUrl
+        : prev.imageUrl;
+    const updated: SchoolFacilityItem = {
+      ...prev,
+      nama: body.nama !== undefined ? String(body.nama).trim().slice(0, 140) || prev.nama : prev.nama,
+      zona: body.zona || prev.zona,
+      lokasi:
+        body.lokasi !== undefined ? String(body.lokasi).trim().slice(0, 140) || prev.lokasi : prev.lokasi,
+      kapasitas:
+        body.kapasitas !== undefined
+          ? body.kapasitas
+            ? String(body.kapasitas).trim().slice(0, 60)
+            : undefined
+          : prev.kapasitas,
+      deskripsi:
+        body.deskripsi !== undefined ? String(body.deskripsi).trim().slice(0, 600) : prev.deskripsi,
+      imageUrl: safeImageUrl,
+    };
+    list[idx] = updated;
+    state.facilities = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/facilities/:id', (req, res) => {
+    state.facilities = (state.facilities || []).filter((f) => f.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // OSIS Board & Divisions CRUD (Data OSIS)
+  app.post('/api/osis', (req, res) => {
+    const body = req.body as Partial<OsisMemberItem>;
+    if (!body.namaSiswa || !body.jabatan) {
+      return res.status(400).json({ message: 'Nama siswa dan jabatan OSIS wajib diisi.' });
+    }
+    const resolved = resolveCanonicalStudent(body.namaSiswa, body.kelas, '11 IPA 1');
+    const item: OsisMemberItem = {
+      id: makeId('osi'),
+      kode: String(
+        body.kode || `OSIS-${String((state.osisMembers || []).length + 1).padStart(2, '0')}`
+      )
+        .trim()
+        .slice(0, 32),
+      namaSiswa: resolved.namaSiswa,
+      kelas: resolved.kelas,
+      jabatan: String(body.jabatan).trim().slice(0, 120),
+      sekbid: body.sekbid || 'Pengurus Harian Inti',
+      periode: String(body.periode || state.settings.academicYear || '2026/2027')
+        .trim()
+        .slice(0, 30),
+      programKerja: String(body.programKerja || '').trim().slice(0, 600),
+      pembina: String(body.pembina || 'Pembina OSIS Sekolah').trim().slice(0, 140),
+      status: body.status === 'Demisioner' ? 'Demisioner' : 'Aktif',
+      keterangan: String(body.keterangan || '').trim().slice(0, 400),
+      createdAt: new Date().toISOString(),
+    };
+    state.osisMembers = [...(state.osisMembers || []), item];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/osis/:id', (req, res) => {
+    const list = state.osisMembers || [];
+    const idx = list.findIndex((o) => o.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data pengurus OSIS tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<OsisMemberItem>;
+    const resolved = resolveCanonicalStudent(
+      body.namaSiswa !== undefined ? body.namaSiswa : prev.namaSiswa,
+      body.kelas !== undefined ? body.kelas : prev.kelas,
+      prev.kelas
+    );
+    const updated: OsisMemberItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 32) || prev.kode : prev.kode,
+      namaSiswa: resolved.namaSiswa || prev.namaSiswa,
+      kelas: resolved.kelas || prev.kelas,
+      jabatan:
+        body.jabatan !== undefined ? String(body.jabatan).trim().slice(0, 120) || prev.jabatan : prev.jabatan,
+      sekbid: body.sekbid || prev.sekbid,
+      periode:
+        body.periode !== undefined ? String(body.periode).trim().slice(0, 30) || prev.periode : prev.periode,
+      programKerja:
+        body.programKerja !== undefined
+          ? String(body.programKerja).trim().slice(0, 600)
+          : prev.programKerja,
+      pembina:
+        body.pembina !== undefined ? String(body.pembina).trim().slice(0, 140) || prev.pembina : prev.pembina,
+      status: body.status === 'Demisioner' || body.status === 'Aktif' ? body.status : prev.status,
+      keterangan:
+        body.keterangan !== undefined ? String(body.keterangan).trim().slice(0, 400) : prev.keterangan,
+    };
+    list[idx] = updated;
+    state.osisMembers = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/osis/:id', (req, res) => {
+    state.osisMembers = (state.osisMembers || []).filter((o) => o.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  const ALLOWED_DRIVE_HOSTS = new Set([
+    'drive.google.com',
+    'docs.google.com',
+    'sheets.google.com',
+    'slides.google.com',
+    'forms.google.com',
+    'sites.google.com',
+  ]);
+
+  function sanitizeGoogleDriveUrl(
+    raw: unknown
+  ): { ok: true; value: string } | { ok: false; error: string } {
+    if (raw === undefined || raw === null) {
+      return { ok: true, value: '' };
+    }
+    const trimmed = String(raw).trim().slice(0, 600);
+    if (!trimmed) {
+      return { ok: true, value: '' };
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'https:' || !ALLOWED_DRIVE_HOSTS.has(parsed.hostname.toLowerCase())) {
+        return {
+          ok: false,
+          error:
+            'Tautan Google Drive harus menggunakan https:// dan berasal dari domain drive.google.com atau docs.google.com.',
+        };
+      }
+      return { ok: true, value: parsed.toString() };
+    } catch {
+      return {
+        ok: false,
+        error: 'Format tautan Google Drive tidak valid. Pastikan diawali https://drive.google.com/...',
+      };
+    }
+  }
+
+  // Teacher Trainings CRUD (Data Pelatihan Guru)
+  app.post('/api/teacher-trainings', (req, res) => {
+    const body = req.body as Partial<TeacherTrainingItem>;
+    if (!body.namaPelatihan || !body.penyelenggara) {
+      return res
+        .status(400)
+        .json({ message: 'Nama pelatihan dan penyelenggara wajib diisi.' });
+    }
+    const driveCheck = sanitizeGoogleDriveUrl(body.driveLink);
+    if (driveCheck.ok === false) {
+      return res.status(400).json({ message: driveCheck.error });
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const startDate = String(body.tanggalMulai || today).trim().slice(0, 20);
+    const item: TeacherTrainingItem = {
+      id: makeId('plt'),
+      kode: String(
+        body.kode ||
+          `PLT-${new Date().getFullYear()}-${String((state.teacherTrainings || []).length + 1).padStart(2, '0')}`
+      )
+        .trim()
+        .slice(0, 32),
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear || '2026/2027')
+        .trim()
+        .slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      namaPelatihan: String(body.namaPelatihan).trim().slice(0, 200),
+      kategori: body.kategori || 'Kurikulum & Pembelajaran',
+      penyelenggara: String(body.penyelenggara).trim().slice(0, 180),
+      pesertaGuru: String(body.pesertaGuru || 'Dewan Guru SMA').trim().slice(0, 300),
+      tanggalMulai: startDate,
+      tanggalSelesai: String(body.tanggalSelesai || startDate).trim().slice(0, 20),
+      durasiJp: Math.max(1, Math.min(500, Number(body.durasiJp) || 8)),
+      lokasi: String(body.lokasi || 'Aula Utama Sekolah').trim().slice(0, 160),
+      status:
+        body.status === 'Berlangsung' || body.status === 'Selesai'
+          ? body.status
+          : 'Terjadwal',
+      sertifikat: String(body.sertifikat || 'Menunggu Penerbitan').trim().slice(0, 140),
+      catatan: String(body.catatan || '').trim().slice(0, 600),
+      ...(driveCheck.value ? { driveLink: driveCheck.value } : {}),
+      ...(body.driveLabel ? { driveLabel: String(body.driveLabel).trim().slice(0, 140) } : {}),
+      ...(body.driveFileId ? { driveFileId: String(body.driveFileId).trim().slice(0, 160) } : {}),
+      ...(body.driveFileName
+        ? { driveFileName: String(body.driveFileName).trim().slice(0, 200) }
+        : {}),
+      createdAt: new Date().toISOString(),
+    };
+    state.teacherTrainings = [item, ...(state.teacherTrainings || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/teacher-trainings/:id', (req, res) => {
+    const list = state.teacherTrainings || [];
+    const idx = list.findIndex((t) => t.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data pelatihan guru tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<TeacherTrainingItem>;
+    let nextDriveLink = prev.driveLink || '';
+    if (body.driveLink !== undefined) {
+      const driveCheck = sanitizeGoogleDriveUrl(body.driveLink);
+      if (driveCheck.ok === false) {
+        return res.status(400).json({ message: driveCheck.error });
+      }
+      nextDriveLink = driveCheck.value;
+    }
+    const updated: TeacherTrainingItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 32) || prev.kode : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      semester:
+        body.semester === 'Genap' || body.semester === 'Ganjil' ? body.semester : prev.semester,
+      namaPelatihan:
+        body.namaPelatihan !== undefined
+          ? String(body.namaPelatihan).trim().slice(0, 200) || prev.namaPelatihan
+          : prev.namaPelatihan,
+      kategori: body.kategori || prev.kategori,
+      penyelenggara:
+        body.penyelenggara !== undefined
+          ? String(body.penyelenggara).trim().slice(0, 180) || prev.penyelenggara
+          : prev.penyelenggara,
+      pesertaGuru:
+        body.pesertaGuru !== undefined
+          ? String(body.pesertaGuru).trim().slice(0, 300) || prev.pesertaGuru
+          : prev.pesertaGuru,
+      tanggalMulai:
+        body.tanggalMulai !== undefined
+          ? String(body.tanggalMulai).trim().slice(0, 20) || prev.tanggalMulai
+          : prev.tanggalMulai,
+      tanggalSelesai:
+        body.tanggalSelesai !== undefined
+          ? String(body.tanggalSelesai).trim().slice(0, 20) || prev.tanggalSelesai
+          : prev.tanggalSelesai,
+      durasiJp:
+        body.durasiJp !== undefined
+          ? Math.max(1, Math.min(500, Number(body.durasiJp) || prev.durasiJp))
+          : prev.durasiJp,
+      lokasi:
+        body.lokasi !== undefined ? String(body.lokasi).trim().slice(0, 160) || prev.lokasi : prev.lokasi,
+      status:
+        body.status === 'Terjadwal' || body.status === 'Berlangsung' || body.status === 'Selesai'
+          ? body.status
+          : prev.status,
+      sertifikat:
+        body.sertifikat !== undefined
+          ? String(body.sertifikat).trim().slice(0, 140) || prev.sertifikat
+          : prev.sertifikat,
+      catatan: body.catatan !== undefined ? String(body.catatan).trim().slice(0, 600) : prev.catatan,
+      driveLink: nextDriveLink,
+      driveLabel:
+        body.driveLabel !== undefined
+          ? String(body.driveLabel).trim().slice(0, 140)
+          : prev.driveLabel || '',
+      driveFileId:
+        body.driveFileId !== undefined
+          ? String(body.driveFileId).trim().slice(0, 160)
+          : prev.driveFileId || '',
+      driveFileName:
+        body.driveFileName !== undefined
+          ? String(body.driveFileName).trim().slice(0, 200)
+          : prev.driveFileName || '',
+    };
+    list[idx] = updated;
+    state.teacherTrainings = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/teacher-trainings/:id', (req, res) => {
+    state.teacherTrainings = (state.teacherTrainings || []).filter((t) => t.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Teacher Meetings CRUD (Data Rapat Guru)
+  app.post('/api/teacher-meetings', (req, res) => {
+    const body = req.body as Partial<TeacherMeetingItem>;
+    if (!body.judulRapat || !body.pimpinanRapat) {
+      return res
+        .status(400)
+        .json({ message: 'Judul rapat dan pimpinan rapat wajib diisi.' });
+    }
+    const driveCheck = sanitizeGoogleDriveUrl(body.driveLink);
+    if (driveCheck.ok === false) {
+      return res.status(400).json({ message: driveCheck.error });
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const item: TeacherMeetingItem = {
+      id: makeId('rpt'),
+      kode: String(
+        body.kode ||
+          `RPT-${new Date().getFullYear()}-${String((state.teacherMeetings || []).length + 1).padStart(2, '0')}`
+      )
+        .trim()
+        .slice(0, 32),
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear || '2026/2027')
+        .trim()
+        .slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      judulRapat: String(body.judulRapat).trim().slice(0, 200),
+      jenisRapat: body.jenisRapat || 'Rapat Pleno Guru',
+      tanggal: String(body.tanggal || today).trim().slice(0, 20),
+      waktu: String(body.waktu || '13:00 - 15:00 WIB').trim().slice(0, 60),
+      lokasi: String(body.lokasi || 'Ruang Rapat Guru').trim().slice(0, 160),
+      pimpinanRapat: String(body.pimpinanRapat).trim().slice(0, 140),
+      notulis: String(body.notulis || 'Sekretariat Guru').trim().slice(0, 140),
+      pesertaTarget: String(body.pesertaTarget || 'Seluruh Dewan Guru').trim().slice(0, 180),
+      jumlahHadir: Math.max(0, Math.min(500, Number(body.jumlahHadir) || 0)),
+      agendaUtama: String(body.agendaUtama || '').trim().slice(0, 700),
+      hasilKeputusan: String(body.hasilKeputusan || '').trim().slice(0, 800),
+      status:
+        body.status === 'Berlangsung' || body.status === 'Selesai'
+          ? body.status
+          : 'Terjadwal',
+      ...(driveCheck.value ? { driveLink: driveCheck.value } : {}),
+      ...(body.driveLabel ? { driveLabel: String(body.driveLabel).trim().slice(0, 140) } : {}),
+      ...(body.driveFileId ? { driveFileId: String(body.driveFileId).trim().slice(0, 160) } : {}),
+      ...(body.driveFileName
+        ? { driveFileName: String(body.driveFileName).trim().slice(0, 200) }
+        : {}),
+      createdAt: new Date().toISOString(),
+    };
+    state.teacherMeetings = [item, ...(state.teacherMeetings || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/teacher-meetings/:id', (req, res) => {
+    const list = state.teacherMeetings || [];
+    const idx = list.findIndex((m) => m.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data rapat guru tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<TeacherMeetingItem>;
+    let nextDriveLink = prev.driveLink || '';
+    if (body.driveLink !== undefined) {
+      const driveCheck = sanitizeGoogleDriveUrl(body.driveLink);
+      if (driveCheck.ok === false) {
+        return res.status(400).json({ message: driveCheck.error });
+      }
+      nextDriveLink = driveCheck.value;
+    }
+    const updated: TeacherMeetingItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 32) || prev.kode : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      semester:
+        body.semester === 'Genap' || body.semester === 'Ganjil' ? body.semester : prev.semester,
+      judulRapat:
+        body.judulRapat !== undefined
+          ? String(body.judulRapat).trim().slice(0, 200) || prev.judulRapat
+          : prev.judulRapat,
+      jenisRapat: body.jenisRapat || prev.jenisRapat,
+      tanggal:
+        body.tanggal !== undefined
+          ? String(body.tanggal).trim().slice(0, 20) || prev.tanggal
+          : prev.tanggal,
+      waktu: body.waktu !== undefined ? String(body.waktu).trim().slice(0, 60) || prev.waktu : prev.waktu,
+      lokasi:
+        body.lokasi !== undefined ? String(body.lokasi).trim().slice(0, 160) || prev.lokasi : prev.lokasi,
+      pimpinanRapat:
+        body.pimpinanRapat !== undefined
+          ? String(body.pimpinanRapat).trim().slice(0, 140) || prev.pimpinanRapat
+          : prev.pimpinanRapat,
+      notulis:
+        body.notulis !== undefined ? String(body.notulis).trim().slice(0, 140) || prev.notulis : prev.notulis,
+      pesertaTarget:
+        body.pesertaTarget !== undefined
+          ? String(body.pesertaTarget).trim().slice(0, 180) || prev.pesertaTarget
+          : prev.pesertaTarget,
+      jumlahHadir:
+        body.jumlahHadir !== undefined
+          ? Math.max(0, Math.min(500, Number(body.jumlahHadir) || 0))
+          : prev.jumlahHadir,
+      agendaUtama:
+        body.agendaUtama !== undefined
+          ? String(body.agendaUtama).trim().slice(0, 700)
+          : prev.agendaUtama,
+      hasilKeputusan:
+        body.hasilKeputusan !== undefined
+          ? String(body.hasilKeputusan).trim().slice(0, 800)
+          : prev.hasilKeputusan,
+      status:
+        body.status === 'Terjadwal' || body.status === 'Berlangsung' || body.status === 'Selesai'
+          ? body.status
+          : prev.status,
+      driveLink: nextDriveLink,
+      driveLabel:
+        body.driveLabel !== undefined
+          ? String(body.driveLabel).trim().slice(0, 140)
+          : prev.driveLabel || '',
+      driveFileId:
+        body.driveFileId !== undefined
+          ? String(body.driveFileId).trim().slice(0, 160)
+          : prev.driveFileId || '',
+      driveFileName:
+        body.driveFileName !== undefined
+          ? String(body.driveFileName).trim().slice(0, 200)
+          : prev.driveFileName || '',
+    };
+    list[idx] = updated;
+    state.teacherMeetings = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/teacher-meetings/:id', (req, res) => {
+    state.teacherMeetings = (state.teacherMeetings || []).filter((m) => m.id !== req.params.id);
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });

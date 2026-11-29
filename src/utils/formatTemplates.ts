@@ -12,6 +12,11 @@ import type {
   AttendanceStatus,
   ClassLevel,
   ClassRoomItem,
+  CompetitionItem,
+  CompetitionLevel,
+  CompetitionOrganizerCategory,
+  CompetitionScope,
+  CompetitionStatus,
   DayOfWeek,
   DisciplineStatus,
   DisciplineType,
@@ -26,6 +31,9 @@ import type {
   KaldikCategory,
   KaldikItem,
   LessonScheduleItem,
+  PartnershipItem,
+  PartnershipStatus,
+  PartnershipType,
   StudentAchievementItem,
   StudentAttendanceItem,
   StudentDisciplineItem,
@@ -1162,7 +1170,7 @@ export function downloadActivityFormat(period: AcademicPeriod): void {
       'Tanggal Selesai',
       'Waktu',
       'Lokasi',
-      'Pembina',
+      'Penanggung Jawab',
       'Target Peserta',
       'Kuota',
       'Status',
@@ -1225,7 +1233,7 @@ export async function parseActivityCsv(
       tanggalSelesai,
       waktu: pick(r, ['Waktu'], '08:00 - 12:00 WIB'),
       lokasi: pick(r, ['Lokasi'], 'Aula Utama Sekolah'),
-      pembina: pick(r, ['Pembina'], 'Panitia Kesiswaan'),
+      pembina: pick(r, ['Penanggung Jawab', 'Pembina'], 'Panitia Kesiswaan'),
       pesertaTarget: pick(r, ['Target Peserta', 'Sasaran'], 'Seluruh Siswa'),
       kuota: Number.isFinite(kuotaNum) && kuotaNum > 0 ? Math.round(kuotaNum) : 60,
       status,
@@ -1473,3 +1481,246 @@ export async function parseArchiveCsv(
   }
   return results;
 }
+
+// ============================================================================
+// 8. DATA KERJA SAMA
+// ============================================================================
+
+const PARTNERSHIP_TYPES: PartnershipType[] = [
+  'Magang',
+  'Edu Trip',
+  'Kompetisi',
+  'Kunjungan Industri',
+  'Beasiswa & Akademik',
+  'Lainnya',
+];
+
+const PARTNERSHIP_STATUSES: PartnershipStatus[] = [
+  'Aktif',
+  'Dalam Proses',
+  'Perpanjangan',
+  'Selesai',
+];
+
+export function downloadPartnershipFormat(): void {
+  downloadCsvFormat(
+    [
+      'Kode MoU',
+      'Instansi / Mitra',
+      'Kategori Instansi',
+      'Jenis Kerja Sama',
+      'Masa Berlaku',
+      'PIC Sekolah',
+      'Narahubung Mitra',
+      'Kontak Mitra',
+      'Status',
+      'Keterangan',
+    ],
+    [
+      [
+        'MoU-AJ/2026/007',
+        'Balai Besar Konservasi & Edukasi Alam',
+        'Lembaga Edukasi Alam',
+        'Edu Trip',
+        '2026–2028',
+        'Ibu Siti Rahmawati, M.Pd.',
+        'Bapak Rudi Hartono (Koordinator Program)',
+        '021-88901234',
+        'Aktif',
+        'Jenis Kerja Sama: Edu Trip — Studi lapangan ekologi dan riset alam siswa kelas X–XI.',
+      ],
+      [
+        'MoU-AJ/2026/008',
+        'PT Teknologi Nusantara Riset',
+        'Industri & Teknologi',
+        'Magang',
+        '2026–2027',
+        'Bapak Irfan Maulana, S.Si., M.Sc.',
+        'Ibu Nadia Putri (HR Partnership)',
+        '021-77654321',
+        'Dalam Proses',
+        'Jenis Kerja Sama: Magang — Program magang siswa bidang rekayasa teknologi dan sains terapan.',
+      ],
+    ],
+    'format-data-kerja-sama.csv'
+  );
+}
+
+export async function parsePartnershipCsv(file: File): Promise<Omit<PartnershipItem, 'id'>[]> {
+  const rows = await parseCsvFileAsRecords(file);
+  const results: Omit<PartnershipItem, 'id'>[] = [];
+  for (const r of rows) {
+    const namaMitra = pick(r, ['Instansi / Mitra', 'Nama Mitra', 'Mitra', 'Instansi']);
+    if (!namaMitra) continue;
+    const rawJenis = pick(r, ['Jenis Kerja Sama', 'Jenis'], 'Magang');
+    const jenisKerjaSama =
+      PARTNERSHIP_TYPES.find((t) => t.toLowerCase() === rawJenis.toLowerCase()) || 'Magang';
+    const rawStatus = pick(r, ['Status'], 'Aktif');
+    const status =
+      PARTNERSHIP_STATUSES.find((s) => s.toLowerCase() === rawStatus.toLowerCase()) || 'Aktif';
+    results.push({
+      kodeMoU: pick(r, ['Kode MoU', 'Kode', 'No MoU'], `MoU-AJ/${Math.floor(100 + Math.random() * 899)}`),
+      namaMitra,
+      kategoriInstansi: pick(r, ['Kategori Instansi', 'Kategori'], 'Mitra Eksternal'),
+      jenisKerjaSama,
+      periodeBerlaku: pick(r, ['Masa Berlaku', 'Periode'], '2026–2027'),
+      picSekolah: pick(r, ['PIC Sekolah', 'PIC', 'Pembina'], 'Wakasek Humas & Kemitraan'),
+      narahubungMitra: pick(r, ['Narahubung Mitra', 'Narahubung', 'Kontak Person'], '-'),
+      kontakMitra: pick(r, ['Kontak Mitra', 'No HP', 'Telepon', 'Kontak'], '-'),
+      status,
+      keterangan: pick(
+        r,
+        ['Keterangan', 'Catatan', 'Deskripsi'],
+        `Jenis Kerja Sama: ${jenisKerjaSama}`
+      ),
+    });
+  }
+  return results;
+}
+
+// ============================================================================
+// 9. DATA KOMPETISI
+// ============================================================================
+
+const COMPETITION_SCOPES: CompetitionScope[] = ['Internal', 'Eksternal'];
+const COMPETITION_ORGANIZER_CATS: CompetitionOrganizerCategory[] = [
+  'Internal Sekolah',
+  'Dinas Pendidikan',
+  'Kampus',
+  'Pihak Lainnya',
+];
+const COMPETITION_LEVELS: CompetitionLevel[] = [
+  'Sekolah',
+  'Kabupaten/Kota',
+  'Provinsi',
+  'Nasional',
+  'Internasional',
+];
+const COMPETITION_STATUSES: CompetitionStatus[] = [
+  'Pendaftaran Dibuka',
+  'Segera Hadir',
+  'Berlangsung',
+  'Selesai',
+];
+
+export function downloadCompetitionFormat(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  downloadCsvFormat(
+    [
+      'Kode',
+      'Nama Kompetisi',
+      'Lingkup',
+      'Kategori Penyelenggara',
+      'Penyelenggara',
+      'Bidang Lomba',
+      'Tingkat',
+      'Tanggal Pelaksanaan',
+      'Batas Pendaftaran',
+      'Sasaran Peserta',
+      'Lokasi',
+      'Pembina',
+      'Status',
+      'Keterangan',
+    ],
+    [
+      [
+        'KMP-EKS-10',
+        'Kompetisi Sains Madrasah & Sekolah Islam (KSM)',
+        'Eksternal',
+        'Dinas Pendidikan',
+        'Dinas Pendidikan & Kemenag Kabupaten',
+        'Sains Terintegrasi Keislaman',
+        'Kabupaten/Kota',
+        today,
+        today,
+        'Siswa Kelas X & XI',
+        'MAN Insan Cendekia / CBT',
+        'Ibu Siti Rahmawati, M.Pd.',
+        'Pendaftaran Dibuka',
+        'Siswa mendaftar melalui guru pembina bidang masing-masing.',
+      ],
+      [
+        'KMP-INT-02',
+        'Lomba Debat Bahasa Arab & Inggris Antar Kelas',
+        'Internal',
+        'Internal Sekolah',
+        'OSIS & Bidang Bahasa SMA Al-Jannah',
+        'Bahasa & Literasi',
+        'Sekolah',
+        today,
+        today,
+        'Perwakilan Kelas X, XI, XII',
+        'Aula Utama SMA Al-Jannah',
+        'Ibu Ratna Kusuma, S.S., M.Hum.',
+        'Segera Hadir',
+        'Setiap kelas mengirimkan maksimal 1 tim (3 siswa).',
+      ],
+    ],
+    'format-data-kompetisi.csv'
+  );
+}
+
+export async function parseCompetitionCsv(file: File): Promise<Omit<CompetitionItem, 'id'>[]> {
+  const rows = await parseCsvFileAsRecords(file);
+  const today = new Date().toISOString().slice(0, 10);
+  const results: Omit<CompetitionItem, 'id'>[] = [];
+  for (const r of rows) {
+    const namaKompetisi = pick(r, ['Nama Kompetisi', 'Kompetisi', 'Nama Lomba', 'Nama']);
+    if (!namaKompetisi) continue;
+    const rawScope = pick(r, ['Lingkup', 'Jenis Kompetisi'], 'Eksternal');
+    const lingkup =
+      COMPETITION_SCOPES.find((s) => s.toLowerCase() === rawScope.toLowerCase()) ||
+      (rawScope.toLowerCase().includes('internal') ? 'Internal' : 'Eksternal');
+
+    const rawOrgCat = pick(
+      r,
+      ['Kategori Penyelenggara', 'Sumber Penyelenggara'],
+      lingkup === 'Internal' ? 'Internal Sekolah' : 'Dinas Pendidikan'
+    );
+    const kategoriPenyelenggara =
+      COMPETITION_ORGANIZER_CATS.find((c) => c.toLowerCase() === rawOrgCat.toLowerCase()) ||
+      (lingkup === 'Internal'
+        ? 'Internal Sekolah'
+        : rawOrgCat.toLowerCase().includes('kampus') || rawOrgCat.toLowerCase().includes('univ')
+          ? 'Kampus'
+          : rawOrgCat.toLowerCase().includes('dinas')
+            ? 'Dinas Pendidikan'
+            : 'Pihak Lainnya');
+
+    const rawLevel = pick(r, ['Tingkat'], lingkup === 'Internal' ? 'Sekolah' : 'Provinsi');
+    const tingkat =
+      COMPETITION_LEVELS.find((l) => l.toLowerCase() === rawLevel.toLowerCase()) ||
+      (lingkup === 'Internal' ? 'Sekolah' : 'Provinsi');
+
+    const rawStatus = pick(r, ['Status'], 'Pendaftaran Dibuka');
+    const status =
+      COMPETITION_STATUSES.find((s) => s.toLowerCase() === rawStatus.toLowerCase()) ||
+      'Pendaftaran Dibuka';
+
+    results.push({
+      kode: pick(r, ['Kode'], `KMP-${Math.floor(100 + Math.random() * 899)}`),
+      namaKompetisi,
+      lingkup,
+      kategoriPenyelenggara,
+      penyelenggara: pick(
+        r,
+        ['Penyelenggara'],
+        lingkup === 'Internal' ? 'SMA ISLAM ALAM DAN SAINS AL-JANNAH' : kategoriPenyelenggara
+      ),
+      bidang: pick(r, ['Bidang Lomba', 'Bidang'], 'Sains & Akademik'),
+      tingkat,
+      tanggalPelaksanaan: normalizeIsoDate(
+        pick(r, ['Tanggal Pelaksanaan', 'Tanggal']),
+        today
+      ),
+      batasPendaftaran: normalizeIsoDate(pick(r, ['Batas Pendaftaran', 'Deadline']), today),
+      sasaranPeserta: pick(r, ['Sasaran Peserta', 'Sasaran', 'Peserta'], 'Seluruh Siswa'),
+      lokasi: pick(r, ['Lokasi', 'Tempat'], 'Menyesuaikan Penyelenggara'),
+      pembina: pick(r, ['Pembina', 'Pembimbing'], 'Guru Pembina Kompetisi'),
+      status,
+      keterangan: pick(r, ['Keterangan', 'Catatan', 'Deskripsi'], ''),
+    });
+  }
+  return results;
+}
+

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { User as FirebaseUser } from 'firebase/auth';
 import {
   ArrowUpRight,
   Award,
@@ -7,10 +8,15 @@ import {
   CalendarCheck2,
   Camera,
   Check,
+  Cloud,
   Download,
+  Eye,
+  Loader2,
+  LogOut,
   Pencil,
   Plus,
   Printer,
+  RefreshCw,
   Search,
   ShieldAlert,
   Trash2,
@@ -41,8 +47,23 @@ import type {
   TahsinTargetStatus,
 } from '../types/portal';
 import { FormatToolbar } from './FormatToolbar';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { exportDisciplineToCsv, formatTanggal } from '../utils/formatters';
 import { downloadDisciplineFormat, parseDisciplineCsv } from '../utils/formatTemplates';
+import {
+  compressStudentPhoto,
+  deleteStudentPhotoFromFirestore,
+  fetchStudentPhotosFromFirestore,
+  firebaseProjectId,
+  googleFirebaseSignIn,
+  initAuth,
+  isSafeStudentPhotoUrl,
+  logout,
+  saveStudentPhotoToFirestore,
+  testConnection,
+  type CompressedStudentPhoto,
+  type FirestoreConnectionState,
+} from '../lib/firebase';
 
 interface StudentProfileViewProps {
   settings: PortalSettings;
@@ -59,6 +80,7 @@ interface StudentProfileViewProps {
   onClearPreselectedStudent?: () => void;
   onNavigateMenu?: (page: PageId) => void;
   canManage: boolean;
+  isAdmin: boolean;
   onUpdateStudent: (id: string, patch: Partial<StudentItem>) => Promise<void>;
   onAddTahsin: (payload: Omit<TahsinTahfizItem, 'id'>) => Promise<void>;
   onAddAttendance: (payload: Omit<StudentAttendanceItem, 'id'>) => Promise<void>;
@@ -111,6 +133,44 @@ function getInitials(name: string): string {
     .join('');
 }
 
+function formatSyncDate(iso?: string): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatStudentPhotoError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes('popup-closed-by-user')) {
+    return 'Jendela masuk Google ditutup sebelum proses selesai.';
+  }
+  if (raw.includes('popup-blocked')) {
+    return 'Browser memblokir jendela login Google. Izinkan pop-up untuk situs ini.';
+  }
+  if (raw.includes('permission') || raw.includes('PERMISSION_DENIED') || raw.includes('insufficient')) {
+    return 'Akses Firebase ditolak. Pastikan Anda masuk dengan akun Google admin sekolah yang terverifikasi.';
+  }
+  if (raw.includes('offline')) {
+    return 'Koneksi internet atau Firebase sedang offline.';
+  }
+  if (raw.startsWith('{') && raw.includes('"error"')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed.error) return parsed.error;
+    } catch {
+      // Fallback to raw message
+    }
+  }
+  return raw || 'Terjadi kendala saat memproses foto siswa.';
+}
+
 function StudentAvatar({
   name,
   fotoUrl,
@@ -126,7 +186,9 @@ function StudentAvatar({
     setImgError(false);
   }, [fotoUrl]);
 
-  if (!fotoUrl || imgError) {
+  const validUrl = isSafeStudentPhotoUrl(fotoUrl) && !imgError ? fotoUrl : '';
+
+  if (!validUrl) {
     return (
       <div
         className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg border border-[#D6D3CB] bg-[#EAE7DF] font-serif font-bold text-[#4A4740]`}
@@ -139,7 +201,7 @@ function StudentAvatar({
 
   return (
     <img
-      src={fotoUrl}
+      src={validUrl}
       alt={`Foto ${name}`}
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
@@ -163,6 +225,7 @@ export function StudentProfileView({
   onClearPreselectedStudent,
   onNavigateMenu,
   canManage,
+  isAdmin,
   onUpdateStudent,
   onAddTahsin,
   onAddAttendance,
@@ -181,6 +244,15 @@ export function StudentProfileView({
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  const [photoFeedback, setPhotoFeedback] = useState('');
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [firestoreConn, setFirestoreConn] = useState<FirestoreConnectionState>('checking');
+  const [signingIn, setSigningIn] = useState(false);
+  const [syncingFirebase, setSyncingFirebase] = useState(false);
+  const hasAutoPulledRef = useRef(false);
+  const studentsRef = useRef(students);
+  studentsRef.current = students;
 
   // Biodata edit state
   const [editingBio, setEditingBio] = useState(false);
@@ -426,41 +498,210 @@ export function StudentProfileView({
     return counts;
   }, [studentAttendance]);
 
-  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !selectedStudent || !canManage) return;
+  const handlePullPhotosFromFirebase = useCallback(
+    async (userOverride?: FirebaseUser, silent = false) => {
+      const activeUser = userOverride || firebaseUser;
+      if (!activeUser) return;
+      setSyncingFirebase(true);
+      if (!silent) {
+        setPhotoError('');
+        setPhotoFeedback('');
+      }
+      try {
+        const cloudPhotos = await fetchStudentPhotosFromFirestore(activeUser);
+        const currentStudents = studentsRef.current;
+        let updatedCount = 0;
+
+        for (const cloud of cloudPhotos) {
+          if (!isSafeStudentPhotoUrl(cloud.fotoDataUrl)) continue;
+          const match = currentStudents.find(
+            (s) =>
+              s.id === cloud.studentId ||
+              (cloud.namaSiswa &&
+                s.nama.trim().toLowerCase() === cloud.namaSiswa.trim().toLowerCase())
+          );
+          if (match && match.fotoUrl !== cloud.fotoDataUrl) {
+            await onUpdateStudent(match.id, {
+              fotoUrl: cloud.fotoDataUrl,
+              fotoFileName: cloud.fileName,
+              fotoFirebaseSyncedAt: new Date().toISOString(),
+            });
+            updatedCount += 1;
+          }
+        }
+
+        if (!silent) {
+          setPhotoFeedback(
+            cloudPhotos.length === 0
+              ? 'Belum ada foto siswa yang tersimpan di Firebase.'
+              : updatedCount > 0
+                ? `${updatedCount} foto siswa berhasil dimuat dari Firebase.`
+                : `Semua ${cloudPhotos.length} foto siswa di Firebase sudah sinkron.`
+          );
+        }
+      } catch (err) {
+        if (!silent) {
+          setPhotoError(formatStudentPhotoError(err));
+        }
+      } finally {
+        setSyncingFirebase(false);
+      }
+    },
+    [firebaseUser, onUpdateStudent]
+  );
+
+  useEffect(() => {
+    let active = true;
+    testConnection().then((res) => {
+      if (active) setFirestoreConn(res.status);
+    });
+
+    const unsub = initAuth(
+      (user) => {
+        if (!active) return;
+        setFirebaseUser(user);
+        if (isAdmin && !hasAutoPulledRef.current) {
+          hasAutoPulledRef.current = true;
+          void handlePullPhotosFromFirebase(user, true);
+        }
+      },
+      () => {
+        if (!active) return;
+        setFirebaseUser(null);
+        hasAutoPulledRef.current = false;
+      }
+    );
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [isAdmin, handlePullPhotosFromFirebase]);
+
+  async function handleFirebaseSignIn() {
+    if (!isAdmin) return;
+    setSigningIn(true);
     setPhotoError('');
-    if (file.size > 5 * 1024 * 1024) {
-      setPhotoError('Ukuran foto maksimal 5 MB.');
+    setPhotoFeedback('');
+    try {
+      const user = await googleFirebaseSignIn();
+      if (user) {
+        setFirebaseUser(user);
+        setPhotoFeedback(`Terhubung dengan Firebase sebagai ${user.email || 'Admin'}.`);
+        await handlePullPhotosFromFirebase(user, true);
+      }
+    } catch (err) {
+      setPhotoError(formatStudentPhotoError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  async function handleFirebaseSignOut() {
+    setPhotoError('');
+    setPhotoFeedback('');
+    await logout();
+    setFirebaseUser(null);
+  }
+
+  async function handleSyncAllLocalPhotosToFirebase() {
+    if (!isAdmin || !firebaseUser) return;
+    const uploadable = students.filter(
+      (s) => s.fotoUrl && s.fotoUrl.startsWith('data:image/')
+    );
+    if (uploadable.length === 0) {
+      setPhotoFeedback('Belum ada foto siswa hasil unggahan baru yang perlu disinkronkan ke Firebase.');
       return;
     }
+    setSyncingFirebase(true);
+    setPhotoError('');
+    setPhotoFeedback('');
+    try {
+      let syncedCount = 0;
+      for (const student of uploadable) {
+        if (!student.fotoUrl?.startsWith('data:image/')) continue;
+        const base64Part = student.fotoUrl.split(',')[1] || '';
+        const sizeBytes = Math.max(1, Math.ceil((base64Part.length * 3) / 4));
+        if (sizeBytes > 200000) continue;
+        const mimeMatch = student.fotoUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,/);
+        const mimeType = (mimeMatch?.[1] || 'image/jpeg') as CompressedStudentPhoto['mimeType'];
+        const { syncedAt } = await saveStudentPhotoToFirestore(
+          student,
+          {
+            dataUrl: student.fotoUrl,
+            mimeType,
+            fileName: student.fotoFileName || `${student.id}.jpg`,
+            sizeBytes,
+          },
+          firebaseUser
+        );
+        await onUpdateStudent(student.id, { fotoFirebaseSyncedAt: syncedAt });
+        syncedCount += 1;
+      }
+      setPhotoFeedback(`${syncedCount} foto siswa tersinkronisasi online ke Firebase.`);
+    } catch (err) {
+      setPhotoError(formatStudentPhotoError(err));
+    } finally {
+      setSyncingFirebase(false);
+    }
+  }
+
+  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !selectedStudent || !isAdmin) return;
+    if (!firebaseUser) {
+      setPhotoError(
+        'Silakan masuk dengan akun Google admin di panel Firebase di atas agar foto tersimpan online.'
+      );
+      return;
+    }
+    setPhotoError('');
+    setPhotoFeedback('');
     setUploadingPhoto(true);
     try {
-      const base64Data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
-        reader.readAsDataURL(file);
+      const compressed = await compressStudentPhoto(file);
+      const { syncedAt } = await saveStudentPhotoToFirestore(
+        selectedStudent,
+        compressed,
+        firebaseUser
+      );
+      await onUpdateStudent(selectedStudent.id, {
+        fotoUrl: compressed.dataUrl,
+        fotoFileName: compressed.fileName,
+        fotoFirebaseSyncedAt: syncedAt,
       });
-      const res = await fetch('/api/students/upload-photo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: file.name,
-          mimeType: file.type,
-          base64Data,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Gagal mengunggah foto siswa.');
-      }
-      await onUpdateStudent(selectedStudent.id, { fotoUrl: data.fotoUrl });
+      setPhotoFeedback(
+        `Foto ${selectedStudent.nama} berhasil diunggah & disimpan online ke Firebase (${Math.round(
+          compressed.sizeBytes / 1024
+        )} KB).`
+      );
     } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : 'Gagal mengunggah foto.');
+      setPhotoError(formatStudentPhotoError(err));
     } finally {
       setUploadingPhoto(false);
-      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  }
+
+  async function handleRemoveStudentPhoto(student: StudentItem) {
+    if (!isAdmin) return;
+    setUploadingPhoto(true);
+    setPhotoError('');
+    setPhotoFeedback('');
+    try {
+      if (firebaseUser) {
+        await deleteStudentPhotoFromFirestore(student.id);
+      }
+      await onUpdateStudent(student.id, {
+        fotoUrl: '',
+        fotoFileName: '',
+        fotoFirebaseSyncedAt: '',
+      });
+      setPhotoFeedback(`Foto ${student.nama} telah dihapus.`);
+    } catch (err) {
+      setPhotoError(formatStudentPhotoError(err));
+    } finally {
+      setUploadingPhoto(false);
     }
   }
 
@@ -685,6 +926,89 @@ export function StudentProfileView({
         </div>
       </div>
 
+      {/* Admin-only Firebase Cloud Photo Sync Control */}
+      {isAdmin && (
+        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] text-[#1C1B18]">
+                <Cloud className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold text-[#1C1B18]">
+                    Penyimpanan Foto Siswa Online Firebase
+                  </h2>
+                  <span className="font-mono text-[11px] text-[#6B675F]">
+                    ({firebaseProjectId})
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-[#4A4740]">
+                  {firebaseUser
+                    ? `Terhubung sebagai ${firebaseUser.email || 'Admin Sekolah'}. Foto yang diunggah di Profil Siswa otomatis tersimpan online di Firestore dan tampil di Data Siswa.`
+                    : firestoreConn === 'offline'
+                      ? 'Koneksi Firebase sedang offline. Periksa sambungan internet Anda.'
+                      : 'Masuk dengan akun Google admin untuk mengunggah dan menyinkronkan foto profil siswa secara online di Firebase.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {!firebaseUser ? (
+                <GoogleSignInButton
+                  onClick={handleFirebaseSignIn}
+                  disabled={signingIn}
+                  label={signingIn ? 'Menghubungkan...' : 'Masuk Google untuk Upload Foto'}
+                />
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handlePullPhotosFromFirebase()}
+                    disabled={syncingFirebase}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${syncingFirebase ? 'animate-spin' : ''}`}
+                    />
+                    Muat dari Firebase
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSyncAllLocalPhotosToFirebase}
+                    disabled={syncingFirebase}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    <Cloud className="h-3.5 w-3.5" />
+                    Sinkronkan ke Firebase
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleFirebaseSignOut}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] px-2.5 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
+                    title="Putuskan sesi Google Admin"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Keluar
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {photoFeedback && (
+            <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+              {photoFeedback}
+            </p>
+          )}
+          {photoError && (
+            <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+              {photoError}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Student Selector Strip */}
       <section className="rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -770,12 +1094,37 @@ export function StudentProfileView({
             <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 <div className="flex flex-col items-start gap-2">
-                  <StudentAvatar
-                    name={selectedStudent.nama}
-                    fotoUrl={selectedStudent.fotoUrl}
-                    sizeClass="h-32 w-28 text-2xl print:h-28 print:w-24"
-                  />
-                  {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPhotoModal(true)}
+                    className="group relative shrink-0 focus:outline-none"
+                    title={`Pratinjau foto ${selectedStudent.nama}`}
+                  >
+                    <StudentAvatar
+                      name={selectedStudent.nama}
+                      fotoUrl={selectedStudent.fotoUrl}
+                      sizeClass="h-32 w-28 text-2xl print:h-28 print:w-24"
+                    />
+                    <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 print:hidden">
+                      <Eye className="h-3 w-3" />
+                      Perbesar
+                    </span>
+                  </button>
+
+                  {isSafeStudentPhotoUrl(selectedStudent.fotoUrl) &&
+                    selectedStudent.fotoFirebaseSyncedAt && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-800 print:hidden"
+                        title={`Tersimpan di Firebase: ${formatSyncDate(
+                          selectedStudent.fotoFirebaseSyncedAt
+                        )}`}
+                      >
+                        <Cloud className="h-2.5 w-2.5" />
+                        Tersimpan Firebase
+                      </span>
+                    )}
+
+                  {isAdmin && (
                     <div className="flex items-center gap-2 print:hidden">
                       <input
                         ref={photoInputRef}
@@ -784,30 +1133,46 @@ export function StudentProfileView({
                         onChange={handlePhotoUpload}
                         className="hidden"
                       />
-                      <button
-                        type="button"
-                        disabled={uploadingPhoto}
-                        onClick={() => photoInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
-                      >
-                        <Camera className="h-3 w-3" />
-                        {uploadingPhoto ? 'Mengunggah...' : 'Ganti Foto'}
-                      </button>
-                      {selectedStudent.fotoUrl && (
+                      {firebaseUser ? (
                         <button
                           type="button"
-                          onClick={() => onUpdateStudent(selectedStudent.id, { fotoUrl: '' })}
-                          className="text-[11px] text-[#6B675F] hover:text-rose-700 whitespace-nowrap"
+                          disabled={uploadingPhoto}
+                          onClick={() => photoInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                        >
+                          {uploadingPhoto ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Camera className="h-3 w-3" />
+                          )}
+                          {uploadingPhoto
+                            ? 'Mengunggah...'
+                            : isSafeStudentPhotoUrl(selectedStudent.fotoUrl)
+                              ? 'Ganti Foto'
+                              : 'Upload Foto'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={signingIn}
+                          onClick={handleFirebaseSignIn}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                        >
+                          <Cloud className="h-3 w-3" />
+                          {signingIn ? 'Menghubungkan...' : 'Masuk & Upload'}
+                        </button>
+                      )}
+                      {isSafeStudentPhotoUrl(selectedStudent.fotoUrl) && (
+                        <button
+                          type="button"
+                          disabled={uploadingPhoto}
+                          onClick={() => handleRemoveStudentPhoto(selectedStudent)}
+                          className="text-[11px] text-[#6B675F] hover:text-rose-700 disabled:opacity-50 whitespace-nowrap"
                         >
                           Hapus
                         </button>
                       )}
                     </div>
-                  )}
-                  {photoError && (
-                    <p className="max-w-[140px] text-[11px] text-rose-700 print:hidden">
-                      {photoError}
-                    </p>
                   )}
                 </div>
 
@@ -2405,6 +2770,99 @@ export function StudentProfileView({
             )}
           </section>
         </>
+      )}
+
+      {/* Portrait Lightbox Modal for Profil Siswa */}
+      {showPhotoModal && selectedStudent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:hidden"
+          onClick={() => setShowPhotoModal(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-xl border border-[#E7E5E0] bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#E7E5E0] px-4 py-3">
+              <h3 className="text-sm font-semibold text-[#1C1B18]">Pratinjau Foto Siswa</h3>
+              <button
+                type="button"
+                onClick={() => setShowPhotoModal(false)}
+                className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                aria-label="Tutup pratinjau"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5">
+              <div className="flex justify-center">
+                <StudentAvatar
+                  name={selectedStudent.nama}
+                  fotoUrl={selectedStudent.fotoUrl}
+                  sizeClass="h-56 w-48 text-3xl"
+                />
+              </div>
+
+              <div className="space-y-1 text-center">
+                <p className="font-mono text-xs text-[#6B675F] tabular-nums">
+                  NIS {selectedStudent.nis}
+                  {selectedStudent.nisn ? ` · NISN ${selectedStudent.nisn}` : ''}
+                </p>
+                <h4 className="font-serif text-lg font-bold text-[#1C1B18]">
+                  {selectedStudent.nama}
+                </h4>
+                <p className="text-xs font-semibold text-teal-800">
+                  Kelas {selectedStudent.kelas} · {selectedStudent.status}
+                </p>
+                {selectedStudent.fotoFirebaseSyncedAt && (
+                  <p className="pt-1 text-[11px] text-emerald-700">
+                    Tersimpan online di Firebase · {formatSyncDate(selectedStudent.fotoFirebaseSyncedAt)}
+                  </p>
+                )}
+              </div>
+
+              {isAdmin && (
+                <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#E7E5E0] pt-4">
+                  {firebaseUser ? (
+                    <button
+                      type="button"
+                      onClick={() => photoInputRef.current?.click()}
+                      disabled={uploadingPhoto}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                      {isSafeStudentPhotoUrl(selectedStudent.fotoUrl)
+                        ? 'Ganti Foto via Firebase'
+                        : 'Upload Foto ke Firebase'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleFirebaseSignIn}
+                      disabled={signingIn}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    >
+                      <Cloud className="h-3.5 w-3.5" />
+                      Masuk Google Admin untuk Upload
+                    </button>
+                  )}
+
+                  {isSafeStudentPhotoUrl(selectedStudent.fotoUrl) && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveStudentPhoto(selectedStudent)}
+                      disabled={uploadingPhoto}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Hapus Foto
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
