@@ -221,7 +221,7 @@ export function NotionBlocksCanvas({
             </p>
             <p className="mt-0.5 text-amber-900">
               Periode ini berstatus Arsip. Jadwal Kaldik, daftar kegiatan, rekap pendaftar,
-              dan galeri dokumentasi tetap dapat diakses oleh siswa, orang tua, dan staf,
+              dan galeri kegiatan tetap dapat diakses oleh siswa, orang tua, dan staf,
               sedangkan formulir pendaftaran daring dikunci (hanya-baca).
             </p>
           </div>
@@ -456,7 +456,7 @@ export function NotionBlocksCanvas({
           onClick={() => onNavigate('galeri')}
           className="rounded-lg border border-[#E7E5E0] bg-white p-4 text-left transition-colors hover:border-[#C9C5BA]"
         >
-          <p className="text-xs text-[#6B675F]">Album Dokumentasi</p>
+          <p className="text-xs text-[#6B675F]">Album Galeri Kegiatan</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] tabular-nums">
             {gallery.length}
           </p>

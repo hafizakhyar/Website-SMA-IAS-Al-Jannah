@@ -24,6 +24,7 @@ export type PageId =
   | 'tabel-kegiatan'
   | 'pendaftaran'
   | 'galeri'
+  | 'galeri-pembelajaran'
   | 'fasilitas-sekolah'
   | 'unduh-arsip'
   | 'admin-modul';
@@ -686,6 +687,35 @@ export interface NotionModuleBlock {
   locked?: boolean;
 }
 
+export type StudentWorkCategory =
+  | 'Sains & Teknologi'
+  | 'Seni & Kaligrafi'
+  | 'Arsitektur & Lingkungan'
+  | 'Literasi & Bahasa'
+  | 'Riset & Alam'
+  | 'Karya Digital & Desain';
+
+export interface StudentWorkItem {
+  id: string;
+  judulKarya: string;
+  namaSiswa: string;
+  kelas: string;
+  mataPelajaran: string;
+  kategori: StudentWorkCategory;
+  guruPembimbing: string;
+  tanggalKarya: string; // YYYY-MM-DD
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  deskripsi: string;
+  imageUrl: string;
+  fotoFileName?: string;
+  driveLink?: string;
+  driveLabel?: string;
+  driveFileId?: string;
+  driveFileName?: string;
+  createdAt?: string;
+}
+
 export interface PortalSettings {
   schoolName: string;
   academicYear: string;
@@ -722,6 +752,7 @@ export interface PortalState {
   archives: ArchiveDocumentItem[];
   registrations: RegistrationItem[];
   gallery: GalleryItem[];
+  learningGallery?: StudentWorkItem[];
   facilities?: SchoolFacilityItem[];
   osisMembers?: OsisMemberItem[];
   teacherTrainings?: TeacherTrainingItem[];

@@ -517,7 +517,7 @@ export function GalleryView({
             Akses Orang Tua &amp; Staf
           </p>
           <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
-            Galeri Dokumentasi
+            Galeri Kegiatan
           </h1>
           <p className="mt-1 text-sm text-[#4A4740]">
             Kumpulan dokumentasi kegiatan akademik, prestasi siswa, dan acara sekolah yang
@@ -836,7 +836,7 @@ export function GalleryView({
                 required
                 value={formState.judul}
                 onChange={(e) => setFormState({ ...formState, judul: e.target.value })}
-                placeholder="Contoh: SK Pembagian Tugas & Galeri Dokumentasi"
+                placeholder="Contoh: Dokumentasi Tasmi Akbar & Galeri Kegiatan"
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
               />
             </div>

@@ -32,6 +32,7 @@ import type {
   StudentAttendanceItem,
   StudentDisciplineItem,
   StudentItem,
+  StudentWorkItem,
   SubjectItem,
   TahsinTahfizItem,
   TeacherMeetingItem,
@@ -193,6 +194,8 @@ function ensureDb(): PortalState {
       Array.isArray(parsed.teacherTrainings) && parsed.teacherTrainings.length > 0;
     const hasTeacherMeetings =
       Array.isArray(parsed.teacherMeetings) && parsed.teacherMeetings.length > 0;
+    const hasLearningGallery =
+      Array.isArray(parsed.learningGallery) && parsed.learningGallery.length > 0;
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -283,13 +286,28 @@ function ensureDb(): PortalState {
       teacherMeetings: hasTeacherMeetings
         ? parsed.teacherMeetings!
         : structuredClone(INITIAL_PORTAL_DATA.teacherMeetings),
+      learningGallery: hasLearningGallery
+        ? parsed.learningGallery!
+        : structuredClone(INITIAL_PORTAL_DATA.learningGallery),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
       blocks: Array.isArray(parsed.blocks)
-        ? parsed.blocks
+        ? parsed.blocks.map((blk) =>
+            blk.id === 'blk-5' &&
+            blk.title === 'Sorotan Galeri Dokumentasi Orang Tua & Staf'
+              ? { ...blk, title: 'Sorotan Galeri Kegiatan Orang Tua & Staf' }
+              : blk
+          )
         : structuredClone(INITIAL_PORTAL_DATA.blocks),
     };
+
+    const blk5Migrated = Array.isArray(parsed.blocks)
+      ? parsed.blocks.some(
+          (blk) =>
+            blk.id === 'blk-5' && blk.title === 'Sorotan Galeri Dokumentasi Orang Tua & Staf'
+        )
+      : false;
 
     if (
       !hasPeriods ||
@@ -312,7 +330,9 @@ function ensureDb(): PortalState {
       !hasFacilities ||
       !hasOsisMembers ||
       !hasTeacherTrainings ||
-      !hasTeacherMeetings
+      !hasTeacherMeetings ||
+      !hasLearningGallery ||
+      blk5Migrated
     ) {
       fs.writeFileSync(DB_FILE, JSON.stringify(migrated, null, 2), 'utf-8');
     }
@@ -2926,6 +2946,161 @@ async function startServer() {
 
   app.delete('/api/teacher-meetings/:id', (req, res) => {
     state.teacherMeetings = (state.teacherMeetings || []).filter((m) => m.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Learning Gallery / Student Works CRUD (Galeri Pembelajaran - Karya Siswa)
+  app.post('/api/learning-gallery', (req, res) => {
+    const body = req.body as Partial<StudentWorkItem>;
+    if (!body.judulKarya || !body.namaSiswa) {
+      return res
+        .status(400)
+        .json({ message: 'Judul karya dan nama siswa wajib diisi.' });
+    }
+    const driveCheck = sanitizeGoogleDriveUrl(body.driveLink);
+    if (driveCheck.ok === false) {
+      return res.status(400).json({ message: driveCheck.error });
+    }
+    const safeImageUrl =
+      sanitizePortalFotoUrl(body.imageUrl) ||
+      '/src/assets/images/karya_robotika_eco_1795958836225.jpg';
+    const resolvedStudent = resolveCanonicalStudent(body.namaSiswa, body.kelas, 'XI MIPA 1');
+    const today = new Date().toISOString().slice(0, 10);
+
+    const item: StudentWorkItem = {
+      id: makeId('karya'),
+      judulKarya: String(body.judulKarya).trim().slice(0, 200),
+      namaSiswa: resolvedStudent.namaSiswa,
+      kelas: resolvedStudent.kelas,
+      mataPelajaran: String(body.mataPelajaran || 'Proyek Pembelajaran').trim().slice(0, 120),
+      kategori: body.kategori || 'Sains & Teknologi',
+      guruPembimbing: String(body.guruPembimbing || 'Guru Pembimbing').trim().slice(0, 120),
+      tanggalKarya: String(body.tanggalKarya || today).trim().slice(0, 20),
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear || '2026/2027')
+        .trim()
+        .slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      deskripsi: String(body.deskripsi || '').trim().slice(0, 1000),
+      imageUrl: safeImageUrl,
+      ...(body.fotoFileName
+        ? { fotoFileName: sanitizeFilename(String(body.fotoFileName)) }
+        : {}),
+      ...(driveCheck.value ? { driveLink: driveCheck.value } : {}),
+      ...(body.driveLabel ? { driveLabel: String(body.driveLabel).trim().slice(0, 140) } : {}),
+      ...(body.driveFileId ? { driveFileId: String(body.driveFileId).trim().slice(0, 160) } : {}),
+      ...(body.driveFileName
+        ? { driveFileName: String(body.driveFileName).trim().slice(0, 200) }
+        : {}),
+      createdAt: new Date().toISOString(),
+    };
+
+    state.learningGallery = [item, ...(state.learningGallery || [])];
+    saveDb();
+    pushNotification({
+      judul: `Karya Siswa Baru: ${item.judulKarya}`,
+      pesan: `Karya ${item.namaSiswa} (${item.kelas}) · ${item.kategori} kini tampil di Galeri Pembelajaran.`,
+      tipe: 'pengumuman',
+      targetAudience: 'Semua Warga Sekolah',
+      penting: false,
+    });
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/learning-gallery/:id', (req, res) => {
+    const list = state.learningGallery || [];
+    const idx = list.findIndex((k) => k.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data karya siswa tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<StudentWorkItem>;
+
+    let nextDriveLink = prev.driveLink || '';
+    if (body.driveLink !== undefined) {
+      const driveCheck = sanitizeGoogleDriveUrl(body.driveLink);
+      if (driveCheck.ok === false) {
+        return res.status(400).json({ message: driveCheck.error });
+      }
+      nextDriveLink = driveCheck.value;
+    }
+
+    const nextImageUrl =
+      body.imageUrl !== undefined
+        ? sanitizePortalFotoUrl(body.imageUrl) || prev.imageUrl
+        : prev.imageUrl;
+
+    const resolvedStudent =
+      body.namaSiswa !== undefined || body.kelas !== undefined
+        ? resolveCanonicalStudent(
+            body.namaSiswa ?? prev.namaSiswa,
+            body.kelas ?? prev.kelas,
+            prev.kelas
+          )
+        : { namaSiswa: prev.namaSiswa, kelas: prev.kelas };
+
+    const updated: StudentWorkItem = {
+      ...prev,
+      judulKarya:
+        body.judulKarya !== undefined
+          ? String(body.judulKarya).trim().slice(0, 200) || prev.judulKarya
+          : prev.judulKarya,
+      namaSiswa: resolvedStudent.namaSiswa || prev.namaSiswa,
+      kelas: resolvedStudent.kelas || prev.kelas,
+      mataPelajaran:
+        body.mataPelajaran !== undefined
+          ? String(body.mataPelajaran).trim().slice(0, 120) || prev.mataPelajaran
+          : prev.mataPelajaran,
+      kategori: body.kategori || prev.kategori,
+      guruPembimbing:
+        body.guruPembimbing !== undefined
+          ? String(body.guruPembimbing).trim().slice(0, 120) || prev.guruPembimbing
+          : prev.guruPembimbing,
+      tanggalKarya:
+        body.tanggalKarya !== undefined
+          ? String(body.tanggalKarya).trim().slice(0, 20) || prev.tanggalKarya
+          : prev.tanggalKarya,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      semester:
+        body.semester === 'Genap' || body.semester === 'Ganjil' ? body.semester : prev.semester,
+      deskripsi:
+        body.deskripsi !== undefined ? String(body.deskripsi).trim().slice(0, 1000) : prev.deskripsi,
+      imageUrl: nextImageUrl,
+      fotoFileName:
+        body.fotoFileName !== undefined
+          ? body.fotoFileName
+            ? sanitizeFilename(String(body.fotoFileName))
+            : undefined
+          : prev.fotoFileName,
+      driveLink: nextDriveLink,
+      driveLabel:
+        body.driveLabel !== undefined
+          ? String(body.driveLabel).trim().slice(0, 140)
+          : prev.driveLabel || '',
+      driveFileId:
+        body.driveFileId !== undefined
+          ? String(body.driveFileId).trim().slice(0, 160)
+          : prev.driveFileId || '',
+      driveFileName:
+        body.driveFileName !== undefined
+          ? String(body.driveFileName).trim().slice(0, 200)
+          : prev.driveFileName || '',
+    };
+
+    list[idx] = updated;
+    state.learningGallery = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/learning-gallery/:id', (req, res) => {
+    state.learningGallery = (state.learningGallery || []).filter((k) => k.id !== req.params.id);
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });

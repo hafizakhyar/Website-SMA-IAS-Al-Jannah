@@ -1329,7 +1329,7 @@ export async function parseRegistrationCsv(
 }
 
 // ============================================================================
-// 7. GALERI DOKUMENTASI
+// 7. GALERI KEGIATAN
 // ============================================================================
 
 export function downloadGalleryFormat(period: AcademicPeriod): void {
@@ -1359,7 +1359,7 @@ export function downloadGalleryFormat(period: AcademicPeriod): void {
         'Dokumentasi kegiatan wisuda tahfiz dan apresiasi siswa SMA ISLAM ALAM DAN SAINS AL-JANNAH.',
       ],
     ],
-    `format-galeri-dokumentasi-${period.tahunAjaran.replace('/', '-')}.csv`
+    `format-galeri-kegiatan-${period.tahunAjaran.replace('/', '-')}.csv`
   );
 }
 

@@ -64,12 +64,15 @@ export interface TeacherDriveLinkPayload {
 }
 
 interface TeacherDriveLinkSectionProps {
-  mode: 'pelatihan' | 'rapat';
+  mode: 'pelatihan' | 'rapat' | 'karya';
   itemTitle: string;
   driveLink?: string;
   driveLabel?: string;
   driveFileName?: string;
   canManage: boolean;
+  headingOverride?: string;
+  helperOverride?: string;
+  placeholderOverride?: string;
   onSaveDriveLink: (patch: TeacherDriveLinkPayload) => Promise<void>;
 }
 
@@ -80,6 +83,9 @@ export function TeacherDriveLinkSection({
   driveLabel = '',
   driveFileName = '',
   canManage,
+  headingOverride,
+  helperOverride,
+  placeholderOverride,
   onSaveDriveLink,
 }: TeacherDriveLinkSectionProps) {
   const [urlInput, setUrlInput] = useState(driveLink);
@@ -130,13 +136,26 @@ export function TeacherDriveLinkSection({
 
   const hasValidLink = isSafeGoogleDriveUrl(driveLink);
   const sectionHeading =
-    mode === 'pelatihan'
+    headingOverride ||
+    (mode === 'pelatihan'
       ? 'Link Google Drive Materi & Sertifikat (Khusus Guru & Admin)'
-      : 'Link Google Drive Materi & Hasil Rapat (Khusus Guru & Admin)';
+      : mode === 'rapat'
+      ? 'Link Google Drive Materi & Hasil Rapat (Khusus Guru & Admin)'
+      : 'Link Google Drive Karya & Berkas Siswa (Guru & Admin)');
+  const sectionHelper =
+    helperOverride ||
+    (mode === 'pelatihan'
+      ? 'Tautkan folder/file Google Drive agar guru dan admin dapat melihat materi, modul, dan sertifikat pelatihan.'
+      : mode === 'rapat'
+      ? 'Tautkan folder/file Google Drive agar guru dan admin dapat melihat bahan paparan, daftar hadir, dan hasil rapat.'
+      : 'Tautkan folder/file Google Drive berisi video demo, laporan, atau berkas karya lengkap siswa agar dapat diakses dari galeri.');
   const defaultLabelPlaceholder =
-    mode === 'pelatihan'
+    placeholderOverride ||
+    (mode === 'pelatihan'
       ? 'Contoh: Materi Slide, Modul & Sertifikat Pelatihan'
-      : 'Contoh: Bahan Rapat, Daftar Hadir & Notulensi';
+      : mode === 'rapat'
+      ? 'Contoh: Bahan Rapat, Daftar Hadir & Notulensi'
+      : 'Contoh: Folder Dokumentasi & Laporan Karya Siswa');
 
   async function handleSaveManualUrl(e: React.FormEvent) {
     e.preventDefault();
@@ -161,7 +180,9 @@ export function TeacherDriveLinkSection({
       setEditingManual(!trimmed);
       setStatusMessage(
         trimmed
-          ? 'Link Google Drive berhasil disimpan untuk guru & admin.'
+          ? mode === 'karya'
+            ? 'Link Google Drive karya siswa berhasil disimpan.'
+            : 'Link Google Drive berhasil disimpan untuk guru & admin.'
           : 'Tautan Google Drive dikosongkan.'
       );
     } catch (err) {
@@ -283,7 +304,13 @@ export function TeacherDriveLinkSection({
         name: pendingUploadFile.name,
         mimeType: pendingUploadFile.type || 'application/octet-stream',
         content: pendingUploadFile,
-        description: `${mode === 'pelatihan' ? 'Materi Pelatihan Guru' : 'Materi & Hasil Rapat Guru'}: ${itemTitle}`,
+        description: `${
+          mode === 'pelatihan'
+            ? 'Materi Pelatihan Guru'
+            : mode === 'rapat'
+            ? 'Materi & Hasil Rapat Guru'
+            : 'Karya Siswa Galeri Pembelajaran'
+        }: ${itemTitle}`,
       });
       const resolvedUrl =
         uploaded.webViewLink ||
@@ -317,11 +344,7 @@ export function TeacherDriveLinkSection({
           </div>
           <div>
             <h3 className="text-xs font-semibold text-[#1C1B18]">{sectionHeading}</h3>
-            <p className="mt-0.5 text-[11px] text-[#6B675F]">
-              {mode === 'pelatihan'
-                ? 'Tautkan folder/file Google Drive agar guru dan admin dapat melihat materi, modul, dan sertifikat pelatihan.'
-                : 'Tautkan folder/file Google Drive agar guru dan admin dapat melihat bahan paparan, daftar hadir, dan hasil rapat.'}
-            </p>
+            <p className="mt-0.5 text-[11px] text-[#6B675F]">{sectionHelper}</p>
           </div>
         </div>
 
@@ -348,7 +371,11 @@ export function TeacherDriveLinkSection({
             <p className="truncate font-semibold text-teal-950">
               {driveLabel ||
                 driveFileName ||
-                (mode === 'pelatihan' ? 'Materi & Sertifikat Google Drive' : 'Materi & Hasil Rapat Drive')}
+                (mode === 'pelatihan'
+                  ? 'Materi & Sertifikat Google Drive'
+                  : mode === 'rapat'
+                  ? 'Materi & Hasil Rapat Drive'
+                  : 'Berkas Karya Siswa di Google Drive')}
             </p>
             <p className="truncate font-mono text-[11px] text-teal-800">{driveLink}</p>
           </div>
@@ -516,7 +543,7 @@ export function TeacherDriveLinkSection({
                 <div className="rounded-md border border-teal-200 bg-teal-50/70 p-2.5 text-xs space-y-2">
                   <p className="font-medium text-teal-950">
                     Unggah &ldquo;{pendingUploadFile.name}&rdquo; ke Google Drive dan tautkan ke{' '}
-                    {mode === 'pelatihan' ? 'pelatihan' : 'rapat'} ini?
+                    {mode === 'pelatihan' ? 'pelatihan' : mode === 'rapat' ? 'rapat' : 'karya siswa'} ini?
                   </p>
                   <div className="flex justify-end gap-2">
                     <button

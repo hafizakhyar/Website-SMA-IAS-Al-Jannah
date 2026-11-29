@@ -11,6 +11,7 @@ import { FacilitiesView } from './components/FacilitiesView';
 import { GalleryView } from './components/GalleryView';
 import { InternshipsView } from './components/InternshipsView';
 import { KaldikView } from './components/KaldikView';
+import { LearningGalleryView } from './components/LearningGalleryView';
 import { LessonScheduleView } from './components/LessonScheduleView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { NotionBlocksCanvas } from './components/NotionBlocksCanvas';
@@ -56,6 +57,7 @@ import type {
   StudentAttendanceItem,
   StudentDisciplineItem,
   StudentItem,
+  StudentWorkItem,
   SubjectItem,
   TahsinTahfizItem,
   TeacherMeetingItem,
@@ -87,7 +89,8 @@ const PAGE_LABELS: Record<PageId, string> = {
   'catatan-kedisiplinan': 'Catatan Kedisiplinan',
   'tabel-kegiatan': 'Jadwal Kegiatan',
   pendaftaran: 'Pendaftaran Daring',
-  galeri: 'Galeri Dokumentasi',
+  galeri: 'Galeri Kegiatan',
+  'galeri-pembelajaran': 'Galeri Pembelajaran',
   'fasilitas-sekolah': 'Fasilitas Sekolah',
   'unduh-arsip': 'Unduh Arsip',
   'admin-modul': 'Kelola Modul & TA',
@@ -1026,6 +1029,35 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
+  async function addLearningWork(payload: Omit<StudentWorkItem, 'id'>) {
+    const res = await fetch('/api/learning-gallery', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan karya siswa.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateLearningWork(id: string, patch: Partial<StudentWorkItem>) {
+    const res = await fetch(`/api/learning-gallery/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui karya siswa.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteLearningWork(id: string) {
+    const res = await fetch(`/api/learning-gallery/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
   async function addBlock(payload: Partial<NotionModuleBlock>) {
     const res = await fetch('/api/blocks', {
       method: 'POST',
@@ -1584,6 +1616,21 @@ export default function App() {
                   onDeleteGalleryItem={deleteGalleryItem}
                   selectedItem={selectedGalleryItem}
                   onSelectItem={setSelectedGalleryItem}
+                />
+              )}
+
+              {activePage === 'galeri-pembelajaran' && (
+                <LearningGalleryView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  works={portal.learningGallery || []}
+                  students={portal.students || []}
+                  teachers={portal.teachers || []}
+                  role={role}
+                  canManage={canAccessStaffMenus}
+                  onAddWork={addLearningWork}
+                  onUpdateWork={updateLearningWork}
+                  onDeleteWork={deleteLearningWork}
                 />
               )}
 
