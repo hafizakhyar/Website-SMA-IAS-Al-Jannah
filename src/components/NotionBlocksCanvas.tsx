@@ -18,14 +18,18 @@ import type {
   AcademicPeriod,
   ActivityItem,
   BlockType,
+  ClassRoomItem,
   GalleryItem,
   KaldikItem,
   NotificationItem,
   NotionModuleBlock,
   PageId,
   PortalSettings,
+  StudentAttendanceItem,
+  StudentDisciplineItem,
 } from '../types/portal';
 import { formatRentangTanggal, formatTanggal, formatWaktuRelatif } from '../utils/formatters';
+import { HomeAnalyticsDashboard } from './HomeAnalyticsDashboard';
 
 interface NotionBlocksCanvasProps {
   settings: PortalSettings;
@@ -35,6 +39,10 @@ interface NotionBlocksCanvasProps {
   kaldik: KaldikItem[];
   gallery: GalleryItem[];
   notifications: NotificationItem[];
+  attendance: StudentAttendanceItem[];
+  disciplineRecords: StudentDisciplineItem[];
+  classes: ClassRoomItem[];
+  canAccessStaffMenus: boolean;
   isAdmin: boolean;
   onNavigate: (page: PageId) => void;
   onOpenNotifications: () => void;
@@ -87,6 +95,10 @@ export function NotionBlocksCanvas({
   kaldik,
   gallery,
   notifications,
+  attendance,
+  disciplineRecords,
+  classes,
+  canAccessStaffMenus,
   isAdmin,
   onNavigate,
   onOpenNotifications,
@@ -463,6 +475,16 @@ export function NotionBlocksCanvas({
           <p className="mt-1 text-xs font-medium text-teal-700">Akses Orang Tua & Staf →</p>
         </button>
       </div>
+
+      {/* Interactive D3.js Data Visualization Dashboard (Attendance & Per-Class Discipline) */}
+      <HomeAnalyticsDashboard
+        selectedPeriod={selectedPeriod}
+        attendance={attendance}
+        disciplineRecords={disciplineRecords}
+        classes={classes}
+        canAccessStaffMenus={canAccessStaffMenus}
+        onNavigate={onNavigate}
+      />
 
       {/* Modular Notion Blocks List */}
       <div className="mt-8 space-y-6">

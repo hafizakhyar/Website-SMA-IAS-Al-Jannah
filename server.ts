@@ -10,13 +10,20 @@ import type {
   ActivityItem,
   AlumniItem,
   ArchiveDocumentItem,
+  BkServiceProgramItem,
+  CampusInfoItem,
   ClassRoomItem,
   CompetitionItem,
+  CounselingNoteItem,
+  CounselingRequestItem,
+  DiknasCalendarItem,
   ExtracurricularItem,
   GalleryItem,
   InternshipItem,
   KaldikItem,
   LessonScheduleItem,
+  MgmpItem,
+  MgmpRegistrationItem,
   NotificationItem,
   NotionModuleBlock,
   OsisMemberItem,
@@ -105,7 +112,18 @@ function ensureDb(): PortalState {
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
     const parsed = JSON.parse(raw) as Partial<PortalState>;
-    const settings = parsed.settings || INITIAL_PORTAL_DATA.settings;
+    const hasSchoolProfile = Boolean(parsed.settings?.schoolProfile);
+    const settings: PortalSettings = parsed.settings
+      ? {
+          ...parsed.settings,
+          schoolProfile: parsed.settings.schoolProfile
+            ? {
+                ...INITIAL_PORTAL_DATA.settings.schoolProfile!,
+                ...parsed.settings.schoolProfile,
+              }
+            : structuredClone(INITIAL_PORTAL_DATA.settings.schoolProfile),
+        }
+      : structuredClone(INITIAL_PORTAL_DATA.settings);
 
     // Migrate older DBs smoothly so multi-period data is always present
     const hasPeriods = Array.isArray(parsed.academicPeriods) && parsed.academicPeriods.length > 0;
@@ -196,6 +214,18 @@ function ensureDb(): PortalState {
       Array.isArray(parsed.teacherMeetings) && parsed.teacherMeetings.length > 0;
     const hasLearningGallery =
       Array.isArray(parsed.learningGallery) && parsed.learningGallery.length > 0;
+    const hasDiknasCalendar =
+      Array.isArray(parsed.diknasCalendar) && parsed.diknasCalendar.length > 0;
+    const hasMgmpGroups = Array.isArray(parsed.mgmpGroups) && parsed.mgmpGroups.length > 0;
+    const hasMgmpRegistrations =
+      Array.isArray(parsed.mgmpRegistrations) && parsed.mgmpRegistrations.length > 0;
+    const hasCounselingRequests =
+      Array.isArray(parsed.counselingRequests) && parsed.counselingRequests.length > 0;
+    const hasCounselingNotes =
+      Array.isArray(parsed.counselingNotes) && parsed.counselingNotes.length > 0;
+    const hasCampusDirectory =
+      Array.isArray(parsed.campusDirectory) && parsed.campusDirectory.length > 0;
+    const hasBkPrograms = Array.isArray(parsed.bkPrograms) && parsed.bkPrograms.length > 0;
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -223,6 +253,54 @@ function ensureDb(): PortalState {
           };
         })
       : structuredClone(INITIAL_PORTAL_DATA.students);
+
+    let attendanceEnriched = false;
+    let baseAttendance: StudentAttendanceItem[] = hasAttendance
+      ? [...parsed.attendance!]
+      : structuredClone(INITIAL_PORTAL_DATA.attendance);
+    if (hasAttendance && !baseAttendance.some((a) => a.id.startsWith('att-m-'))) {
+      // Preserve any user-created Izin/Sakit/Alpa items (non-seed IDs) and normalize to monthly fields
+      const customUserAbsences: StudentAttendanceItem[] = baseAttendance
+        .filter(
+          (a) =>
+            !a.id.startsWith('att-sem-') &&
+            !a.id.startsWith('att-gen-') &&
+            !a.id.startsWith('att-arch-') &&
+            !/^att-\d+$/.test(a.id) &&
+            (a.status === 'Izin' || a.status === 'Sakit' || a.status === 'Alpa')
+        )
+        .map((a) => {
+          const monthKey = (a.bulan || a.tanggal || '').slice(0, 7) || '2026-11';
+          return {
+            ...a,
+            bulan: monthKey,
+            tanggal: a.tanggal || `${monthKey}-01`,
+            jumlahHari: Math.max(1, Math.min(31, Number(a.jumlahHari) || 1)),
+          };
+        });
+      baseAttendance = [...customUserAbsences, ...structuredClone(INITIAL_PORTAL_DATA.attendance)];
+      attendanceEnriched = true;
+    } else if (hasAttendance) {
+      baseAttendance = baseAttendance.map((a) => {
+        const rawStatus = String(a.status);
+        const normalizedStatus =
+          rawStatus === 'Izin' || rawStatus === 'Sakit' || rawStatus === 'Alpa'
+            ? rawStatus
+            : 'Izin';
+        const monthKey = (a.bulan || a.tanggal || '').slice(0, 7) || '2026-11';
+        const days = Math.max(1, Math.min(31, Number(a.jumlahHari) || 1));
+        if (a.bulan !== monthKey || a.jumlahHari !== days || a.status !== normalizedStatus) {
+          attendanceEnriched = true;
+        }
+        return {
+          ...a,
+          bulan: monthKey,
+          tanggal: a.tanggal || `${monthKey}-01`,
+          status: normalizedStatus,
+          jumlahHari: days,
+        };
+      });
+    }
 
     const migrated: PortalState = {
       settings,
@@ -263,9 +341,7 @@ function ensureDb(): PortalState {
       achievements: hasAchievements
         ? parsed.achievements!
         : structuredClone(INITIAL_PORTAL_DATA.achievements),
-      attendance: hasAttendance
-        ? parsed.attendance!
-        : structuredClone(INITIAL_PORTAL_DATA.attendance),
+      attendance: baseAttendance,
       disciplineRecords: hasDiscipline
         ? parsed.disciplineRecords!
         : structuredClone(INITIAL_PORTAL_DATA.disciplineRecords),
@@ -289,6 +365,33 @@ function ensureDb(): PortalState {
       learningGallery: hasLearningGallery
         ? parsed.learningGallery!
         : structuredClone(INITIAL_PORTAL_DATA.learningGallery),
+      diknasCalendar: hasDiknasCalendar
+        ? parsed.diknasCalendar!
+        : structuredClone(INITIAL_PORTAL_DATA.diknasCalendar),
+      mgmpGroups: hasMgmpGroups
+        ? parsed.mgmpGroups!.map((g) => {
+            const seed = INITIAL_PORTAL_DATA.mgmpGroups?.find((sg) => sg.id === g.id);
+            return {
+              ...g,
+              alamat: g.alamat || seed?.alamat || g.lokasiPertemuan || '',
+            };
+          })
+        : structuredClone(INITIAL_PORTAL_DATA.mgmpGroups),
+      mgmpRegistrations: hasMgmpRegistrations
+        ? parsed.mgmpRegistrations!
+        : structuredClone(INITIAL_PORTAL_DATA.mgmpRegistrations),
+      counselingRequests: hasCounselingRequests
+        ? parsed.counselingRequests!
+        : structuredClone(INITIAL_PORTAL_DATA.counselingRequests),
+      counselingNotes: hasCounselingNotes
+        ? parsed.counselingNotes!
+        : structuredClone(INITIAL_PORTAL_DATA.counselingNotes),
+      campusDirectory: hasCampusDirectory
+        ? parsed.campusDirectory!
+        : structuredClone(INITIAL_PORTAL_DATA.campusDirectory),
+      bkPrograms: hasBkPrograms
+        ? parsed.bkPrograms!
+        : structuredClone(INITIAL_PORTAL_DATA.bkPrograms),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
@@ -310,6 +413,7 @@ function ensureDb(): PortalState {
       : false;
 
     if (
+      !hasSchoolProfile ||
       !hasPeriods ||
       !hasSchedules ||
       !hasAlumni ||
@@ -325,6 +429,7 @@ function ensureDb(): PortalState {
       !hasTahsin ||
       !hasAchievements ||
       !hasAttendance ||
+      attendanceEnriched ||
       !hasDiscipline ||
       !hasArchives ||
       !hasFacilities ||
@@ -332,6 +437,13 @@ function ensureDb(): PortalState {
       !hasTeacherTrainings ||
       !hasTeacherMeetings ||
       !hasLearningGallery ||
+      !hasDiknasCalendar ||
+      !hasMgmpGroups ||
+      !hasMgmpRegistrations ||
+      !hasCounselingRequests ||
+      !hasCounselingNotes ||
+      !hasCampusDirectory ||
+      !hasBkPrograms ||
       blk5Migrated
     ) {
       fs.writeFileSync(DB_FILE, JSON.stringify(migrated, null, 2), 'utf-8');
@@ -440,7 +552,23 @@ async function startServer() {
       ...(body.disciplineTargetNote !== undefined
         ? { disciplineTargetNote: String(body.disciplineTargetNote).slice(0, 320) }
         : {}),
+      ...(body.schoolProfile
+        ? {
+            schoolProfile: {
+              ...(state.settings.schoolProfile || INITIAL_PORTAL_DATA.settings.schoolProfile!),
+              ...Object.fromEntries(
+                Object.entries(body.schoolProfile).map(([k, v]) => [
+                  k,
+                  typeof v === 'string' ? v.slice(0, 320) : '',
+                ])
+              ),
+            },
+          }
+        : {}),
     };
+    if (body.schoolProfile?.namaSekolah && !body.schoolName) {
+      nextSettings.schoolName = String(body.schoolProfile.namaSekolah).trim().slice(0, 120) || nextSettings.schoolName;
+    }
     if (body.menuOrder === null || (Array.isArray(body.menuOrder) && body.menuOrder.length === 0)) {
       delete nextSettings.menuOrder;
     } else if (Array.isArray(body.menuOrder)) {
@@ -1787,25 +1915,39 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Student Attendance CRUD (Kehadiran Siswa)
+  // Student Attendance CRUD (Ketidakhadiran Bulanan: Izin, Sakit, Alpa)
   app.post('/api/attendance', (req, res) => {
     const body = req.body as Partial<StudentAttendanceItem>;
     if (!body.namaSiswa || !body.status) {
       return res
         .status(400)
-        .json({ message: 'Nama siswa dan status kehadiran wajib diisi.' });
+        .json({ message: 'Nama siswa dan jenis ketidakhadiran wajib diisi.' });
     }
+    const validStatus =
+      body.status === 'Izin' || body.status === 'Sakit' || body.status === 'Alpa'
+        ? body.status
+        : null;
+    if (!validStatus) {
+      return res
+        .status(400)
+        .json({ message: 'Jenis ketidakhadiran hanya boleh Izin, Sakit, atau Alpa.' });
+    }
+    const rawMonth = String(body.bulan || body.tanggal || '').trim();
+    const monthKey = /^\d{4}-\d{2}/.test(rawMonth)
+      ? rawMonth.slice(0, 7)
+      : new Date().toISOString().slice(0, 7);
+    const jumlahHari = Math.max(1, Math.min(31, Number(body.jumlahHari) || 1));
     const resolved = resolveCanonicalStudent(body.namaSiswa, body.kelas);
     const item: StudentAttendanceItem = {
       id: makeId('att'),
       tahunAjaran: body.tahunAjaran || state.settings.academicYear,
       semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
-      tanggal: body.tanggal || new Date().toISOString().slice(0, 10),
+      bulan: monthKey,
+      tanggal: `${monthKey}-01`,
       namaSiswa: resolved.namaSiswa.slice(0, 120),
       kelas: resolved.kelas,
-      status: body.status,
-      sesi: String(body.sesi || 'Sesi Pagi').trim().slice(0, 120),
-      waktuCatat: String(body.waktuCatat || '07:15 WIB').trim().slice(0, 40),
+      status: validStatus,
+      jumlahHari,
       dicatatOleh: String(body.dicatatOleh || 'Wali Kelas / Guru Piket').trim().slice(0, 120),
       keterangan: String(body.keterangan || '').trim().slice(0, 260),
       tindakLanjut: String(body.tindakLanjut || '').trim().slice(0, 260),
@@ -1814,8 +1956,10 @@ async function startServer() {
     saveDb();
     if (item.status === 'Alpa') {
       pushNotification({
-        judul: `Perhatian Kehadiran (Alpa): ${item.namaSiswa} (${item.kelas})`,
-        pesan: `Tanggal ${item.tanggal} · ${item.sesi}. ${item.tindakLanjut || 'Perlu konfirmasi wali kelas/orang tua.'}`,
+        judul: `Perhatian Ketidakhadiran (Alpa): ${item.namaSiswa} (${item.kelas})`,
+        pesan: `Bulan ${item.bulan} · ${item.jumlahHari} hari Alpa. ${
+          item.tindakLanjut || 'Perlu konfirmasi wali kelas/orang tua.'
+        }`,
         tipe: 'pengingat',
         targetAudience: 'Guru & Admin Sekolah',
         penting: true,
@@ -1829,7 +1973,7 @@ async function startServer() {
     const list = state.attendance || [];
     const idx = list.findIndex((a) => a.id === req.params.id);
     if (idx === -1) {
-      return res.status(404).json({ message: 'Data kehadiran siswa tidak ditemukan.' });
+      return res.status(404).json({ message: 'Data ketidakhadiran siswa tidak ditemukan.' });
     }
     const prev = list[idx];
     const body = req.body as Partial<StudentAttendanceItem>;
@@ -1838,20 +1982,23 @@ async function startServer() {
       body.kelas !== undefined ? body.kelas : prev.kelas,
       prev.kelas
     );
+    const nextStatus =
+      body.status === 'Izin' || body.status === 'Sakit' || body.status === 'Alpa'
+        ? body.status
+        : prev.status;
+    const rawMonth = String(body.bulan || body.tanggal || prev.bulan || prev.tanggal || '').trim();
+    const monthKey = /^\d{4}-\d{2}/.test(rawMonth) ? rawMonth.slice(0, 7) : prev.bulan;
     const updated: StudentAttendanceItem = {
       ...prev,
-      tanggal: body.tanggal || prev.tanggal,
+      bulan: monthKey,
+      tanggal: `${monthKey}-01`,
       namaSiswa: (resolved.namaSiswa || prev.namaSiswa).slice(0, 120),
       kelas: resolved.kelas || prev.kelas,
-      status: body.status || prev.status,
-      sesi:
-        body.sesi !== undefined
-          ? String(body.sesi).trim().slice(0, 120) || prev.sesi
-          : prev.sesi,
-      waktuCatat:
-        body.waktuCatat !== undefined
-          ? String(body.waktuCatat).trim().slice(0, 40) || prev.waktuCatat
-          : prev.waktuCatat,
+      status: nextStatus,
+      jumlahHari:
+        body.jumlahHari !== undefined
+          ? Math.max(1, Math.min(31, Number(body.jumlahHari) || 1))
+          : prev.jumlahHari || 1,
       dicatatOleh:
         body.dicatatOleh !== undefined
           ? String(body.dicatatOleh).trim().slice(0, 120) || prev.dicatatOleh
@@ -3101,6 +3248,707 @@ async function startServer() {
 
   app.delete('/api/learning-gallery/:id', (req, res) => {
     state.learningGallery = (state.learningGallery || []).filter((k) => k.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Diknas & National Holidays Calendar CRUD (Kalender Diknas - Guru & Admin)
+  app.post('/api/diknas-calendar', (req, res) => {
+    const body = req.body as Partial<DiknasCalendarItem>;
+    if (!body.judul || !body.tanggalMulai) {
+      return res
+        .status(400)
+        .json({ message: 'Judul kegiatan/hari besar dan tanggal mulai wajib diisi.' });
+    }
+    const kategori =
+      body.kategori === 'Hari Libur Nasional' ||
+      body.kategori === 'Cuti Bersama' ||
+      body.kategori === 'Hari Peringatan Nasional'
+        ? body.kategori
+        : 'Kegiatan Diknas';
+    const tanggalMulai = String(body.tanggalMulai).trim().slice(0, 20);
+    const tanggalSelesai = String(body.tanggalSelesai || tanggalMulai).trim().slice(0, 20);
+    const tahun = String(body.tahun || tanggalMulai.slice(0, 4) || '2026').trim().slice(0, 10);
+    const item: DiknasCalendarItem = {
+      id: makeId('dkn'),
+      judul: String(body.judul).trim().slice(0, 220),
+      kategori,
+      tanggalMulai,
+      tanggalSelesai: tanggalSelesai >= tanggalMulai ? tanggalSelesai : tanggalMulai,
+      penyelenggara: String(body.penyelenggara || 'Kemendikdasmen RI').trim().slice(0, 180),
+      dasarHukum: String(body.dasarHukum || '').trim().slice(0, 200),
+      isHariLibur:
+        body.isHariLibur !== undefined
+          ? Boolean(body.isHariLibur)
+          : kategori === 'Hari Libur Nasional' || kategori === 'Cuti Bersama',
+      status:
+        body.status === 'Berlangsung' || body.status === 'Selesai'
+          ? body.status
+          : 'Terjadwal',
+      tahun,
+      keterangan: String(body.keterangan || '').trim().slice(0, 800),
+      createdAt: new Date().toISOString(),
+    };
+    state.diknasCalendar = [item, ...(state.diknasCalendar || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/diknas-calendar/:id', (req, res) => {
+    const list = state.diknasCalendar || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Agenda Kalender Diknas tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<DiknasCalendarItem>;
+    const kategori =
+      body.kategori === 'Kegiatan Diknas' ||
+      body.kategori === 'Hari Libur Nasional' ||
+      body.kategori === 'Cuti Bersama' ||
+      body.kategori === 'Hari Peringatan Nasional'
+        ? body.kategori
+        : prev.kategori;
+    const tanggalMulai =
+      body.tanggalMulai !== undefined
+        ? String(body.tanggalMulai).trim().slice(0, 20) || prev.tanggalMulai
+        : prev.tanggalMulai;
+    const rawEnd =
+      body.tanggalSelesai !== undefined
+        ? String(body.tanggalSelesai).trim().slice(0, 20) || tanggalMulai
+        : prev.tanggalSelesai;
+
+    const updated: DiknasCalendarItem = {
+      ...prev,
+      judul:
+        body.judul !== undefined ? String(body.judul).trim().slice(0, 220) || prev.judul : prev.judul,
+      kategori,
+      tanggalMulai,
+      tanggalSelesai: rawEnd >= tanggalMulai ? rawEnd : tanggalMulai,
+      penyelenggara:
+        body.penyelenggara !== undefined
+          ? String(body.penyelenggara).trim().slice(0, 180) || prev.penyelenggara
+          : prev.penyelenggara,
+      dasarHukum:
+        body.dasarHukum !== undefined ? String(body.dasarHukum).trim().slice(0, 200) : prev.dasarHukum,
+      isHariLibur: body.isHariLibur !== undefined ? Boolean(body.isHariLibur) : prev.isHariLibur,
+      status:
+        body.status === 'Terjadwal' || body.status === 'Berlangsung' || body.status === 'Selesai'
+          ? body.status
+          : prev.status,
+      tahun:
+        body.tahun !== undefined
+          ? String(body.tahun).trim().slice(0, 10) || tanggalMulai.slice(0, 4)
+          : tanggalMulai.slice(0, 4) || prev.tahun,
+      keterangan:
+        body.keterangan !== undefined ? String(body.keterangan).trim().slice(0, 800) : prev.keterangan,
+    };
+    list[idx] = updated;
+    state.diknasCalendar = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/diknas-calendar/:id', (req, res) => {
+    state.diknasCalendar = (state.diknasCalendar || []).filter((item) => item.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // MGMP Groups & Teacher Registrations CRUD (Data MGMP - Guru & Admin)
+  app.post('/api/mgmp', (req, res) => {
+    const body = req.body as Partial<MgmpItem>;
+    if (!body.namaMgmp || !body.ketuaNama || !body.ketuaNoHp) {
+      return res
+        .status(400)
+        .json({ message: 'Nama MGMP, nama ketua MGMP, dan nomor kontak ketua wajib diisi.' });
+    }
+    let safeLink = '';
+    if (body.linkInfo && String(body.linkInfo).trim()) {
+      const raw = String(body.linkInfo).trim();
+      if (!/^https?:\/\//i.test(raw)) {
+        return res.status(400).json({ message: 'Tautan informasi/materi harus diawali http:// atau https://.' });
+      }
+      safeLink = raw.slice(0, 500);
+    }
+    const nextNum = String((state.mgmpGroups || []).length + 1).padStart(2, '0');
+    const item: MgmpItem = {
+      id: makeId('mgmp'),
+      kode: String(body.kode || `MGMP-${nextNum}`).trim().slice(0, 32),
+      namaMgmp: String(body.namaMgmp).trim().slice(0, 200),
+      mataPelajaran: String(body.mataPelajaran || 'Umum').trim().slice(0, 140),
+      kelompokBidang: body.kelompokBidang || 'MIPA & Riset',
+      tingkatWilayah: body.tingkatWilayah || 'Kota / Kabupaten',
+      ketuaNama: String(body.ketuaNama).trim().slice(0, 140),
+      ketuaAsalSekolah: String(body.ketuaAsalSekolah || 'Sekolah Mitra').trim().slice(0, 180),
+      alamat: String(body.alamat || body.lokasiPertemuan || '').trim().slice(0, 240),
+      ketuaNoHp: String(body.ketuaNoHp).trim().slice(0, 40),
+      ketuaEmail: body.ketuaEmail ? String(body.ketuaEmail).trim().slice(0, 140) : '',
+      jadwalPertemuan: String(body.jadwalPertemuan || 'Menyesuaikan agenda bulanan').trim().slice(0, 180),
+      lokasiPertemuan: String(body.lokasiPertemuan || 'Aula / Hybrid').trim().slice(0, 180),
+      agendaTerdekat: String(body.agendaTerdekat || 'Koordinasi perangkat ajar').trim().slice(0, 240),
+      tanggalAgendaTerdekat: String(body.tanggalAgendaTerdekat || new Date().toISOString().slice(0, 10)).trim().slice(0, 20),
+      ...(safeLink ? { linkInfo: safeLink } : {}),
+      anggotaTerdaftar: Array.isArray(body.anggotaTerdaftar) ? body.anggotaTerdaftar.slice(0, 100) : [],
+      status:
+        body.status === 'Pendaftaran Dibuka' || body.status === 'Rapat Terjadwal'
+          ? body.status
+          : 'Aktif',
+      keterangan: String(body.keterangan || '').trim().slice(0, 800),
+      createdAt: new Date().toISOString(),
+    };
+    state.mgmpGroups = [item, ...(state.mgmpGroups || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/mgmp/:id', (req, res) => {
+    const list = state.mgmpGroups || [];
+    const idx = list.findIndex((m) => m.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data MGMP tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<MgmpItem>;
+    let nextLink = prev.linkInfo || '';
+    if (body.linkInfo !== undefined) {
+      const raw = String(body.linkInfo).trim();
+      if (raw && !/^https?:\/\//i.test(raw)) {
+        return res.status(400).json({ message: 'Tautan informasi/materi harus diawali http:// atau https://.' });
+      }
+      nextLink = raw.slice(0, 500);
+    }
+
+    const updated: MgmpItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 32) || prev.kode : prev.kode,
+      namaMgmp:
+        body.namaMgmp !== undefined ? String(body.namaMgmp).trim().slice(0, 200) || prev.namaMgmp : prev.namaMgmp,
+      mataPelajaran:
+        body.mataPelajaran !== undefined
+          ? String(body.mataPelajaran).trim().slice(0, 140) || prev.mataPelajaran
+          : prev.mataPelajaran,
+      kelompokBidang: body.kelompokBidang || prev.kelompokBidang,
+      tingkatWilayah: body.tingkatWilayah || prev.tingkatWilayah,
+      ketuaNama:
+        body.ketuaNama !== undefined ? String(body.ketuaNama).trim().slice(0, 140) || prev.ketuaNama : prev.ketuaNama,
+      ketuaAsalSekolah:
+        body.ketuaAsalSekolah !== undefined
+          ? String(body.ketuaAsalSekolah).trim().slice(0, 180) || prev.ketuaAsalSekolah
+          : prev.ketuaAsalSekolah,
+      alamat:
+        body.alamat !== undefined
+          ? String(body.alamat).trim().slice(0, 240)
+          : prev.alamat || prev.lokasiPertemuan || '',
+      ketuaNoHp:
+        body.ketuaNoHp !== undefined ? String(body.ketuaNoHp).trim().slice(0, 40) || prev.ketuaNoHp : prev.ketuaNoHp,
+      ketuaEmail: body.ketuaEmail !== undefined ? String(body.ketuaEmail).trim().slice(0, 140) : prev.ketuaEmail,
+      jadwalPertemuan:
+        body.jadwalPertemuan !== undefined
+          ? String(body.jadwalPertemuan).trim().slice(0, 180)
+          : prev.jadwalPertemuan,
+      lokasiPertemuan:
+        body.lokasiPertemuan !== undefined
+          ? String(body.lokasiPertemuan).trim().slice(0, 180)
+          : prev.lokasiPertemuan,
+      agendaTerdekat:
+        body.agendaTerdekat !== undefined ? String(body.agendaTerdekat).trim().slice(0, 240) : prev.agendaTerdekat,
+      tanggalAgendaTerdekat:
+        body.tanggalAgendaTerdekat !== undefined
+          ? String(body.tanggalAgendaTerdekat).trim().slice(0, 20)
+          : prev.tanggalAgendaTerdekat,
+      linkInfo: nextLink,
+      anggotaTerdaftar: Array.isArray(body.anggotaTerdaftar)
+        ? body.anggotaTerdaftar
+        : prev.anggotaTerdaftar,
+      status:
+        body.status === 'Aktif' || body.status === 'Pendaftaran Dibuka' || body.status === 'Rapat Terjadwal'
+          ? body.status
+          : prev.status,
+      keterangan: body.keterangan !== undefined ? String(body.keterangan).trim().slice(0, 800) : prev.keterangan,
+    };
+    list[idx] = updated;
+    state.mgmpGroups = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/mgmp/:id', (req, res) => {
+    state.mgmpGroups = (state.mgmpGroups || []).filter((m) => m.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/mgmp-registrations', (req, res) => {
+    const body = req.body as Partial<MgmpRegistrationItem>;
+    if (!body.mgmpId || !body.namaGuru || !body.noWa) {
+      return res
+        .status(400)
+        .json({ message: 'Forum MGMP, nama guru, dan nomor WhatsApp wajib diisi.' });
+    }
+    const mgmp = (state.mgmpGroups || []).find((m) => m.id === body.mgmpId);
+    const namaMgmp = mgmp?.namaMgmp || String(body.namaMgmp || 'Forum MGMP').trim();
+    const namaGuru = String(body.namaGuru).trim().slice(0, 140);
+
+    const reg: MgmpRegistrationItem = {
+      id: makeId('mgmpreg'),
+      mgmpId: String(body.mgmpId),
+      namaMgmp,
+      namaGuru,
+      nip: body.nip ? String(body.nip).trim().slice(0, 60) : '',
+      mataPelajaran: String(body.mataPelajaran || mgmp?.mataPelajaran || '').trim().slice(0, 140),
+      noWa: String(body.noWa).trim().slice(0, 40),
+      email: body.email ? String(body.email).trim().slice(0, 140) : '',
+      catatan: body.catatan ? String(body.catatan).trim().slice(0, 400) : '',
+      status: body.status === 'Dikonfirmasi' ? 'Dikonfirmasi' : 'Terdaftar',
+      createdAt: new Date().toISOString(),
+    };
+
+    state.mgmpRegistrations = [reg, ...(state.mgmpRegistrations || [])];
+    if (mgmp && !mgmp.anggotaTerdaftar.includes(namaGuru)) {
+      mgmp.anggotaTerdaftar = [...mgmp.anggotaTerdaftar, namaGuru];
+    }
+    saveDb();
+    pushNotification({
+      judul: `Pendaftaran MGMP Baru: ${namaGuru}`,
+      pesan: `${namaGuru} mendaftar bergabung ke ${namaMgmp}.`,
+      tipe: 'pendaftaran',
+      targetAudience: 'Guru & Admin Sekolah',
+      penting: false,
+    });
+    broadcast('state:updated', state);
+    res.status(201).json(reg);
+  });
+
+  app.patch('/api/mgmp-registrations/:id', (req, res) => {
+    const list = state.mgmpRegistrations || [];
+    const idx = list.findIndex((r) => r.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data pendaftaran MGMP tidak ditemukan.' });
+    }
+    const body = req.body as Partial<MgmpRegistrationItem>;
+    list[idx] = {
+      ...list[idx],
+      status: body.status === 'Dikonfirmasi' ? 'Dikonfirmasi' : 'Terdaftar',
+    };
+    state.mgmpRegistrations = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(list[idx]);
+  });
+
+  app.delete('/api/mgmp-registrations/:id', (req, res) => {
+    state.mgmpRegistrations = (state.mgmpRegistrations || []).filter((r) => r.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Bimbingan Konseling (BK): Pengajuan Konsultasi, Catatan Konsultasi, Data Kampus & Program BK
+  app.post('/api/bk/requests', (req, res) => {
+    const body = req.body as Partial<CounselingRequestItem>;
+    if (!body.namaSiswa || !body.judulKeluhan) {
+      return res
+        .status(400)
+        .json({ message: 'Nama siswa dan topik/judul konsultasi wajib diisi.' });
+    }
+    const resolved = resolveCanonicalStudent(body.namaSiswa, body.kelas, '10 X');
+    const nextNum = String((state.counselingRequests || []).length + 1).padStart(2, '0');
+    const item: CounselingRequestItem = {
+      id: makeId('bkreq'),
+      kode: String(body.kode || `AJU-BK-${nextNum}`).trim().slice(0, 32),
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      namaSiswa: resolved.namaSiswa.slice(0, 140),
+      kelas: resolved.kelas,
+      noWaSiswa: body.noWaSiswa ? String(body.noWaSiswa).trim().slice(0, 40) : '',
+      topik: body.topik || 'Akademik & Belajar',
+      judulKeluhan: String(body.judulKeluhan).trim().slice(0, 220),
+      uraianSingkat: String(body.uraianSingkat || '').trim().slice(0, 1000),
+      konselorTujuan: String(body.konselorTujuan || 'Ibu Nadia Rahmawati, S.Psi., M.Pd.')
+        .trim()
+        .slice(0, 140),
+      tanggalPilihan: String(body.tanggalPilihan || new Date().toISOString().slice(0, 10))
+        .trim()
+        .slice(0, 20),
+      jamPilihan: String(body.jamPilihan || '09:30 - 10:15 WIB').trim().slice(0, 40),
+      modeLayanan:
+        body.modeLayanan === 'Daring (Video / WA)'
+          ? 'Daring (Video / WA)'
+          : 'Tatap Muka (Ruang BK)',
+      urgensi:
+        body.urgensi === 'Prioritas' || body.urgensi === 'Mendesak'
+          ? body.urgensi
+          : 'Normal',
+      status:
+        body.status === 'Dijadwalkan' || body.status === 'Selesai' || body.status === 'Dibatalkan'
+          ? body.status
+          : 'Menunggu Konfirmasi',
+      catatanKonselor: body.catatanKonselor ? String(body.catatanKonselor).trim().slice(0, 600) : '',
+      lokasiAtauLink: body.lokasiAtauLink
+        ? String(body.lokasiAtauLink).trim().slice(0, 240)
+        : body.modeLayanan === 'Daring (Video / WA)'
+          ? 'Tautan daring disiapkan Guru BK'
+          : 'Menunggu konfirmasi ruang BK',
+      createdAt: new Date().toISOString(),
+    };
+    state.counselingRequests = [item, ...(state.counselingRequests || [])];
+    saveDb();
+    pushNotification({
+      judul: `Pengajuan Konsultasi BK: ${item.namaSiswa} (${item.kelas})`,
+      pesan: `${item.topik} · ${item.judulKeluhan} (${item.urgensi}).`,
+      tipe: 'pendaftaran',
+      targetAudience: 'Guru & Admin Sekolah',
+      penting: item.urgensi === 'Mendesak',
+    });
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/bk/requests/:id', (req, res) => {
+    const list = state.counselingRequests || [];
+    const idx = list.findIndex((r) => r.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Pengajuan konsultasi BK tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<CounselingRequestItem>;
+    const updated: CounselingRequestItem = {
+      ...prev,
+      topik: body.topik || prev.topik,
+      judulKeluhan:
+        body.judulKeluhan !== undefined
+          ? String(body.judulKeluhan).trim().slice(0, 220) || prev.judulKeluhan
+          : prev.judulKeluhan,
+      uraianSingkat:
+        body.uraianSingkat !== undefined
+          ? String(body.uraianSingkat).trim().slice(0, 1000)
+          : prev.uraianSingkat,
+      konselorTujuan:
+        body.konselorTujuan !== undefined
+          ? String(body.konselorTujuan).trim().slice(0, 140) || prev.konselorTujuan
+          : prev.konselorTujuan,
+      tanggalPilihan:
+        body.tanggalPilihan !== undefined
+          ? String(body.tanggalPilihan).trim().slice(0, 20) || prev.tanggalPilihan
+          : prev.tanggalPilihan,
+      jamPilihan:
+        body.jamPilihan !== undefined
+          ? String(body.jamPilihan).trim().slice(0, 40) || prev.jamPilihan
+          : prev.jamPilihan,
+      modeLayanan:
+        body.modeLayanan === 'Daring (Video / WA)' || body.modeLayanan === 'Tatap Muka (Ruang BK)'
+          ? body.modeLayanan
+          : prev.modeLayanan,
+      urgensi:
+        body.urgensi === 'Normal' || body.urgensi === 'Prioritas' || body.urgensi === 'Mendesak'
+          ? body.urgensi
+          : prev.urgensi,
+      status:
+        body.status === 'Menunggu Konfirmasi' ||
+        body.status === 'Dijadwalkan' ||
+        body.status === 'Selesai' ||
+        body.status === 'Dibatalkan'
+          ? body.status
+          : prev.status,
+      catatanKonselor:
+        body.catatanKonselor !== undefined
+          ? String(body.catatanKonselor).trim().slice(0, 600)
+          : prev.catatanKonselor,
+      lokasiAtauLink:
+        body.lokasiAtauLink !== undefined
+          ? String(body.lokasiAtauLink).trim().slice(0, 240)
+          : prev.lokasiAtauLink,
+    };
+    list[idx] = updated;
+    state.counselingRequests = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/bk/requests/:id', (req, res) => {
+    state.counselingRequests = (state.counselingRequests || []).filter(
+      (r) => r.id !== req.params.id
+    );
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/bk/notes', (req, res) => {
+    const body = req.body as Partial<CounselingNoteItem>;
+    if (!body.namaSiswa || !body.keluhanUtama) {
+      return res
+        .status(400)
+        .json({ message: 'Nama siswa dan ringkasan/topik konseling wajib diisi.' });
+    }
+    const resolved = resolveCanonicalStudent(body.namaSiswa, body.kelas, '10 X');
+    const year = new Date().getFullYear();
+    const nextNum = String((state.counselingNotes || []).length + 1).padStart(2, '0');
+    const item: CounselingNoteItem = {
+      id: makeId('bknote'),
+      kode: String(body.kode || `BK-${year}-${nextNum}`).trim().slice(0, 32),
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      tanggal: String(body.tanggal || new Date().toISOString().slice(0, 10)).trim().slice(0, 20),
+      namaSiswa: resolved.namaSiswa.slice(0, 140),
+      kelas: resolved.kelas,
+      kategori: body.kategori || 'Akademik & Belajar',
+      jenisLayanan: body.jenisLayanan || 'Konseling Individual',
+      konselor: String(body.konselor || 'Ibu Nadia Rahmawati, S.Psi., M.Pd.')
+        .trim()
+        .slice(0, 140),
+      keluhanUtama: String(body.keluhanUtama).trim().slice(0, 240),
+      ringkasanSesi: String(body.ringkasanSesi || '').trim().slice(0, 1500),
+      tindakLanjut: String(body.tindakLanjut || '').trim().slice(0, 600),
+      rekomendasiKampus: body.rekomendasiKampus
+        ? String(body.rekomendasiKampus).trim().slice(0, 240)
+        : '',
+      status:
+        body.status === 'Tindak Lanjut' || body.status === 'Tuntas'
+          ? body.status
+          : 'Pemantauan',
+      ...(body.terkaitPengajuanId ? { terkaitPengajuanId: String(body.terkaitPengajuanId) } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    state.counselingNotes = [item, ...(state.counselingNotes || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/bk/notes/:id', (req, res) => {
+    const list = state.counselingNotes || [];
+    const idx = list.findIndex((n) => n.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Catatan konsultasi BK tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<CounselingNoteItem>;
+    const resolved = resolveCanonicalStudent(
+      body.namaSiswa !== undefined ? body.namaSiswa : prev.namaSiswa,
+      body.kelas !== undefined ? body.kelas : prev.kelas,
+      prev.kelas
+    );
+    const updated: CounselingNoteItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 32) || prev.kode : prev.kode,
+      tanggal: body.tanggal !== undefined ? String(body.tanggal).trim().slice(0, 20) || prev.tanggal : prev.tanggal,
+      namaSiswa: resolved.namaSiswa || prev.namaSiswa,
+      kelas: resolved.kelas || prev.kelas,
+      kategori: body.kategori || prev.kategori,
+      jenisLayanan: body.jenisLayanan || prev.jenisLayanan,
+      konselor:
+        body.konselor !== undefined ? String(body.konselor).trim().slice(0, 140) || prev.konselor : prev.konselor,
+      keluhanUtama:
+        body.keluhanUtama !== undefined
+          ? String(body.keluhanUtama).trim().slice(0, 240) || prev.keluhanUtama
+          : prev.keluhanUtama,
+      ringkasanSesi:
+        body.ringkasanSesi !== undefined ? String(body.ringkasanSesi).trim().slice(0, 1500) : prev.ringkasanSesi,
+      tindakLanjut:
+        body.tindakLanjut !== undefined ? String(body.tindakLanjut).trim().slice(0, 600) : prev.tindakLanjut,
+      rekomendasiKampus:
+        body.rekomendasiKampus !== undefined
+          ? String(body.rekomendasiKampus).trim().slice(0, 240)
+          : prev.rekomendasiKampus,
+      status:
+        body.status === 'Pemantauan' || body.status === 'Tindak Lanjut' || body.status === 'Tuntas'
+          ? body.status
+          : prev.status,
+    };
+    list[idx] = updated;
+    state.counselingNotes = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/bk/notes/:id', (req, res) => {
+    state.counselingNotes = (state.counselingNotes || []).filter((n) => n.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/bk/campuses', (req, res) => {
+    const body = req.body as Partial<CampusInfoItem>;
+    if (!body.namaKampus || !body.prodiUnggulan) {
+      return res
+        .status(400)
+        .json({ message: 'Nama perguruan tinggi dan program studi unggulan wajib diisi.' });
+    }
+    let safeWebsite = '';
+    if (body.websiteUrl && String(body.websiteUrl).trim()) {
+      const raw = String(body.websiteUrl).trim();
+      if (!/^https?:\/\//i.test(raw)) {
+        return res.status(400).json({ message: 'URL situs kampus harus diawali http:// atau https://.' });
+      }
+      safeWebsite = raw.slice(0, 300);
+    }
+    const nextNum = String((state.campusDirectory || []).length + 1).padStart(2, '0');
+    const item: CampusInfoItem = {
+      id: makeId('cmp'),
+      kode: String(body.kode || `PT-${nextNum}`).trim().slice(0, 32),
+      namaKampus: String(body.namaKampus).trim().slice(0, 180),
+      singkatan: String(body.singkatan || body.namaKampus.slice(0, 12)).trim().slice(0, 30),
+      jenis: body.jenis || 'PTN',
+      kotaProvinsi: String(body.kotaProvinsi || 'Indonesia').trim().slice(0, 120),
+      akreditasi: String(body.akreditasi || 'Unggul').trim().slice(0, 60),
+      jalurMasuk: String(body.jalurMasuk || 'SNBP, SNBT, Mandiri').trim().slice(0, 200),
+      prodiUnggulan: String(body.prodiUnggulan).trim().slice(0, 400),
+      infoBeasiswa: String(body.infoBeasiswa || 'KIP-Kuliah & Beasiswa Prestasi').trim().slice(0, 300),
+      kuotaPassingInfo: String(body.kuotaPassingInfo || 'Sesuai ketentuan PMB tahun berjalan')
+        .trim()
+        .slice(0, 200),
+      kontakPmb: body.kontakPmb ? String(body.kontakPmb).trim().slice(0, 160) : '',
+      ...(safeWebsite ? { websiteUrl: safeWebsite } : {}),
+      catatanBk: body.catatanBk ? String(body.catatanBk).trim().slice(0, 500) : '',
+      createdAt: new Date().toISOString(),
+    };
+    state.campusDirectory = [item, ...(state.campusDirectory || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/bk/campuses/:id', (req, res) => {
+    const list = state.campusDirectory || [];
+    const idx = list.findIndex((c) => c.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data kampus tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<CampusInfoItem>;
+    let nextWebsite = prev.websiteUrl || '';
+    if (body.websiteUrl !== undefined) {
+      const raw = String(body.websiteUrl).trim();
+      if (raw && !/^https?:\/\//i.test(raw)) {
+        return res.status(400).json({ message: 'URL situs kampus harus diawali http:// atau https://.' });
+      }
+      nextWebsite = raw.slice(0, 300);
+    }
+    const updated: CampusInfoItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 32) || prev.kode : prev.kode,
+      namaKampus:
+        body.namaKampus !== undefined
+          ? String(body.namaKampus).trim().slice(0, 180) || prev.namaKampus
+          : prev.namaKampus,
+      singkatan:
+        body.singkatan !== undefined
+          ? String(body.singkatan).trim().slice(0, 30) || prev.singkatan
+          : prev.singkatan,
+      jenis: body.jenis || prev.jenis,
+      kotaProvinsi:
+        body.kotaProvinsi !== undefined
+          ? String(body.kotaProvinsi).trim().slice(0, 120) || prev.kotaProvinsi
+          : prev.kotaProvinsi,
+      akreditasi:
+        body.akreditasi !== undefined
+          ? String(body.akreditasi).trim().slice(0, 60) || prev.akreditasi
+          : prev.akreditasi,
+      jalurMasuk:
+        body.jalurMasuk !== undefined ? String(body.jalurMasuk).trim().slice(0, 200) : prev.jalurMasuk,
+      prodiUnggulan:
+        body.prodiUnggulan !== undefined
+          ? String(body.prodiUnggulan).trim().slice(0, 400) || prev.prodiUnggulan
+          : prev.prodiUnggulan,
+      infoBeasiswa:
+        body.infoBeasiswa !== undefined ? String(body.infoBeasiswa).trim().slice(0, 300) : prev.infoBeasiswa,
+      kuotaPassingInfo:
+        body.kuotaPassingInfo !== undefined
+          ? String(body.kuotaPassingInfo).trim().slice(0, 200)
+          : prev.kuotaPassingInfo,
+      kontakPmb: body.kontakPmb !== undefined ? String(body.kontakPmb).trim().slice(0, 160) : prev.kontakPmb,
+      websiteUrl: nextWebsite,
+      catatanBk: body.catatanBk !== undefined ? String(body.catatanBk).trim().slice(0, 500) : prev.catatanBk,
+    };
+    list[idx] = updated;
+    state.campusDirectory = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/bk/campuses/:id', (req, res) => {
+    state.campusDirectory = (state.campusDirectory || []).filter((c) => c.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/bk/programs', (req, res) => {
+    const body = req.body as Partial<BkServiceProgramItem>;
+    if (!body.judul) {
+      return res.status(400).json({ message: 'Judul program/layanan BK wajib diisi.' });
+    }
+    const nextNum = String((state.bkPrograms || []).length + 1).padStart(2, '0');
+    const item: BkServiceProgramItem = {
+      id: makeId('bkprg'),
+      kode: String(body.kode || `PRG-BK-${nextNum}`).trim().slice(0, 32),
+      judul: String(body.judul).trim().slice(0, 200),
+      jenis: body.jenis || 'Layanan Karier & SNBP',
+      sasaran: String(body.sasaran || 'Seluruh Siswa').trim().slice(0, 140),
+      tanggalAtauJadwal: String(body.tanggalAtauJadwal || 'Terjadwal').trim().slice(0, 140),
+      penanggungJawab: String(body.penanggungJawab || 'Tim Guru BK').trim().slice(0, 140),
+      lokasi: String(body.lokasi || 'Ruang BK / Aula Sekolah').trim().slice(0, 160),
+      deskripsi: String(body.deskripsi || '').trim().slice(0, 600),
+      status:
+        body.status === 'Aktif' || body.status === 'Selesai' ? body.status : 'Terjadwal',
+      createdAt: new Date().toISOString(),
+    };
+    state.bkPrograms = [item, ...(state.bkPrograms || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/bk/programs/:id', (req, res) => {
+    const list = state.bkPrograms || [];
+    const idx = list.findIndex((p) => p.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Program layanan BK tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<BkServiceProgramItem>;
+    const updated: BkServiceProgramItem = {
+      ...prev,
+      judul: body.judul !== undefined ? String(body.judul).trim().slice(0, 200) || prev.judul : prev.judul,
+      jenis: body.jenis || prev.jenis,
+      sasaran: body.sasaran !== undefined ? String(body.sasaran).trim().slice(0, 140) : prev.sasaran,
+      tanggalAtauJadwal:
+        body.tanggalAtauJadwal !== undefined
+          ? String(body.tanggalAtauJadwal).trim().slice(0, 140)
+          : prev.tanggalAtauJadwal,
+      penanggungJawab:
+        body.penanggungJawab !== undefined
+          ? String(body.penanggungJawab).trim().slice(0, 140)
+          : prev.penanggungJawab,
+      lokasi: body.lokasi !== undefined ? String(body.lokasi).trim().slice(0, 160) : prev.lokasi,
+      deskripsi: body.deskripsi !== undefined ? String(body.deskripsi).trim().slice(0, 600) : prev.deskripsi,
+      status:
+        body.status === 'Aktif' || body.status === 'Terjadwal' || body.status === 'Selesai'
+          ? body.status
+          : prev.status,
+    };
+    list[idx] = updated;
+    state.bkPrograms = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/bk/programs/:id', (req, res) => {
+    state.bkPrograms = (state.bkPrograms || []).filter((p) => p.id !== req.params.id);
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });

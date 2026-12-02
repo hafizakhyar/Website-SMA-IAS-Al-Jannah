@@ -48,7 +48,7 @@ import type {
 } from '../types/portal';
 import { FormatToolbar } from './FormatToolbar';
 import { GoogleSignInButton } from './GoogleSignInButton';
-import { exportDisciplineToCsv, formatTanggal } from '../utils/formatters';
+import { exportDisciplineToCsv, formatBulan, formatTanggal } from '../utils/formatters';
 import { downloadDisciplineFormat, parseDisciplineCsv } from '../utils/formatTemplates';
 import {
   compressStudentPhoto,
@@ -295,10 +295,9 @@ export function StudentProfileView({
   });
 
   const [attendanceForm, setAttendanceForm] = useState({
-    tanggal: todayKey,
-    status: 'Hadir' as AttendanceStatus,
-    sesi: 'Apel Pagi & Jam Ke-1–8',
-    waktuCatat: '07:10 WIB',
+    bulan: todayKey.slice(0, 7),
+    status: 'Izin' as AttendanceStatus,
+    jumlahHari: 1,
     dicatatOleh: 'Wali Kelas',
     keterangan: '',
     tindakLanjut: '',
@@ -424,7 +423,9 @@ export function StudentProfileView({
     return attendanceRecords
       .filter((a) => a.namaSiswa.trim().toLowerCase() === normalizedStudentName)
       .filter((a) => matchesPeriod(a.tahunAjaran, a.semester))
-      .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+      .sort((a, b) =>
+        (b.bulan || b.tanggal).slice(0, 7).localeCompare((a.bulan || a.tanggal).slice(0, 7))
+      );
   }, [attendanceRecords, normalizedStudentName, periodScope, selectedPeriod]);
 
   const studentAchievements = useMemo(() => {
@@ -471,32 +472,48 @@ export function StudentProfileView({
       .filter((r) => matchesPeriod(r.tahunAjaran, r.semester));
   }, [registrations, normalizedStudentName, periodScope, selectedPeriod]);
 
-  // KPI computations for selected student
-  const kpi = useMemo(() => {
-    const maxJuz = studentTahsin.reduce((acc, t) => Math.max(acc, t.juzTercapai), 0);
-    const totalAtt = studentAttendance.length;
-    const hadirDispen = studentAttendance.filter(
-      (a) => a.status === 'Hadir' || a.status === 'Dispensasi'
-    ).length;
-    const attPct = totalAtt > 0 ? Math.round((hadirDispen / totalAtt) * 100) : 100;
-    const achCount = studentAchievements.length;
-    const netDiscipline = selectedStudentDisciplineOnly.reduce((sum, d) => sum + d.poin, 0);
-    return { maxJuz, totalAtt, hadirDispen, attPct, achCount, netDiscipline };
-  }, [studentTahsin, studentAttendance, studentAchievements, selectedStudentDisciplineOnly]);
-
   const attendanceBreakdown = useMemo(() => {
     const counts: Record<AttendanceStatus, number> = {
-      Hadir: 0,
-      Sakit: 0,
       Izin: 0,
+      Sakit: 0,
       Alpa: 0,
-      Dispensasi: 0,
     };
     for (const a of studentAttendance) {
-      counts[a.status] = (counts[a.status] || 0) + 1;
+      const days = Math.max(1, Number(a.jumlahHari) || 1);
+      if (a.status === 'Izin' || a.status === 'Sakit' || a.status === 'Alpa') {
+        counts[a.status] += days;
+      }
     }
     return counts;
   }, [studentAttendance]);
+
+  const monthlyAttendanceRecap = useMemo(() => {
+    const map = new Map<string, { Izin: number; Sakit: number; Alpa: number; totalHari: number }>();
+    for (const a of studentAttendance) {
+      const monthKey = (a.bulan || a.tanggal || '').slice(0, 7);
+      if (!monthKey) continue;
+      const days = Math.max(1, Number(a.jumlahHari) || 1);
+      const curr = map.get(monthKey) || { Izin: 0, Sakit: 0, Alpa: 0, totalHari: 0 };
+      if (a.status === 'Izin' || a.status === 'Sakit' || a.status === 'Alpa') {
+        curr[a.status] += days;
+        curr.totalHari += days;
+      }
+      map.set(monthKey, curr);
+    }
+    return Array.from(map.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([bulan, stats]) => ({ bulan, ...stats }));
+  }, [studentAttendance]);
+
+  // KPI computations for selected student
+  const kpi = useMemo(() => {
+    const maxJuz = studentTahsin.reduce((acc, t) => Math.max(acc, t.juzTercapai), 0);
+    const totalAbsenceDays =
+      attendanceBreakdown.Izin + attendanceBreakdown.Sakit + attendanceBreakdown.Alpa;
+    const achCount = studentAchievements.length;
+    const netDiscipline = selectedStudentDisciplineOnly.reduce((sum, d) => sum + d.poin, 0);
+    return { maxJuz, totalAbsenceDays, achCount, netDiscipline };
+  }, [studentTahsin, attendanceBreakdown, studentAchievements, selectedStudentDisciplineOnly]);
 
   const handlePullPhotosFromFirebase = useCallback(
     async (userOverride?: FirebaseUser, silent = false) => {
@@ -760,23 +777,29 @@ export function StudentProfileView({
 
   async function handleQuickAddAttendance(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedStudent) return;
+    if (!selectedStudent || !canManage) return;
     setSubmittingQuick(true);
     try {
+      const monthKey = attendanceForm.bulan || todayKey.slice(0, 7);
       await onAddAttendance({
         tahunAjaran: selectedPeriod.tahunAjaran,
         semester: selectedPeriod.semester,
-        tanggal: attendanceForm.tanggal || todayKey,
+        bulan: monthKey,
+        tanggal: `${monthKey}-01`,
         namaSiswa: selectedStudent.nama,
         kelas: selectedStudent.kelas,
         status: attendanceForm.status,
-        sesi: attendanceForm.sesi.trim() || 'Sesi Pagi',
-        waktuCatat: attendanceForm.waktuCatat.trim() || '07:10 WIB',
+        jumlahHari: Math.max(1, Math.min(31, Number(attendanceForm.jumlahHari) || 1)),
         dicatatOleh: attendanceForm.dicatatOleh.trim() || 'Wali Kelas',
         keterangan: attendanceForm.keterangan.trim(),
         tindakLanjut: attendanceForm.tindakLanjut.trim(),
       });
-      setAttendanceForm((prev) => ({ ...prev, keterangan: '', tindakLanjut: '' }));
+      setAttendanceForm((prev) => ({
+        ...prev,
+        jumlahHari: 1,
+        keterangan: '',
+        tindakLanjut: '',
+      }));
       setShowAttendanceForm(false);
     } finally {
       setSubmittingQuick(false);
@@ -1248,18 +1271,21 @@ export function StudentProfileView({
                 <p className="text-[11px] text-[#6B675F]">{studentTahsin.length} catatan setoran</p>
               </div>
               <div className="border-b border-[#E7E5E0] px-4 py-3 sm:border-b-0 sm:border-r">
-                <p className="text-[11px] font-medium text-[#6B675F]">Kehadiran</p>
+                <p className="text-[11px] font-medium text-[#6B675F]">Ketidakhadiran Bulanan</p>
                 <p
                   className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
-                    kpi.attPct >= (settings.attendanceMinPct ?? 90)
+                    kpi.totalAbsenceDays === 0
                       ? 'text-emerald-700'
+                      : attendanceBreakdown.Alpa > 0
+                      ? 'text-rose-700'
                       : 'text-amber-700'
                   }`}
                 >
-                  {kpi.totalAtt > 0 ? `${kpi.attPct}%` : 'Belum Tercatat'}
+                  {kpi.totalAbsenceDays} Hari
                 </p>
-                <p className="text-[11px] text-[#6B675F] tabular-nums">
-                  {kpi.hadirDispen}/{kpi.totalAtt} sesi hadir/dispen
+                <p className="text-[11px] text-[#6B675F] font-mono tabular-nums">
+                  Izin {attendanceBreakdown.Izin} · Sakit {attendanceBreakdown.Sakit} · Alpa{' '}
+                  {attendanceBreakdown.Alpa}
                 </p>
               </div>
               <div className="border-r border-[#E7E5E0] px-4 py-3">
@@ -1295,7 +1321,7 @@ export function StudentProfileView({
                   { id: 'semua', label: 'Semua Bagian' },
                   { id: 'biodata', label: 'Biodata & Wali' },
                   { id: 'tahfiz', label: `Catatan Tahfiz (${studentTahsin.length})` },
-                  { id: 'kehadiran', label: `Kehadiran (${studentAttendance.length})` },
+                  { id: 'kehadiran', label: `Kehadiran Bulanan (${kpi.totalAbsenceDays} hari)` },
                   { id: 'prestasi', label: `Prestasi (${studentAchievements.length})` },
                   {
                     id: 'kedisiplinan',
@@ -1849,7 +1875,7 @@ export function StudentProfileView({
             )}
           </section>
 
-          {/* Section 3: Kehadiran Siswa */}
+          {/* Section 3: Rekap Ketidakhadiran Bulanan Siswa (Izin, Sakit, Alpa) */}
           <section
             className={`rounded-xl border border-[#E7E5E0] bg-white overflow-hidden ${
               showSection('kehadiran') ? '' : 'hidden print:block'
@@ -1858,15 +1884,16 @@ export function StudentProfileView({
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 <CalendarCheck2 className="h-4 w-4 text-teal-700" />
-                <h3 className="text-sm font-semibold text-[#1C1B18]">Riwayat Kehadiran Siswa</h3>
+                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                  Rekap Kehadiran Bulanan (Izin, Sakit, Alpa)
+                </h3>
                 <span className="font-mono text-xs text-[#6B675F] tabular-nums">
-                  · Hadir {attendanceBreakdown.Hadir} · Dispen {attendanceBreakdown.Dispensasi} ·
-                  Sakit {attendanceBreakdown.Sakit} · Izin {attendanceBreakdown.Izin} · Alpa{' '}
-                  {attendanceBreakdown.Alpa}
+                  · Izin {attendanceBreakdown.Izin} hari · Sakit {attendanceBreakdown.Sakit} hari ·
+                  Alpa {attendanceBreakdown.Alpa} hari
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 print:hidden">
-                {onNavigateMenu && (
+                {onNavigateMenu && canManage && (
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('kehadiran-siswa')}
@@ -1883,7 +1910,7 @@ export function StudentProfileView({
                     className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Catat Kehadiran
+                    Catat Bulanan
                   </button>
                 )}
               </div>
@@ -1894,20 +1921,23 @@ export function StudentProfileView({
                 onSubmit={handleQuickAddAttendance}
                 className="border-b border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3 print:hidden"
               >
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Tanggal</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F]">Bulan</label>
                     <input
-                      type="date"
-                      value={attendanceForm.tanggal}
+                      type="month"
+                      required
+                      value={attendanceForm.bulan}
                       onChange={(e) =>
-                        setAttendanceForm({ ...attendanceForm, tanggal: e.target.value })
+                        setAttendanceForm({ ...attendanceForm, bulan: e.target.value })
                       }
                       className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Status</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                      Jenis Ketidakhadiran
+                    </label>
                     <select
                       value={attendanceForm.status}
                       onChange={(e) =>
@@ -1918,35 +1948,28 @@ export function StudentProfileView({
                       }
                       className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
                     >
-                      <option value="Hadir">Hadir</option>
-                      <option value="Dispensasi">Dispensasi</option>
-                      <option value="Sakit">Sakit</option>
                       <option value="Izin">Izin</option>
+                      <option value="Sakit">Sakit</option>
                       <option value="Alpa">Alpa</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Sesi</label>
-                    <input
-                      type="text"
-                      value={attendanceForm.sesi}
-                      onChange={(e) =>
-                        setAttendanceForm({ ...attendanceForm, sesi: e.target.value })
-                      }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div>
                     <label className="block text-[11px] font-medium text-[#6B675F]">
-                      Waktu Catat
+                      Jumlah Hari
                     </label>
                     <input
-                      type="text"
-                      value={attendanceForm.waktuCatat}
+                      type="number"
+                      min={1}
+                      max={31}
+                      required
+                      value={attendanceForm.jumlahHari}
                       onChange={(e) =>
-                        setAttendanceForm({ ...attendanceForm, waktuCatat: e.target.value })
+                        setAttendanceForm({
+                          ...attendanceForm,
+                          jumlahHari: Number(e.target.value) || 1,
+                        })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
                     />
                   </div>
                   <div>
@@ -1962,7 +1985,7 @@ export function StudentProfileView({
                       className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
                     />
                   </div>
-                  <div className="lg:col-span-3">
+                  <div className="lg:col-span-2">
                     <label className="block text-[11px] font-medium text-[#6B675F]">
                       Keterangan
                     </label>
@@ -1972,7 +1995,7 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setAttendanceForm({ ...attendanceForm, keterangan: e.target.value })
                       }
-                      placeholder="Keterangan kehadiran atau surat izin..."
+                      placeholder="Keterangan surat izin / sakit atau catatan bulanan..."
                       className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
                     />
                   </div>
@@ -2004,7 +2027,7 @@ export function StudentProfileView({
                     disabled={submittingQuick}
                     className="rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
                   >
-                    Simpan Kehadiran
+                    Simpan Rekap Bulanan
                   </button>
                 </div>
               </form>
@@ -2012,61 +2035,89 @@ export function StudentProfileView({
 
             {studentAttendance.length === 0 ? (
               <p className="px-5 py-6 text-sm text-[#6B675F]">
-                Belum ada log kehadiran yang tercatat untuk {selectedStudent.nama} pada pilihan
-                periode ini.
+                Nihil — belum ada catatan ketidakhadiran bulanan (Izin, Sakit, atau Alpa) untuk{' '}
+                {selectedStudent.nama} pada pilihan periode ini.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
-                      <th className="px-4 py-2.5">Tanggal</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Sesi &amp; Waktu</th>
-                      <th className="px-4 py-2.5">Keterangan &amp; Tindak Lanjut</th>
-                      <th className="px-4 py-2.5">Pencatat</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E7E5E0]">
-                    {studentAttendance.map((a) => (
-                      <tr key={a.id} className="hover:bg-[#FAF9F7]">
-                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] tabular-nums">
-                          {formatTanggal(a.tanggal)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold">
-                          <span
-                            className={
-                              a.status === 'Hadir'
-                                ? 'text-emerald-700'
-                                : a.status === 'Dispensasi'
-                                ? 'text-teal-700'
-                                : a.status === 'Alpa'
-                                ? 'text-rose-700'
-                                : 'text-amber-700'
-                            }
-                          >
-                            {a.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-[#1C1B18]">
-                          <p className="font-medium">{a.sesi}</p>
-                          <p className="font-mono text-[11px] text-[#6B675F] tabular-nums">
-                            {a.waktuCatat}
-                          </p>
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-[#4A4740]">
-                          <p>{a.keterangan || '—'}</p>
-                          {a.tindakLanjut && a.tindakLanjut !== 'Tidak ada' && (
-                            <p className="mt-0.5 text-[11px] text-amber-800">
-                              Tindak lanjut: {a.tindakLanjut}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-[#6B675F]">{a.dicatatOleh}</td>
+              <div className="divide-y divide-[#E7E5E0]">
+                {/* Ringkasan Akumulasi per Bulan */}
+                <div className="overflow-x-auto bg-[#FCFBF9]">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E7E5E0] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                        <th className="px-4 py-2">Rekap per Bulan</th>
+                        <th className="px-4 py-2 text-amber-800">Izin</th>
+                        <th className="px-4 py-2 text-sky-800">Sakit</th>
+                        <th className="px-4 py-2 text-rose-800">Alpa</th>
+                        <th className="px-4 py-2">Total Hari</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E7E5E0] font-mono tabular-nums">
+                      {monthlyAttendanceRecap.map((row) => (
+                        <tr key={row.bulan}>
+                          <td className="px-4 py-2 font-sans font-semibold text-[#1C1B18]">
+                            {formatBulan(row.bulan)}
+                          </td>
+                          <td className="px-4 py-2 text-amber-700">{row.Izin} hari</td>
+                          <td className="px-4 py-2 text-sky-700">{row.Sakit} hari</td>
+                          <td className="px-4 py-2 text-rose-700">{row.Alpa} hari</td>
+                          <td className="px-4 py-2 font-semibold text-[#1C1B18]">
+                            {row.totalHari} hari
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Rincian Catatan Ketidakhadiran Bulanan */}
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                        <th className="px-4 py-2.5">Bulan</th>
+                        <th className="px-4 py-2.5">Jenis Ketidakhadiran</th>
+                        <th className="px-4 py-2.5">Jumlah Hari</th>
+                        <th className="px-4 py-2.5">Keterangan &amp; Tindak Lanjut</th>
+                        <th className="px-4 py-2.5">Pencatat</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E7E5E0]">
+                      {studentAttendance.map((a) => (
+                        <tr key={a.id} className="hover:bg-[#FAF9F7]">
+                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-[#1C1B18] tabular-nums">
+                            {formatBulan((a.bulan || a.tanggal).slice(0, 7))}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold">
+                            <span
+                              className={
+                                a.status === 'Izin'
+                                  ? 'text-amber-700'
+                                  : a.status === 'Sakit'
+                                  ? 'text-sky-700'
+                                  : 'text-rose-700'
+                              }
+                            >
+                              {a.status}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-[#1C1B18] tabular-nums">
+                            {Math.max(1, Number(a.jumlahHari) || 1)} hari
+                          </td>
+                          <td className="px-4 py-2.5 text-xs text-[#4A4740]">
+                            <p>{a.keterangan || '—'}</p>
+                            {a.tindakLanjut && a.tindakLanjut !== 'Tidak ada' && (
+                              <p className="mt-0.5 text-[11px] text-amber-800">
+                                Tindak lanjut: {a.tindakLanjut}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5 text-xs text-[#6B675F]">{a.dicatatOleh}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </section>

@@ -560,53 +560,44 @@ export async function parseAchievementCsv(
 // 3C. KEHADIRAN SISWA
 // ============================================================================
 
-const ATTENDANCE_STATUSES: AttendanceStatus[] = [
-  'Hadir',
-  'Sakit',
-  'Izin',
-  'Alpa',
-  'Dispensasi',
-];
+const ATTENDANCE_STATUSES: AttendanceStatus[] = ['Izin', 'Sakit', 'Alpa'];
 
 export function downloadAttendanceFormat(period: AcademicPeriod): void {
-  const today = new Date().toISOString().slice(0, 10);
+  const currentMonth = new Date().toISOString().slice(0, 7);
   downloadCsvFormat(
     [
-      'Tanggal',
+      'Bulan (YYYY-MM)',
       'Nama Siswa',
       'Kelas',
-      'Status Kehadiran',
-      'Sesi / Mata Pelajaran',
-      'Waktu Catat',
+      'Jenis Ketidakhadiran (Izin/Sakit/Alpa)',
+      'Jumlah Hari',
       'Dicatat Oleh',
       'Keterangan',
       'Tindak Lanjut',
     ],
     [
       [
-        today,
+        currentMonth,
         'Ahmad Fauzan Ramadhan',
         '10 X',
-        'Hadir',
-        'Apel Pagi & Jam Ke-1',
-        '07:05 WIB',
+        'Izin',
+        '1',
         'Ibu Ratna Kusuma, S.S., M.Hum.',
-        'Hadir tepat waktu dan mengikuti tilawah pagi',
-        'Tidak perlu tindak lanjut',
+        'Izin keperluan keluarga dengan surat resmi orang tua',
+        'Materi pembelajaran diberikan wali kelas',
       ],
       [
-        today,
+        currentMonth,
         'Dimas Arya Wibowo',
         '11 IPS',
         'Sakit',
-        'Sesi Sekolah Penuh',
-        '07:30 WIB',
+        '2',
         'Bapak Bagus Santoso, S.E.',
-        'Surat izin sakit dari orang tua sudah diterima wali kelas',
+        'Surat izin sakit dari orang tua/dokter sudah diterima wali kelas',
         'Kirim ringkasan materi kelas',
       ],
     ],
-    `format-kehadiran-siswa-${period.tahunAjaran.replace('/', '-')}.csv`
+    `format-kehadiran-bulanan-${period.tahunAjaran.replace('/', '-')}.csv`
   );
 }
 
@@ -615,23 +606,33 @@ export async function parseAttendanceCsv(
   period: AcademicPeriod
 ): Promise<Omit<StudentAttendanceItem, 'id'>[]> {
   const rows = await parseCsvFileAsRecords(file);
-  const today = new Date().toISOString().slice(0, 10);
+  const currentMonth = new Date().toISOString().slice(0, 7);
   const results: Omit<StudentAttendanceItem, 'id'>[] = [];
   for (const r of rows) {
     const namaSiswa = pick(r, ['Nama Siswa', 'Nama']);
     if (!namaSiswa) continue;
-    const rawStatus = pick(r, ['Status Kehadiran', 'Status'], 'Hadir');
-    const status =
-      ATTENDANCE_STATUSES.find((s) => s.toLowerCase() === rawStatus.toLowerCase()) || 'Hadir';
+    const rawStatus = pick(
+      r,
+      ['Jenis Ketidakhadiran (Izin/Sakit/Alpa)', 'Jenis Ketidakhadiran', 'Status Kehadiran', 'Status'],
+      'Izin'
+    );
+    const status = ATTENDANCE_STATUSES.find(
+      (s) => s.toLowerCase() === rawStatus.toLowerCase()
+    );
+    if (!status) continue;
+    const rawMonth = pick(r, ['Bulan (YYYY-MM)', 'Bulan', 'Tanggal'], currentMonth).trim();
+    const monthKey = /^\d{4}-\d{2}/.test(rawMonth) ? rawMonth.slice(0, 7) : currentMonth;
+    const rawDays = Number(pick(r, ['Jumlah Hari', 'Hari'], '1'));
+    const jumlahHari = Number.isFinite(rawDays) ? Math.max(1, Math.min(31, Math.round(rawDays))) : 1;
     results.push({
       tahunAjaran: period.tahunAjaran,
       semester: period.semester,
-      tanggal: normalizeIsoDate(pick(r, ['Tanggal']), today),
+      bulan: monthKey,
+      tanggal: `${monthKey}-01`,
       namaSiswa,
       kelas: pick(r, ['Kelas'], '10 X'),
       status,
-      sesi: pick(r, ['Sesi / Mata Pelajaran', 'Sesi', 'Mata Pelajaran'], 'Sesi Pagi'),
-      waktuCatat: pick(r, ['Waktu Catat', 'Waktu'], '07:15 WIB'),
+      jumlahHari,
       dicatatOleh: pick(r, ['Dicatat Oleh', 'Guru', 'Wali Kelas'], 'Wali Kelas / Guru Piket'),
       keterangan: pick(r, ['Keterangan', 'Catatan'], ''),
       tindakLanjut: pick(r, ['Tindak Lanjut'], ''),

@@ -1,0 +1,1171 @@
+import { useMemo, useState } from 'react';
+import {
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Flag,
+  Landmark,
+  Pencil,
+  Plus,
+  Printer,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { AcademicPeriod, DiknasCalendarItem, DiknasCategory } from '../types/portal';
+import { formatRentangTanggal } from '../utils/formatters';
+
+interface DiknasCalendarViewProps {
+  schoolName?: string;
+  selectedPeriod: AcademicPeriod;
+  items: DiknasCalendarItem[];
+  canManage: boolean;
+  onAddItem: (payload: Omit<DiknasCalendarItem, 'id'>) => Promise<void>;
+  onUpdateItem: (id: string, patch: Partial<DiknasCalendarItem>) => Promise<void>;
+  onDeleteItem: (id: string) => Promise<void>;
+}
+
+const DIKNAS_CATEGORIES: ('Semua' | DiknasCategory)[] = [
+  'Semua',
+  'Kegiatan Diknas',
+  'Hari Libur Nasional',
+  'Cuti Bersama',
+  'Hari Peringatan Nasional',
+];
+
+const NAMA_BULAN = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+const HARI_SINGKAT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+function getCategoryStyle(kategori: DiknasCategory): string {
+  switch (kategori) {
+    case 'Hari Libur Nasional':
+      return 'border-rose-200 bg-rose-50 text-rose-800';
+    case 'Cuti Bersama':
+      return 'border-amber-200 bg-amber-50 text-amber-800';
+    case 'Kegiatan Diknas':
+      return 'border-teal-200 bg-teal-50 text-teal-800';
+    case 'Hari Peringatan Nasional':
+    default:
+      return 'border-sky-200 bg-sky-50 text-sky-800';
+  }
+}
+
+function getCategoryTextAccent(kategori: DiknasCategory): string {
+  switch (kategori) {
+    case 'Hari Libur Nasional':
+      return 'text-rose-700';
+    case 'Cuti Bersama':
+      return 'text-amber-700';
+    case 'Kegiatan Diknas':
+      return 'text-teal-700';
+    case 'Hari Peringatan Nasional':
+    default:
+      return 'text-sky-700';
+  }
+}
+
+function escapeCsvCell(value: string): string {
+  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
+  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
+    return `"${clean.replace(/"/g, '""')}"`;
+  }
+  return clean;
+}
+
+export function DiknasCalendarView({
+  schoolName = 'SMA ISLAM ALAM DAN SAINS AL-JANNAH',
+  selectedPeriod,
+  items,
+  canManage,
+  onAddItem,
+  onUpdateItem,
+  onDeleteItem,
+}: DiknasCalendarViewProps) {
+  const [viewMode, setViewMode] = useState<'kalender' | 'tabel'>('kalender');
+  const [kategoriFilter, setKategoriFilter] = useState<'Semua' | DiknasCategory>('Semua');
+  const [yearFilter, setYearFilter] = useState<string>('Semua');
+  const [search, setSearch] = useState('');
+
+  // Default calendar focus on November 2026 (current period) or first available item
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const startYear = Number(selectedPeriod.tanggalMulai.slice(0, 4)) || 2026;
+    const startMonth = (Number(selectedPeriod.tanggalMulai.slice(5, 7)) || 12) - 1;
+    // If period starts July 2026, default to current working month Nov 2026 if inside 2026
+    if (startYear === 2026 && startMonth === 6) {
+      return { year: 2026, month: 10 };
+    }
+    return { year: startYear, month: startMonth };
+  });
+  const [selectedDay, setSelectedDay] = useState<string>('2026-11-25');
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [formState, setFormState] = useState({
+    judul: '',
+    kategori: 'Kegiatan Diknas' as DiknasCategory,
+    tanggalMulai: '2026-12-01',
+    tanggalSelesai: '2026-12-01',
+    penyelenggara: 'Kemendikdasmen RI',
+    dasarHukum: '',
+    isHariLibur: false,
+    status: 'Terjadwal' as 'Terjadwal' | 'Berlangsung' | 'Selesai',
+    keterangan: '',
+  });
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editState, setEditState] = useState({
+    judul: '',
+    kategori: 'Kegiatan Diknas' as DiknasCategory,
+    tanggalMulai: '',
+    tanggalSelesai: '',
+    penyelenggara: '',
+    dasarHukum: '',
+    isHariLibur: false,
+    status: 'Terjadwal' as 'Terjadwal' | 'Berlangsung' | 'Selesai',
+    keterangan: '',
+  });
+
+  const availableYears = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of items) {
+      const yr = item.tahun || item.tanggalMulai.slice(0, 4);
+      if (yr) set.add(yr);
+    }
+    return ['Semua', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items
+      .filter((item) => {
+        if (kategoriFilter !== 'Semua' && item.kategori !== kategoriFilter) return false;
+        const yr = item.tahun || item.tanggalMulai.slice(0, 4);
+        if (yearFilter !== 'Semua' && yr !== yearFilter) return false;
+        if (!q) return true;
+        return (
+          item.judul.toLowerCase().includes(q) ||
+          item.kategori.toLowerCase().includes(q) ||
+          item.penyelenggara.toLowerCase().includes(q) ||
+          (item.dasarHukum || '').toLowerCase().includes(q) ||
+          item.keterangan.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai));
+  }, [items, kategoriFilter, yearFilter, search]);
+
+  const stats = useMemo(() => {
+    const base =
+      yearFilter === 'Semua'
+        ? items
+        : items.filter((i) => (i.tahun || i.tanggalMulai.slice(0, 4)) === yearFilter);
+    return {
+      total: base.length,
+      kegiatanDiknas: base.filter((i) => i.kategori === 'Kegiatan Diknas').length,
+      liburDanCuti: base.filter(
+        (i) => i.kategori === 'Hari Libur Nasional' || i.kategori === 'Cuti Bersama'
+      ).length,
+      peringatanNasional: base.filter((i) => i.kategori === 'Hari Peringatan Nasional').length,
+    };
+  }, [items, yearFilter]);
+
+  const calendarDays = useMemo(() => {
+    const firstDay = new Date(currentMonth.year, currentMonth.month, 1);
+    const daysInMonth = new Date(currentMonth.year, currentMonth.month + 1, 0).getDate();
+    const startOffset = (firstDay.getDay() + 6) % 7;
+
+    const cells: { dateStr: string | null; dayNum: number | null; isSunday: boolean }[] = [];
+    for (let i = 0; i < startOffset; i++) {
+      cells.push({ dateStr: null, dayNum: null, isSunday: false });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const m = String(currentMonth.month + 1).padStart(2, '0');
+      const day = String(d).padStart(2, '0');
+      const dateStr = `${currentMonth.year}-${m}-${day}`;
+      const dow = new Date(currentMonth.year, currentMonth.month, d).getDay();
+      cells.push({
+        dateStr,
+        dayNum: d,
+        isSunday: dow === 0,
+      });
+    }
+    while (cells.length % 7 !== 0) {
+      cells.push({ dateStr: null, dayNum: null, isSunday: false });
+    }
+    return cells;
+  }, [currentMonth]);
+
+  function eventsOnDate(dateStr: string): DiknasCalendarItem[] {
+    return filteredItems.filter(
+      (item) => dateStr >= item.tanggalMulai && dateStr <= item.tanggalSelesai
+    );
+  }
+
+  const eventsInCurrentMonth = useMemo(() => {
+    const monthPrefix = `${currentMonth.year}-${String(currentMonth.month + 1).padStart(2, '0')}`;
+    const monthStart = `${monthPrefix}-01`;
+    const monthEnd = `${monthPrefix}-31`;
+    return filteredItems.filter(
+      (item) => item.tanggalSelesai >= monthStart && item.tanggalMulai <= monthEnd
+    );
+  }, [filteredItems, currentMonth]);
+
+  const selectedDateEvents = selectedDay ? eventsOnDate(selectedDay) : [];
+
+  function shiftMonth(delta: number) {
+    setCurrentMonth((prev) => {
+      const next = new Date(prev.year, prev.month + delta, 1);
+      return { year: next.getFullYear(), month: next.getMonth() };
+    });
+  }
+
+  async function handleAddSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!canManage || !formState.judul.trim() || !formState.tanggalMulai) return;
+    setSubmitting(true);
+    setErrorMsg('');
+    try {
+      await onAddItem({
+        judul: formState.judul.trim(),
+        kategori: formState.kategori,
+        tanggalMulai: formState.tanggalMulai,
+        tanggalSelesai: formState.tanggalSelesai || formState.tanggalMulai,
+        penyelenggara: formState.penyelenggara.trim() || 'Kemendikdasmen RI',
+        dasarHukum: formState.dasarHukum.trim(),
+        isHariLibur: formState.isHariLibur,
+        status: formState.status,
+        tahun: formState.tanggalMulai.slice(0, 4),
+        keterangan: formState.keterangan.trim(),
+      });
+      setSelectedDay(formState.tanggalMulai);
+      setCurrentMonth({
+        year: Number(formState.tanggalMulai.slice(0, 4)) || 2026,
+        month: (Number(formState.tanggalMulai.slice(5, 7)) || 1) - 1,
+      });
+      setFormState((prev) => ({
+        ...prev,
+        judul: '',
+        dasarHukum: '',
+        keterangan: '',
+      }));
+      setShowAddForm(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal menambahkan agenda Kalender Diknas.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function startEdit(item: DiknasCalendarItem) {
+    setEditingId(item.id);
+    setEditState({
+      judul: item.judul,
+      kategori: item.kategori,
+      tanggalMulai: item.tanggalMulai,
+      tanggalSelesai: item.tanggalSelesai,
+      penyelenggara: item.penyelenggara,
+      dasarHukum: item.dasarHukum || '',
+      isHariLibur: item.isHariLibur,
+      status: item.status,
+      keterangan: item.keterangan,
+    });
+  }
+
+  async function handleSaveEdit(id: string) {
+    if (!canManage || !editState.judul.trim() || !editState.tanggalMulai) return;
+    setSubmitting(true);
+    setErrorMsg('');
+    try {
+      await onUpdateItem(id, {
+        judul: editState.judul.trim(),
+        kategori: editState.kategori,
+        tanggalMulai: editState.tanggalMulai,
+        tanggalSelesai: editState.tanggalSelesai || editState.tanggalMulai,
+        penyelenggara: editState.penyelenggara.trim() || 'Kemendikdasmen RI',
+        dasarHukum: editState.dasarHukum.trim(),
+        isHariLibur: editState.isHariLibur,
+        status: editState.status,
+        tahun: editState.tanggalMulai.slice(0, 4),
+        keterangan: editState.keterangan.trim(),
+      });
+      setEditingId(null);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memperbarui agenda Kalender Diknas.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleExportCsv() {
+    const headers = [
+      'Tanggal Mulai',
+      'Tanggal Selesai',
+      'Judul Kegiatan / Hari Besar',
+      'Kategori',
+      'Status Hari Libur',
+      'Penyelenggara',
+      'Dasar Hukum / SK',
+      'Status',
+      'Keterangan',
+    ];
+    const rows = filteredItems.map((item) =>
+      [
+        item.tanggalMulai,
+        item.tanggalSelesai,
+        item.judul,
+        item.kategori,
+        item.isHariLibur ? 'Hari Libur Resmi' : 'Hari Kerja / Peringatan',
+        item.penyelenggara,
+        item.dasarHukum || '-',
+        item.status,
+        item.keterangan,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+    const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kalender-diknas-hari-besar-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 pb-16">
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+        <div>
+          <p className="text-xs font-medium text-[#6B675F]">
+            PTK &amp; Kedinasan · Akses Guru &amp; Admin Sekolah · TA {selectedPeriod.tahunAjaran}
+          </p>
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+            Kalender Diknas &amp; Hari Besar Nasional
+          </h1>
+          <p className="mt-1 text-sm text-[#4A4740]">
+            Rujukan kegiatan resmi Kemendikdasmen &amp; Dinas Pendidikan, hari libur nasional, cuti bersama, serta hari peringatan nasional.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('kalender')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                viewMode === 'kalender'
+                  ? 'bg-white text-[#1C1B18] shadow-xs'
+                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+              }`}
+            >
+              Tampilan Kalender
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('tabel')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                viewMode === 'tabel'
+                  ? 'bg-white text-[#1C1B18] shadow-xs'
+                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+              }`}
+            >
+              Daftar &amp; Lini Masa
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+          >
+            <Download className="h-3.5 w-3.5" />
+            CSV
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Cetak
+          </button>
+
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setShowAddForm((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Tambah Agenda Diknas
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Print Header */}
+      <div className="hidden print:block border-b-2 border-[#1C1B18] pb-3 text-center">
+        <p className="text-xs font-semibold uppercase text-[#4A4740]">{schoolName}</p>
+        <h1 className="mt-1 text-lg font-bold uppercase text-[#1C1B18]">
+          Kalender Diknas, Hari Libur Nasional &amp; Peringatan Nasional
+        </h1>
+        <p className="mt-0.5 text-xs text-[#6B675F]">
+          Tahun {yearFilter === 'Semua' ? '2026–2027' : yearFilter} · Periode TA {selectedPeriod.tahunAjaran} ({selectedPeriod.semester})
+        </p>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">Total Agenda Terdaftar</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+            {stats.total}
+          </p>
+          <p className="mt-1 text-[11px] text-[#6B675F]">
+            {yearFilter === 'Semua' ? 'Tahun 2026 & 2027' : `Tahun ${yearFilter}`}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">Kegiatan Diknas</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+            {stats.kegiatanDiknas}
+          </p>
+          <p className="mt-1 text-[11px] text-[#6B675F]">ANBK, Dapodik, OSN, SPMB</p>
+        </div>
+
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">Libur Nasional &amp; Cuti</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-rose-700 tabular-nums">
+            {stats.liburDanCuti}
+          </p>
+          <p className="mt-1 text-[11px] text-[#6B675F]">Sesuai SKB 3 Menteri RI</p>
+        </div>
+
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">Hari Peringatan Nasional</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-sky-700 tabular-nums">
+            {stats.peringatanNasional}
+          </p>
+          <p className="mt-1 text-[11px] text-[#6B675F]">Hardiknas, HGN, Sumpah Pemuda</p>
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 print:hidden">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Add Form (Guru & Admin) */}
+      {canManage && showAddForm && (
+        <form
+          onSubmit={(e) => void handleAddSubmit(e)}
+          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+        >
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+            <h2 className="text-sm font-semibold text-[#1C1B18]">
+              Tambah Agenda Kalender Diknas / Hari Besar Nasional
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+              aria-label="Tutup form"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-[#6B675F]">
+                Nama Kegiatan / Hari Besar <span className="text-rose-600">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formState.judul}
+                onChange={(e) => setFormState({ ...formState, judul: e.target.value })}
+                placeholder="Contoh: Bimtek Kurikulum Disdik atau Hari Lahir Pancasila"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">Kategori</label>
+              <select
+                value={formState.kategori}
+                onChange={(e) => {
+                  const nextKat = e.target.value as DiknasCategory;
+                  setFormState({
+                    ...formState,
+                    kategori: nextKat,
+                    isHariLibur:
+                      nextKat === 'Hari Libur Nasional' || nextKat === 'Cuti Bersama',
+                  });
+                }}
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+              >
+                <option value="Kegiatan Diknas">Kegiatan Diknas</option>
+                <option value="Hari Libur Nasional">Hari Libur Nasional</option>
+                <option value="Cuti Bersama">Cuti Bersama</option>
+                <option value="Hari Peringatan Nasional">Hari Peringatan Nasional</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+              <select
+                value={formState.status}
+                onChange={(e) =>
+                  setFormState({
+                    ...formState,
+                    status: e.target.value as 'Terjadwal' | 'Berlangsung' | 'Selesai',
+                  })
+                }
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+              >
+                <option value="Terjadwal">Terjadwal</option>
+                <option value="Berlangsung">Berlangsung</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">
+                Tanggal Mulai <span className="text-rose-600">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={formState.tanggalMulai}
+                onChange={(e) =>
+                  setFormState({
+                    ...formState,
+                    tanggalMulai: e.target.value,
+                    tanggalSelesai:
+                      formState.tanggalSelesai < e.target.value
+                        ? e.target.value
+                        : formState.tanggalSelesai,
+                  })
+                }
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Selesai</label>
+              <input
+                type="date"
+                value={formState.tanggalSelesai}
+                onChange={(e) => setFormState({ ...formState, tanggalSelesai: e.target.value })}
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">Instansi / Penyelenggara</label>
+              <input
+                type="text"
+                value={formState.penyelenggara}
+                onChange={(e) => setFormState({ ...formState, penyelenggara: e.target.value })}
+                placeholder="Kemendikdasmen / Disdik / Pemerintah RI"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#6B675F]">Dasar Hukum / Surat Edaran</label>
+              <input
+                type="text"
+                value={formState.dasarHukum}
+                onChange={(e) => setFormState({ ...formState, dasarHukum: e.target.value })}
+                placeholder="SKB 3 Menteri / Keppres / Surat Disdik"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label className="block text-xs font-medium text-[#6B675F]">Keterangan</label>
+              <input
+                type="text"
+                value={formState.keterangan}
+                onChange={(e) => setFormState({ ...formState, keterangan: e.target.value })}
+                placeholder="Catatan teknis pelaksanaan di sekolah..."
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-end pb-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1C1B18] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formState.isHariLibur}
+                  onChange={(e) => setFormState({ ...formState, isHariLibur: e.target.checked })}
+                  className="h-4 w-4 rounded border-[#D6D3CB]"
+                />
+                Tandai sebagai Hari Libur Sekolah
+              </label>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="rounded-md border border-[#D6D3CB] bg-white px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-60"
+            >
+              {submitting ? 'Menyimpan...' : 'Simpan ke Kalender Diknas'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Search & Filter Toolbar */}
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari kegiatan Diknas, hari libur nasional, peringatan nasional, atau dasar hukum..."
+              className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-9 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+              {availableYears.map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => setYearFilter(yr)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                    yearFilter === yr
+                      ? 'bg-white text-[#1C1B18] shadow-xs'
+                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  }`}
+                >
+                  {yr === 'Semua' ? 'Semua Tahun' : yr}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+            {DIKNAS_CATEGORIES.map((kat) => (
+              <button
+                key={kat}
+                type="button"
+                onClick={() => setKategoriFilter(kat)}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  kategoriFilter === kat
+                    ? 'bg-white text-[#1C1B18] shadow-xs'
+                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                }`}
+              >
+                {kat}
+              </button>
+            ))}
+          </div>
+          <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+            {filteredItems.length} agenda ditemukan
+          </span>
+        </div>
+      </div>
+
+      {/* View 1: Monthly Calendar Grid + Selected Day Panel */}
+      {viewMode === 'kalender' ? (
+        <div className="grid gap-6 lg:grid-cols-3 print:hidden">
+          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 sm:p-5 lg:col-span-2">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-[#1C1B18]">
+                  {NAMA_BULAN[currentMonth.month]} {currentMonth.year}
+                </h2>
+                <p className="text-[11px] text-[#6B675F]">
+                  {eventsInCurrentMonth.length} agenda kedinasan &amp; hari besar di bulan ini
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(-1)}
+                  className="rounded-md border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                  aria-label="Bulan sebelumnya"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <select
+                  aria-label="Pilih bulan dan tahun"
+                  value={`${currentMonth.year}-${String(currentMonth.month + 1).padStart(2, '0')}`}
+                  onChange={(e) => {
+                    const [y, m] = e.target.value.split('-').map(Number);
+                    if (!isNaN(y) && !isNaN(m)) {
+                      setCurrentMonth({ year: y, month: m - 1 });
+                      setSelectedDay(`${y}-${String(m).padStart(2, '0')}-01`);
+                    }
+                  }}
+                  className="rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+                >
+                  {[2026, 2027].map((yr) =>
+                    NAMA_BULAN.map((nama, mIdx) => {
+                      const val = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
+                      return (
+                        <option key={val} value={val}>
+                          {nama} {yr}
+                        </option>
+                      );
+                    })
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(1)}
+                  className="rounded-md border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                  aria-label="Bulan berikutnya"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 border-b border-[#E7E5E0] pb-2 text-center text-xs font-medium text-[#6B675F]">
+              {HARI_SINGKAT.map((h) => (
+                <div key={h} className={h === 'Min' ? 'text-rose-700' : ''}>
+                  {h}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-2 grid grid-cols-7 gap-1">
+              {calendarDays.map((cell, idx) => {
+                if (!cell.dateStr || !cell.dayNum) {
+                  return (
+                    <div
+                      key={`empty-${idx}`}
+                      className="min-h-[82px] rounded-md bg-[#FAF9F7]/50"
+                    />
+                  );
+                }
+                const dayEvents = eventsOnDate(cell.dateStr);
+                const hasHoliday = dayEvents.some((ev) => ev.isHariLibur);
+                const isSelected = selectedDay === cell.dateStr;
+
+                return (
+                  <button
+                    key={cell.dateStr}
+                    type="button"
+                    onClick={() => setSelectedDay(cell.dateStr!)}
+                    className={`flex min-h-[82px] flex-col items-start rounded-md border p-1.5 text-left transition-colors ${
+                      isSelected
+                        ? 'border-[#1C1B18] bg-[#FAF9F7]'
+                        : hasHoliday
+                          ? 'border-rose-200/80 bg-rose-50/35 hover:bg-rose-50/60'
+                          : 'border-[#E7E5E0]/70 bg-white hover:bg-[#FAF9F7]'
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-1">
+                      <span
+                        className={`font-mono text-xs font-semibold tabular-nums ${
+                          hasHoliday || cell.isSunday ? 'text-rose-700' : 'text-[#1C1B18]'
+                        }`}
+                      >
+                        {cell.dayNum}
+                      </span>
+                      {hasHoliday && (
+                        <span className="text-[9px] font-semibold uppercase text-rose-700">
+                          Libur
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 w-full space-y-1">
+                      {dayEvents.slice(0, 2).map((ev) => (
+                        <div
+                          key={ev.id}
+                          className={`truncate rounded border px-1 py-0.5 text-[10px] font-medium ${getCategoryStyle(
+                            ev.kategori
+                          )}`}
+                        >
+                          {ev.judul}
+                        </div>
+                      ))}
+                      {dayEvents.length > 2 && (
+                        <p className="text-[10px] font-medium text-[#6B675F]">
+                          +{dayEvents.length - 2} agenda
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Monthly Agenda Digest below calendar */}
+            {eventsInCurrentMonth.length > 0 && (
+              <div className="mt-5 border-t border-[#E7E5E0] pt-4 space-y-2">
+                <p className="text-xs font-semibold text-[#1C1B18]">
+                  Ringkasan Agenda Bulan {NAMA_BULAN[currentMonth.month]} {currentMonth.year}
+                </p>
+                <div className="divide-y divide-[#E7E5E0] rounded-lg border border-[#E7E5E0]">
+                  {eventsInCurrentMonth.map((ev) => (
+                    <button
+                      key={`sum-${ev.id}`}
+                      type="button"
+                      onClick={() => setSelectedDay(ev.tanggalMulai)}
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs hover:bg-[#FAF9F7]"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[#1C1B18]">{ev.judul}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#6B675F]">
+                          <span className={`font-semibold ${getCategoryTextAccent(ev.kategori)}`}>
+                            {ev.kategori}
+                          </span>
+                          {' · '}
+                          {ev.penyelenggara}
+                        </p>
+                      </div>
+                      <span className="font-mono text-[11px] text-[#4A4740] tabular-nums whitespace-nowrap shrink-0">
+                        {formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right Panel: Selected Day Details */}
+          <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4 h-fit">
+            <div className="flex items-center gap-2 border-b border-[#E7E5E0] pb-3">
+              <CalendarDays className="h-4 w-4 text-[#4A4740]" />
+              <h3 className="text-sm font-semibold text-[#1C1B18]">
+                Rincian Tanggal <span className="font-mono tabular-nums">{selectedDay}</span>
+              </h3>
+            </div>
+
+            {selectedDateEvents.length === 0 ? (
+              <div className="space-y-2 py-2">
+                <p className="text-xs leading-relaxed text-[#6B675F]">
+                  Tidak ada agenda Diknas, hari libur nasional, atau peringatan nasional pada tanggal ini.
+                </p>
+                <p className="text-[11px] text-[#6B675F]">
+                  Pilih tanggal bertanda agenda pada kalender atau beralih ke tab <strong>Daftar &amp; Lini Masa</strong> untuk melihat seluruh jadwal 2026–2027.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {selectedDateEvents.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className={`font-semibold ${getCategoryTextAccent(ev.kategori)}`}>
+                        {ev.kategori}
+                      </span>
+                      <span
+                        className={`font-medium ${
+                          ev.isHariLibur ? 'text-rose-700' : 'text-[#4A4740]'
+                        }`}
+                      >
+                        {ev.isHariLibur ? 'Hari Libur Resmi' : 'Hari Efektif / Peringatan'}
+                      </span>
+                    </div>
+
+                    <p className="text-sm font-semibold text-[#1C1B18]">{ev.judul}</p>
+
+                    <p className="font-mono text-[11px] text-[#4A4740] tabular-nums">
+                      {formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
+                    </p>
+
+                    <div className="space-y-1 text-[11px] text-[#4A4740]">
+                      <p className="flex items-center gap-1.5">
+                        <Landmark className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                        <span>{ev.penyelenggara}</span>
+                      </p>
+                      {ev.dasarHukum && (
+                        <p className="flex items-center gap-1.5">
+                          <Flag className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                          <span>{ev.dasarHukum}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    {ev.keterangan && (
+                      <p className="text-xs leading-relaxed text-[#4A4740]">{ev.keterangan}</p>
+                    )}
+
+                    {canManage && (
+                      <div className="flex items-center justify-end gap-2 border-t border-[#E7E5E0] pt-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            startEdit(ev);
+                            setViewMode('tabel');
+                          }}
+                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Ubah
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteItem(ev.id)}
+                          className="inline-flex items-center gap-1 rounded border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Hapus
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {/* View 2: Table / Print Master List */}
+      <div
+        className={`${
+          viewMode === 'tabel' ? 'block' : 'hidden print:block'
+        } overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white`}
+      >
+        <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+          <thead>
+            <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+              <th className="px-4 py-3 whitespace-nowrap">Tanggal</th>
+              <th className="px-4 py-3">Kegiatan Diknas / Hari Besar</th>
+              <th className="px-4 py-3 whitespace-nowrap">Kategori</th>
+              <th className="px-4 py-3 whitespace-nowrap">Ketetapan Hari</th>
+              <th className="px-4 py-3">Penyelenggara &amp; Dasar Hukum</th>
+              {canManage && <th className="px-4 py-3 text-right print:hidden">Aksi</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E7E5E0]">
+            {filteredItems.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={canManage ? 6 : 5}
+                  className="px-4 py-10 text-center text-sm text-[#6B675F]"
+                >
+                  Belum ada agenda Kalender Diknas yang sesuai dengan filter.
+                </td>
+              </tr>
+            ) : (
+              filteredItems.map((item) => {
+                const isEditing = editingId === item.id;
+                if (isEditing && canManage) {
+                  return (
+                    <tr key={item.id} className="bg-[#FAF9F7]">
+                      <td className="px-4 py-3 align-top space-y-1">
+                        <input
+                          type="date"
+                          value={editState.tanggalMulai}
+                          onChange={(e) =>
+                            setEditState({ ...editState, tanggalMulai: e.target.value })
+                          }
+                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 font-mono text-xs"
+                        />
+                        <input
+                          type="date"
+                          value={editState.tanggalSelesai}
+                          onChange={(e) =>
+                            setEditState({ ...editState, tanggalSelesai: e.target.value })
+                          }
+                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 font-mono text-xs"
+                        />
+                      </td>
+                      <td className="px-4 py-3 align-top space-y-1.5">
+                        <input
+                          type="text"
+                          value={editState.judul}
+                          onChange={(e) => setEditState({ ...editState, judul: e.target.value })}
+                          className="w-full rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium"
+                        />
+                        <input
+                          type="text"
+                          value={editState.keterangan}
+                          onChange={(e) =>
+                            setEditState({ ...editState, keterangan: e.target.value })
+                          }
+                          placeholder="Keterangan"
+                          className="w-full rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs"
+                        />
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        <select
+                          value={editState.kategori}
+                          onChange={(e) => {
+                            const nextKat = e.target.value as DiknasCategory;
+                            setEditState({
+                              ...editState,
+                              kategori: nextKat,
+                              isHariLibur:
+                                nextKat === 'Hari Libur Nasional' || nextKat === 'Cuti Bersama',
+                            });
+                          }}
+                          className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                        >
+                          <option value="Kegiatan Diknas">Kegiatan Diknas</option>
+                          <option value="Hari Libur Nasional">Hari Libur Nasional</option>
+                          <option value="Cuti Bersama">Cuti Bersama</option>
+                          <option value="Hari Peringatan Nasional">Hari Peringatan Nasional</option>
+                        </select>
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        <label className="inline-flex items-center gap-1.5 text-xs text-[#1C1B18]">
+                          <input
+                            type="checkbox"
+                            checked={editState.isHariLibur}
+                            onChange={(e) =>
+                              setEditState({ ...editState, isHariLibur: e.target.checked })
+                            }
+                          />
+                          Libur Resmi
+                        </label>
+                      </td>
+                      <td className="px-4 py-3 align-top space-y-1">
+                        <input
+                          type="text"
+                          value={editState.penyelenggara}
+                          onChange={(e) =>
+                            setEditState({ ...editState, penyelenggara: e.target.value })
+                          }
+                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={editState.dasarHukum}
+                          onChange={(e) =>
+                            setEditState({ ...editState, dasarHukum: e.target.value })
+                          }
+                          placeholder="Dasar Hukum"
+                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                        />
+                      </td>
+                      <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => void handleSaveEdit(item.id)}
+                            className="rounded bg-[#1C1B18] p-1.5 text-white hover:bg-[#33312C]"
+                            title="Simpan perubahan"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            className="rounded border border-[#D6D3CB] bg-white p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                            title="Batal"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+
+                return (
+                  <tr key={item.id} className="hover:bg-[#FAF9F7]">
+                    <td className="px-4 py-3 align-top font-mono text-xs text-[#1C1B18] tabular-nums whitespace-nowrap">
+                      {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
+                    </td>
+                    <td className="px-4 py-3 align-top min-w-[240px]">
+                      <p className="font-semibold text-[#1C1B18]">{item.judul}</p>
+                      {item.keterangan && (
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#6B675F]">
+                          {item.keterangan}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 align-top whitespace-nowrap">
+                      <span className={`font-semibold ${getCategoryTextAccent(item.kategori)}`}>
+                        {item.kategori}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 align-top whitespace-nowrap">
+                      <span
+                        className={`font-medium ${
+                          item.isHariLibur ? 'text-rose-700' : 'text-[#4A4740]'
+                        }`}
+                      >
+                        {item.isHariLibur ? 'Hari Libur Resmi' : 'Masuk / Peringatan'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 align-top">
+                      <p className="font-medium text-[#1C1B18]">{item.penyelenggara}</p>
+                      {item.dasarHukum && (
+                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{item.dasarHukum}</p>
+                      )}
+                    </td>
+                    {canManage && (
+                      <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(item)}
+                            className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                            title="Sunting agenda"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void onDeleteItem(item.id)}
+                            className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                            title="Hapus agenda"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

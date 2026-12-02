@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AlumniItem, AlumniPathway, UserRole } from '../types/portal';
+import { AlumniAnalyticsDashboard } from './AlumniAnalyticsDashboard';
 import { FormatToolbar } from './FormatToolbar';
 import { exportAlumniToCsv } from '../utils/formatters';
 import { downloadAlumniFormat, parseAlumniCsv } from '../utils/formatTemplates';
@@ -224,6 +225,7 @@ export function AlumniView({
     () => new Set(filtered.map((a) => a.kampus)).size,
     [filtered]
   );
+  const showAnalyticsDashboard = role === 'guru' || role === 'admin';
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-16 print:max-w-none print:space-y-4 print:pb-0">
@@ -468,6 +470,21 @@ export function AlumniView({
             </button>
           </div>
         </form>
+      )}
+
+      {/* Alumni Analytics Dashboard (Strictly Guru & Admin only) */}
+      {showAnalyticsDashboard && (
+        <AlumniAnalyticsDashboard
+          allAlumni={alumni}
+          filteredAlumni={filtered}
+          yearFilter={yearFilter}
+          pathwayFilter={pathwayFilter}
+          campusFilter={campusFilter}
+          onSelectYear={setYearFilter}
+          onSelectPathway={setPathwayFilter}
+          onSelectCampus={setCampusFilter}
+          onResetFilters={resetFilters}
+        />
       )}
 
       {/* Multi-Filter Bar */}

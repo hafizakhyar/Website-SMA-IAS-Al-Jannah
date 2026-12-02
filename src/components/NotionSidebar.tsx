@@ -11,6 +11,9 @@ import {
   Building2,
   CalendarCheck2,
   CalendarDays,
+  CalendarRange,
+  ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   Compass,
   ContactRound,
@@ -18,12 +21,16 @@ import {
   GraduationCap,
   GripVertical,
   Handshake,
+  Hash,
+  HeartHandshake,
   Images,
+  Landmark,
   Layers,
   LayoutGrid,
   Lock,
   Medal,
   MessageSquareText,
+  Network,
   RotateCcw,
   School,
   ShieldAlert,
@@ -56,40 +63,204 @@ interface NotionSidebarProps {
   onUpdateMenuOrder?: (nextOrder: PageId[]) => Promise<void> | void;
 }
 
+type NavCategoryId =
+  | 'utama'
+  | 'kurikulum'
+  | 'kesiswaan'
+  | 'ptk'
+  | 'humas'
+  | 'sarana'
+  | 'sistem';
+
+interface NavCategoryMeta {
+  id: Exclude<NavCategoryId, 'utama'>;
+  label: string;
+}
+
+const NAV_CATEGORIES: NavCategoryMeta[] = [
+  { id: 'kurikulum', label: 'KURIKULUM' },
+  { id: 'kesiswaan', label: 'KESISWAAN' },
+  { id: 'ptk', label: 'PTK & KEDINASAN' },
+  { id: 'humas', label: 'HUMAS & KEMITRAAN' },
+  { id: 'sarana', label: 'PROFIL, SARANA & ARSIP' },
+  { id: 'sistem', label: 'ADMINISTRASI SISTEM' },
+];
+
+const CATEGORY_LABEL_MAP: Record<NavCategoryId, string> = {
+  utama: 'Utama',
+  kurikulum: 'Kurikulum',
+  kesiswaan: 'Kesiswaan',
+  ptk: 'PTK & Kedinasan',
+  humas: 'Humas & Kemitraan',
+  sarana: 'Sarana Prasarana',
+  sistem: 'Sistem',
+};
+
 const NAV_ITEMS: {
   id: PageId;
   label: string;
   icon: typeof LayoutGrid;
+  category: NavCategoryId;
   adminOnly?: boolean;
   guruOrAdminOnly?: boolean;
 }[] = [
-  { id: 'beranda', label: 'Beranda Modul', icon: LayoutGrid },
-  { id: 'kaldik', label: 'Kalender Pendidikan', icon: CalendarDays },
-  { id: 'jadwal-pelajaran', label: 'Jadwal Pelajaran', icon: BookOpen },
-  { id: 'tahsin-tahfiz', label: 'Data Tahfiz', icon: BookMarked },
-  { id: 'data-alumni', label: 'Data Alumni', icon: Users },
-  { id: 'data-siswa', label: 'Data Siswa', icon: UserCheck, guruOrAdminOnly: true },
-  { id: 'profil-siswa', label: 'Profil Siswa', icon: ContactRound, guruOrAdminOnly: true },
-  { id: 'data-guru', label: 'Data Guru & Staf', icon: UserCog, guruOrAdminOnly: true },
-  { id: 'data-pelatihan-guru', label: 'Data Pelatihan Guru', icon: Award, guruOrAdminOnly: true },
-  { id: 'data-rapat-guru', label: 'Data Rapat Guru', icon: MessageSquareText, guruOrAdminOnly: true },
-  { id: 'data-kelas', label: 'Data Kelas', icon: School, guruOrAdminOnly: true },
-  { id: 'data-pelajaran', label: 'Data Pelajaran', icon: BookText, guruOrAdminOnly: true },
-  { id: 'data-ekskul', label: 'Data Ekskul', icon: Compass, guruOrAdminOnly: true },
-  { id: 'data-magang', label: 'Data Magang', icon: Briefcase, guruOrAdminOnly: true },
-  { id: 'data-kerja-sama', label: 'Data Kerja Sama', icon: Handshake, guruOrAdminOnly: true },
-  { id: 'data-kompetisi', label: 'Data Kompetisi', icon: Medal },
-  { id: 'data-osis', label: 'Data OSIS', icon: ShieldCheck },
-  { id: 'prestasi-siswa', label: 'Data Prestasi', icon: Trophy, guruOrAdminOnly: true },
-  { id: 'kehadiran-siswa', label: 'Data Kehadiran', icon: CalendarCheck2, guruOrAdminOnly: true },
-  { id: 'catatan-kedisiplinan', label: 'Catatan Kedisiplinan', icon: ShieldAlert, guruOrAdminOnly: true },
-  { id: 'tabel-kegiatan', label: 'Jadwal Kegiatan', icon: Table2 },
-  { id: 'pendaftaran', label: 'Pendaftaran Daring', icon: ClipboardCheck },
-  { id: 'galeri', label: 'Galeri Kegiatan', icon: Images },
-  { id: 'galeri-pembelajaran', label: 'Galeri Pembelajaran', icon: Layers },
-  { id: 'fasilitas-sekolah', label: 'Fasilitas Sekolah', icon: Building2 },
-  { id: 'unduh-arsip', label: 'Unduh Arsip', icon: FolderDown },
-  { id: 'admin-modul', label: 'Kelola Modul & TA', icon: SlidersHorizontal, adminOnly: true },
+  // Utama
+  { id: 'beranda', label: 'Beranda Modul', icon: LayoutGrid, category: 'utama' },
+
+  // 1. Kurikulum
+  { id: 'kaldik', label: 'Kalender Pendidikan', icon: CalendarDays, category: 'kurikulum' },
+  { id: 'jadwal-pelajaran', label: 'Jadwal Pelajaran', icon: BookOpen, category: 'kurikulum' },
+  {
+    id: 'data-pelajaran',
+    label: 'Data Pelajaran',
+    icon: BookText,
+    category: 'kurikulum',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'data-kelas',
+    label: 'Data Kelas',
+    icon: School,
+    category: 'kurikulum',
+    guruOrAdminOnly: true,
+  },
+  { id: 'tahsin-tahfiz', label: 'Data Tahfiz', icon: BookMarked, category: 'kurikulum' },
+  {
+    id: 'galeri-pembelajaran',
+    label: 'Galeri Pembelajaran',
+    icon: Layers,
+    category: 'kurikulum',
+  },
+
+  // 2. Kesiswaan
+  {
+    id: 'data-siswa',
+    label: 'Data Siswa',
+    icon: UserCheck,
+    category: 'kesiswaan',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'profil-siswa',
+    label: 'Profil Siswa',
+    icon: ContactRound,
+    category: 'kesiswaan',
+    guruOrAdminOnly: true,
+  },
+  { id: 'data-alumni', label: 'Data Alumni', icon: Users, category: 'kesiswaan' },
+  {
+    id: 'kehadiran-siswa',
+    label: 'Data Kehadiran',
+    icon: CalendarCheck2,
+    category: 'kesiswaan',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'catatan-kedisiplinan',
+    label: 'Catatan Kedisiplinan',
+    icon: ShieldAlert,
+    category: 'kesiswaan',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'bimbingan-konseling',
+    label: 'Bimbingan Konseling',
+    icon: HeartHandshake,
+    category: 'kesiswaan',
+  },
+  { id: 'data-osis', label: 'Data OSIS', icon: ShieldCheck, category: 'kesiswaan' },
+  {
+    id: 'data-ekskul',
+    label: 'Data Ekskul',
+    icon: Compass,
+    category: 'kesiswaan',
+    guruOrAdminOnly: true,
+  },
+  { id: 'data-kompetisi', label: 'Data Kompetisi', icon: Medal, category: 'kesiswaan' },
+  {
+    id: 'prestasi-siswa',
+    label: 'Data Prestasi',
+    icon: Trophy,
+    category: 'kesiswaan',
+    guruOrAdminOnly: true,
+  },
+  { id: 'tabel-kegiatan', label: 'Jadwal Kegiatan', icon: Table2, category: 'kesiswaan' },
+  { id: 'pendaftaran', label: 'Pendaftaran Daring', icon: ClipboardCheck, category: 'kesiswaan' },
+
+  // 3. PTK & Kedinasan
+  {
+    id: 'kalender-diknas',
+    label: 'Kalender Diknas',
+    icon: CalendarRange,
+    category: 'ptk',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'data-guru',
+    label: 'Data Guru & Staf',
+    icon: UserCog,
+    category: 'ptk',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'data-pelatihan-guru',
+    label: 'Data Pelatihan Guru',
+    icon: Award,
+    category: 'ptk',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'data-rapat-guru',
+    label: 'Data Rapat Guru',
+    icon: MessageSquareText,
+    category: 'ptk',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'data-mgmp',
+    label: 'Data MGMP',
+    icon: Network,
+    category: 'ptk',
+    guruOrAdminOnly: true,
+  },
+
+  // 4. Humas & Kemitraan
+  {
+    id: 'data-magang',
+    label: 'Data Magang',
+    icon: Briefcase,
+    category: 'humas',
+    guruOrAdminOnly: true,
+  },
+  {
+    id: 'data-kerja-sama',
+    label: 'Data Kerja Sama',
+    icon: Handshake,
+    category: 'humas',
+    guruOrAdminOnly: true,
+  },
+
+  // 5. Profil, Sarana Prasarana & Arsip
+  { id: 'profil-sekolah', label: 'Profil Sekolah', icon: Landmark, category: 'sarana' },
+  { id: 'fasilitas-sekolah', label: 'Fasilitas Sekolah', icon: Building2, category: 'sarana' },
+  { id: 'galeri', label: 'Galeri Kegiatan', icon: Images, category: 'sarana' },
+  { id: 'unduh-arsip', label: 'Unduh Arsip', icon: FolderDown, category: 'sarana' },
+
+  // 6. Administrasi Sistem
+  {
+    id: 'menu-kode',
+    label: 'Menu Kode',
+    icon: Hash,
+    category: 'sistem',
+    adminOnly: true,
+  },
+  {
+    id: 'admin-modul',
+    label: 'Kelola Modul & TA',
+    icon: SlidersHorizontal,
+    category: 'sistem',
+    adminOnly: true,
+  },
 ];
 
 const ROLE_OPTIONS: { id: UserRole; label: string; desc: string }[] = [
@@ -120,6 +291,9 @@ export function NotionSidebar({
   const isGuruOrAdmin = role === 'admin' || role === 'guru';
   const [reorderMode, setReorderMode] = useState(false);
   const [draggedPageId, setDraggedPageId] = useState<PageId | null>(null);
+  const [collapsedCategories, setCollapsedCategories] = useState<
+    Partial<Record<Exclude<NavCategoryId, 'utama'>, boolean>>
+  >({});
 
   const currentPeriod =
     academicPeriods.find((p) => p.id === selectedPeriodId) || academicPeriods[0];
@@ -149,6 +323,22 @@ export function NotionSidebar({
       ),
     [orderedNavItems, isAdmin, isGuruOrAdmin]
   );
+
+  const groupedCategories = useMemo(() => {
+    const overviewItems = visibleNavItems.filter((item) => item.category === 'utama');
+    const sections = NAV_CATEGORIES.map((cat) => ({
+      ...cat,
+      items: visibleNavItems.filter((item) => item.category === cat.id),
+    })).filter((section) => section.items.length > 0);
+    return { overviewItems, sections };
+  }, [visibleNavItems]);
+
+  function toggleCategory(catId: Exclude<NavCategoryId, 'utama'>) {
+    setCollapsedCategories((prev) => ({
+      ...prev,
+      [catId]: !prev[catId],
+    }));
+  }
 
   function commitOrder(nextIds: PageId[]) {
     if (!onUpdateMenuOrder) return;
@@ -305,11 +495,10 @@ export function NotionSidebar({
           </p>
         )}
 
-        <nav className="space-y-0.5" aria-label="Navigasi Utama">
-          {visibleNavItems.map((item, idx) => {
-            const Icon = item.icon;
-            const active = activePage === item.id;
-            if (isAdmin && reorderMode) {
+        {isAdmin && reorderMode ? (
+          <nav className="space-y-0.5" aria-label="Pengaturan Urutan Navigasi">
+            {visibleNavItems.map((item, idx) => {
+              const Icon = item.icon;
               return (
                 <div
                   key={item.id}
@@ -327,9 +516,14 @@ export function NotionSidebar({
                   <div className="flex min-w-0 items-center gap-2 cursor-grab">
                     <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#9E9A90]" />
                     <Icon className="h-3.5 w-3.5 shrink-0 text-[#4A4740]" />
-                    <span className="truncate text-xs font-medium text-[#1C1B18]">
-                      {item.label}
-                    </span>
+                    <div className="min-w-0">
+                      <span className="block truncate text-xs font-medium text-[#1C1B18]">
+                        {item.label}
+                      </span>
+                      <span className="block truncate text-[10px] text-[#6B675F]">
+                        {CATEGORY_LABEL_MAP[item.category]}
+                      </span>
+                    </div>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0">
                     <button
@@ -355,31 +549,141 @@ export function NotionSidebar({
                   </div>
                 </div>
               );
-            }
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  onSelectPage(item.id);
-                  onCloseMobile();
-                }}
-                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
-                  active
-                    ? 'bg-[#E7E5E0]/90 font-semibold text-[#1C1B18]'
-                    : 'font-medium text-[#4A4740] hover:bg-[#E7E5E0]/50 hover:text-[#1C1B18]'
-                }`}
-              >
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${
-                    active ? 'text-[#1C1B18]' : 'text-[#6B675F]'
+            })}
+          </nav>
+        ) : isGuruOrAdmin ? (
+          <nav className="space-y-3" aria-label="Navigasi Utama Berbasis Sub Kategori">
+            {/* Pinned Utama / Beranda */}
+            {groupedCategories.overviewItems.length > 0 && (
+              <div className="space-y-0.5">
+                {groupedCategories.overviewItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activePage === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectPage(item.id);
+                        onCloseMobile();
+                      }}
+                      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
+                        active
+                          ? 'bg-[#E7E5E0]/90 font-semibold text-[#1C1B18]'
+                          : 'font-medium text-[#4A4740] hover:bg-[#E7E5E0]/50 hover:text-[#1C1B18]'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active ? 'text-[#1C1B18]' : 'text-[#6B675F]'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Grouped Sub-Categories with Numbered Items */}
+            {groupedCategories.sections.map((section) => {
+              const isCollapsed = Boolean(collapsedCategories[section.id]);
+              const hasActiveChild = section.items.some((it) => it.id === activePage);
+              return (
+                <div key={section.id} className="border-t border-[#E7E5E0]/80 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(section.id)}
+                    aria-expanded={!isCollapsed}
+                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-[#E7E5E0]/50 ${
+                      hasActiveChild ? 'text-[#1C1B18]' : 'text-[#4A4740]'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase">
+                      <span className="truncate">{section.label}</span>
+                      {isCollapsed ? (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                      )}
+                    </span>
+                    <span className="font-mono text-[10px] font-medium text-[#6B675F] tabular-nums shrink-0">
+                      {section.items.length}
+                    </span>
+                  </button>
+
+                  {!isCollapsed && (
+                    <ol className="mt-1 space-y-0.5 pl-1">
+                      {section.items.map((item, itemIdx) => {
+                        const Icon = item.icon;
+                        const active = activePage === item.id;
+                        return (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSelectPage(item.id);
+                                onCloseMobile();
+                              }}
+                              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors ${
+                                active
+                                  ? 'bg-[#E7E5E0]/90 font-semibold text-[#1C1B18]'
+                                  : 'font-medium text-[#4A4740] hover:bg-[#E7E5E0]/50 hover:text-[#1C1B18]'
+                              }`}
+                            >
+                              <span
+                                className={`w-5 shrink-0 font-mono text-[11px] tabular-nums ${
+                                  active ? 'font-bold text-[#1C1B18]' : 'text-[#6B675F]'
+                                }`}
+                              >
+                                {itemIdx + 1}.
+                              </span>
+                              <Icon
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  active ? 'text-[#1C1B18]' : 'text-[#6B675F]'
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        ) : (
+          <nav className="space-y-0.5" aria-label="Navigasi Utama">
+            {visibleNavItems.map((item) => {
+              const Icon = item.icon;
+              const active = activePage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectPage(item.id);
+                    onCloseMobile();
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
+                    active
+                      ? 'bg-[#E7E5E0]/90 font-semibold text-[#1C1B18]'
+                      : 'font-medium text-[#4A4740] hover:bg-[#E7E5E0]/50 hover:text-[#1C1B18]'
                   }`}
-                />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-[#1C1B18]' : 'text-[#6B675F]'
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Role Switcher */}
         <div className="mt-7 border-t border-[#E7E5E0] pt-4">

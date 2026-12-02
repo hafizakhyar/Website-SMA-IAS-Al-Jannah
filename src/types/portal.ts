@@ -18,15 +18,20 @@ export type PageId =
   | 'data-osis'
   | 'data-pelatihan-guru'
   | 'data-rapat-guru'
+  | 'data-mgmp'
+  | 'kalender-diknas'
   | 'prestasi-siswa'
   | 'kehadiran-siswa'
   | 'catatan-kedisiplinan'
+  | 'bimbingan-konseling'
   | 'tabel-kegiatan'
   | 'pendaftaran'
   | 'galeri'
   | 'galeri-pembelajaran'
   | 'fasilitas-sekolah'
+  | 'profil-sekolah'
   | 'unduh-arsip'
+  | 'menu-kode'
   | 'admin-modul';
 
 export type PeriodStatus = 'Aktif' | 'Arsip';
@@ -108,6 +113,27 @@ export interface KaldikItem {
   tahunAjaran: string;
   keterangan: string;
   untukSiapa: string;
+}
+
+export type DiknasCategory =
+  | 'Kegiatan Diknas'
+  | 'Hari Libur Nasional'
+  | 'Cuti Bersama'
+  | 'Hari Peringatan Nasional';
+
+export interface DiknasCalendarItem {
+  id: string;
+  judul: string;
+  kategori: DiknasCategory;
+  tanggalMulai: string; // YYYY-MM-DD
+  tanggalSelesai: string; // YYYY-MM-DD
+  penyelenggara: string;
+  dasarHukum?: string;
+  isHariLibur: boolean;
+  status: 'Terjadwal' | 'Berlangsung' | 'Selesai';
+  tahun: string;
+  keterangan: string;
+  createdAt?: string;
 }
 
 export type DayOfWeek = 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat';
@@ -262,6 +288,59 @@ export interface TeacherMeetingItem {
   driveFileId?: string;
   driveFileName?: string;
   createdAt?: string;
+}
+
+export type MgmpFieldGroup =
+  | 'MIPA & Riset'
+  | 'IPS & Humaniora'
+  | 'Bahasa & Literasi'
+  | 'PAI & Tahsin'
+  | 'BK, PJOK & Seni'
+  | 'Informatika & Prakarya';
+
+export type MgmpScopeLevel =
+  | 'Sekolah'
+  | 'Wilayah / Rayon'
+  | 'Kota / Kabupaten'
+  | 'Provinsi';
+
+export type MgmpStatus = 'Aktif' | 'Pendaftaran Dibuka' | 'Rapat Terjadwal';
+
+export interface MgmpItem {
+  id: string;
+  kode: string;
+  namaMgmp: string;
+  mataPelajaran: string;
+  kelompokBidang: MgmpFieldGroup;
+  tingkatWilayah: MgmpScopeLevel;
+  ketuaNama: string;
+  ketuaAsalSekolah: string;
+  alamat?: string;
+  ketuaNoHp: string;
+  ketuaEmail?: string;
+  jadwalPertemuan: string;
+  lokasiPertemuan: string;
+  agendaTerdekat: string;
+  tanggalAgendaTerdekat: string;
+  linkInfo?: string;
+  anggotaTerdaftar: string[];
+  status: MgmpStatus;
+  keterangan: string;
+  createdAt?: string;
+}
+
+export interface MgmpRegistrationItem {
+  id: string;
+  mgmpId: string;
+  namaMgmp: string;
+  namaGuru: string;
+  nip?: string;
+  mataPelajaran: string;
+  noWa: string;
+  email?: string;
+  catatan?: string;
+  status: 'Terdaftar' | 'Dikonfirmasi';
+  createdAt: string;
 }
 
 export type ClassLevel = 'Kelas 10' | 'Kelas 11' | 'Kelas 12';
@@ -468,18 +547,20 @@ export interface StudentAchievementItem {
   catatan: string;
 }
 
-export type AttendanceStatus = 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Dispensasi';
+export type AttendanceStatus = 'Izin' | 'Sakit' | 'Alpa';
 
 export interface StudentAttendanceItem {
   id: string;
   tahunAjaran: string;
   semester: 'Ganjil' | 'Genap';
-  tanggal: string;
+  bulan: string; // YYYY-MM
+  tanggal: string; // YYYY-MM-DD (fallback/compatibility key e.g. YYYY-MM-01)
   namaSiswa: string;
   kelas: string;
   status: AttendanceStatus;
-  sesi: string;
-  waktuCatat: string;
+  jumlahHari: number;
+  sesi?: string;
+  waktuCatat?: string;
   dicatatOleh: string;
   keterangan: string;
   tindakLanjut: string;
@@ -716,18 +797,172 @@ export interface StudentWorkItem {
   createdAt?: string;
 }
 
+export interface SchoolProfileData {
+  // Tab 1: Identitas Sekolah
+  jenjangPendidikan: string;
+  kurikulum: string;
+  namaYayasan: string;
+  namaSekolah: string;
+  npsn: string;
+  akreditasi: string;
+  mottoSekolah: string;
+  // Tab 2: Dokumen Legal
+  statusSekolah: string;
+  noSkPendirian: string;
+  tanggalSkPendirian: string;
+  noSkIzinOperasional: string;
+  tanggalSkIzinOperasional: string;
+  noSertifikatAkreditasi: string;
+  npwpLembaga: string;
+  // Tab 3: Alamat
+  alamatJalan: string;
+  rtRw: string;
+  kelurahan: string;
+  kecamatan: string;
+  kotaKabupaten: string;
+  provinsi: string;
+  kodePos: string;
+  telepon: string;
+  emailSekolah: string;
+  website: string;
+  // Tab 4: Kepala Sekolah
+  namaKepalaSekolah: string;
+  nipKepalaSekolah: string;
+  noSkKepalaSekolah: string;
+  tanggalMulaiMenjabat: string;
+  emailKepalaSekolah: string;
+  teleponKepalaSekolah: string;
+  // Tab 5: Fase & Level
+  faseKurikulumAktif: string;
+  levelTingkatAktif: string;
+  programPeminatan: string;
+  sistemPenyelenggaraan: string;
+  bahasaPengantar: string;
+  catatanKonfigurasi: string;
+}
+
 export interface PortalSettings {
   schoolName: string;
   academicYear: string;
   activeSemester: 'Ganjil' | 'Genap';
   coverImage: string;
   motto: string;
+  schoolProfile?: SchoolProfileData;
   tahsinReminderQuote?: string;
   tahsinTargetNote?: string;
   achievementTargetNote?: string;
   attendanceMinPct?: number;
   disciplineTargetNote?: string;
   menuOrder?: PageId[];
+}
+
+export type CounselingCategory =
+  | 'Akademik & Belajar'
+  | 'Karier & Studi Lanjut'
+  | 'Pribadi & Sosial'
+  | 'Keluarga & Komunikasi'
+  | 'Karakter & Ibadah';
+
+export type CounselingMode = 'Tatap Muka (Ruang BK)' | 'Daring (Video / WA)';
+
+export type CounselingUrgency = 'Normal' | 'Prioritas' | 'Mendesak';
+
+export type CounselingRequestStatus =
+  | 'Menunggu Konfirmasi'
+  | 'Dijadwalkan'
+  | 'Selesai'
+  | 'Dibatalkan';
+
+export interface CounselingRequestItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  namaSiswa: string;
+  kelas: string;
+  noWaSiswa?: string;
+  topik: CounselingCategory;
+  judulKeluhan: string;
+  uraianSingkat: string;
+  konselorTujuan: string;
+  tanggalPilihan: string; // YYYY-MM-DD
+  jamPilihan: string;
+  modeLayanan: CounselingMode;
+  urgensi: CounselingUrgency;
+  status: CounselingRequestStatus;
+  catatanKonselor?: string;
+  lokasiAtauLink?: string;
+  createdAt: string;
+}
+
+export type CounselingServiceType =
+  | 'Konseling Individual'
+  | 'Bimbingan Karier & PTN'
+  | 'Konseling Kelompok'
+  | 'Home Visit / Wali Murid'
+  | 'Mediasi';
+
+export type CounselingNoteStatus = 'Pemantauan' | 'Tindak Lanjut' | 'Tuntas';
+
+export interface CounselingNoteItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  tanggal: string; // YYYY-MM-DD
+  namaSiswa: string;
+  kelas: string;
+  kategori: CounselingCategory;
+  jenisLayanan: CounselingServiceType;
+  konselor: string;
+  keluhanUtama: string;
+  ringkasanSesi: string;
+  tindakLanjut: string;
+  rekomendasiKampus?: string;
+  status: CounselingNoteStatus;
+  terkaitPengajuanId?: string;
+  createdAt?: string;
+}
+
+export type CampusType = 'PTN' | 'PTS' | 'Kedinasan' | 'PTKIN / UIN' | 'Luar Negeri';
+
+export interface CampusInfoItem {
+  id: string;
+  kode: string;
+  namaKampus: string;
+  singkatan: string;
+  jenis: CampusType;
+  kotaProvinsi: string;
+  akreditasi: string;
+  jalurMasuk: string;
+  prodiUnggulan: string;
+  infoBeasiswa: string;
+  kuotaPassingInfo: string;
+  kontakPmb?: string;
+  websiteUrl?: string;
+  catatanBk?: string;
+  createdAt?: string;
+}
+
+export type BkProgramType =
+  | 'Layanan Karier & SNBP'
+  | 'Psikotes & Minat Bakat'
+  | 'Bimbingan Belajar'
+  | 'Parenting & Wali Murid'
+  | 'Jadwal Konselor';
+
+export interface BkServiceProgramItem {
+  id: string;
+  kode: string;
+  judul: string;
+  jenis: BkProgramType;
+  sasaran: string;
+  tanggalAtauJadwal: string;
+  penanggungJawab: string;
+  lokasi: string;
+  deskripsi: string;
+  status: 'Aktif' | 'Terjadwal' | 'Selesai';
+  createdAt?: string;
 }
 
 export interface PortalState {
@@ -757,6 +992,13 @@ export interface PortalState {
   osisMembers?: OsisMemberItem[];
   teacherTrainings?: TeacherTrainingItem[];
   teacherMeetings?: TeacherMeetingItem[];
+  diknasCalendar?: DiknasCalendarItem[];
+  mgmpGroups?: MgmpItem[];
+  mgmpRegistrations?: MgmpRegistrationItem[];
+  counselingRequests?: CounselingRequestItem[];
+  counselingNotes?: CounselingNoteItem[];
+  campusDirectory?: CampusInfoItem[];
+  bkPrograms?: BkServiceProgramItem[];
   notifications: NotificationItem[];
   blocks: NotionModuleBlock[];
 }

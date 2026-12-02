@@ -4,8 +4,11 @@ import { ActivityTableView } from './components/ActivityTableView';
 import { AdminModuleManager } from './components/AdminModuleManager';
 import { AlumniView } from './components/AlumniView';
 import { ArchiveDownloadView } from './components/ArchiveDownloadView';
+import { BimbinganKonselingView } from './components/BimbinganKonselingView';
 import { ClassesView } from './components/ClassesView';
+import { CodeRegistryView } from './components/CodeRegistryView';
 import { CompetitionsView } from './components/CompetitionsView';
+import { DiknasCalendarView } from './components/DiknasCalendarView';
 import { ExtracurricularsView } from './components/ExtracurricularsView';
 import { FacilitiesView } from './components/FacilitiesView';
 import { GalleryView } from './components/GalleryView';
@@ -13,12 +16,14 @@ import { InternshipsView } from './components/InternshipsView';
 import { KaldikView } from './components/KaldikView';
 import { LearningGalleryView } from './components/LearningGalleryView';
 import { LessonScheduleView } from './components/LessonScheduleView';
+import { MgmpView } from './components/MgmpView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { NotionBlocksCanvas } from './components/NotionBlocksCanvas';
 import { NotionSidebar } from './components/NotionSidebar';
 import { OsisView } from './components/OsisView';
 import { PartnershipsView } from './components/PartnershipsView';
 import { RegistrationView } from './components/RegistrationView';
+import { SchoolProfileView } from './components/SchoolProfileView';
 import { StudentsView } from './components/StudentsView';
 import { StudentAchievementsView } from './components/StudentAchievementsView';
 import { StudentAttendanceView } from './components/StudentAttendanceView';
@@ -35,13 +40,20 @@ import type {
   ActivityItem,
   AlumniItem,
   ArchiveDocumentItem,
+  BkServiceProgramItem,
+  CampusInfoItem,
   ClassRoomItem,
   CompetitionItem,
+  CounselingNoteItem,
+  CounselingRequestItem,
+  DiknasCalendarItem,
   ExtracurricularItem,
   GalleryItem,
   InternshipItem,
   KaldikItem,
   LessonScheduleItem,
+  MgmpItem,
+  MgmpRegistrationItem,
   NotificationItem,
   NotificationType,
   NotionModuleBlock,
@@ -84,15 +96,20 @@ const PAGE_LABELS: Record<PageId, string> = {
   'data-osis': 'Data OSIS',
   'data-pelatihan-guru': 'Data Pelatihan Guru',
   'data-rapat-guru': 'Data Rapat Guru',
+  'data-mgmp': 'Data MGMP',
+  'kalender-diknas': 'Kalender Diknas',
   'prestasi-siswa': 'Data Prestasi',
   'kehadiran-siswa': 'Data Kehadiran',
   'catatan-kedisiplinan': 'Catatan Kedisiplinan',
+  'bimbingan-konseling': 'Bimbingan Konseling',
   'tabel-kegiatan': 'Jadwal Kegiatan',
   pendaftaran: 'Pendaftaran Daring',
   galeri: 'Galeri Kegiatan',
   'galeri-pembelajaran': 'Galeri Pembelajaran',
   'fasilitas-sekolah': 'Fasilitas Sekolah',
+  'profil-sekolah': 'Profil Sekolah',
   'unduh-arsip': 'Unduh Arsip',
+  'menu-kode': 'Menu Kode',
   'admin-modul': 'Kelola Modul & TA',
 };
 
@@ -326,7 +343,7 @@ export default function App() {
       return;
     }
     setRole(nextRole);
-    if (nextRole !== 'admin' && activePage === 'admin-modul') {
+    if (nextRole !== 'admin' && (activePage === 'admin-modul' || activePage === 'menu-kode')) {
       setActivePage('beranda');
     } else if (
       nextRole !== 'admin' &&
@@ -336,6 +353,8 @@ export default function App() {
         activePage === 'data-guru' ||
         activePage === 'data-pelatihan-guru' ||
         activePage === 'data-rapat-guru' ||
+        activePage === 'data-mgmp' ||
+        activePage === 'kalender-diknas' ||
         activePage === 'data-kelas' ||
         activePage === 'data-pelajaran' ||
         activePage === 'data-ekskul' ||
@@ -1058,6 +1077,209 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
+  async function addDiknasItem(payload: Omit<DiknasCalendarItem, 'id'>) {
+    const res = await fetch('/api/diknas-calendar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan agenda Kalender Diknas.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateDiknasItem(id: string, patch: Partial<DiknasCalendarItem>) {
+    const res = await fetch(`/api/diknas-calendar/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui agenda Kalender Diknas.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteDiknasItem(id: string) {
+    const res = await fetch(`/api/diknas-calendar/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addMgmp(payload: Omit<MgmpItem, 'id'>) {
+    const res = await fetch('/api/mgmp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menambahkan data MGMP.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateMgmp(id: string, patch: Partial<MgmpItem>) {
+    const res = await fetch(`/api/mgmp/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui data MGMP.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteMgmp(id: string) {
+    const res = await fetch(`/api/mgmp/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function registerMgmp(payload: Omit<MgmpRegistrationItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/mgmp-registrations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal mendaftar ke MGMP.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateMgmpRegistrationStatus(
+    id: string,
+    status: 'Terdaftar' | 'Dikonfirmasi'
+  ) {
+    const res = await fetch(`/api/mgmp-registrations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function deleteMgmpRegistration(id: string) {
+    const res = await fetch(`/api/mgmp-registrations/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addBkRequest(payload: Omit<CounselingRequestItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/bk/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal mengirim pengajuan konsultasi BK.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateBkRequest(id: string, patch: Partial<CounselingRequestItem>) {
+    const res = await fetch(`/api/bk/requests/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui pengajuan konsultasi BK.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteBkRequest(id: string) {
+    const res = await fetch(`/api/bk/requests/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addBkNote(payload: Omit<CounselingNoteItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/bk/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan catatan konsultasi BK.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateBkNote(id: string, patch: Partial<CounselingNoteItem>) {
+    const res = await fetch(`/api/bk/notes/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui catatan konsultasi BK.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteBkNote(id: string) {
+    const res = await fetch(`/api/bk/notes/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addBkCampus(payload: Omit<CampusInfoItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/bk/campuses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan data kampus.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateBkCampus(id: string, patch: Partial<CampusInfoItem>) {
+    const res = await fetch(`/api/bk/campuses/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui data kampus.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteBkCampus(id: string) {
+    const res = await fetch(`/api/bk/campuses/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addBkProgram(payload: Omit<BkServiceProgramItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/bk/programs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan program layanan BK.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateBkProgram(id: string, patch: Partial<BkServiceProgramItem>) {
+    const res = await fetch(`/api/bk/programs/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui program layanan BK.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteBkProgram(id: string) {
+    const res = await fetch(`/api/bk/programs/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
   async function addBlock(payload: Partial<NotionModuleBlock>) {
     const res = await fetch('/api/blocks', {
       method: 'POST',
@@ -1300,6 +1522,10 @@ export default function App() {
                   kaldik={scopedKaldik}
                   gallery={scopedGallery}
                   notifications={portal.notifications}
+                  attendance={portal.attendance || []}
+                  disciplineRecords={portal.disciplineRecords || []}
+                  classes={portal.classes || []}
+                  canAccessStaffMenus={canAccessStaffMenus}
                   isAdmin={isAdmin}
                   onNavigate={setActivePage}
                   onOpenNotifications={handleOpenNotifDrawer}
@@ -1443,6 +1669,34 @@ export default function App() {
                 />
               )}
 
+              {activePage === 'kalender-diknas' && canAccessStaffMenus && (
+                <DiknasCalendarView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  items={portal.diknasCalendar || []}
+                  canManage={canAccessStaffMenus}
+                  onAddItem={addDiknasItem}
+                  onUpdateItem={updateDiknasItem}
+                  onDeleteItem={deleteDiknasItem}
+                />
+              )}
+
+              {activePage === 'data-mgmp' && canAccessStaffMenus && (
+                <MgmpView
+                  schoolName={portal.settings.schoolName}
+                  mgmpGroups={portal.mgmpGroups || []}
+                  registrations={portal.mgmpRegistrations || []}
+                  teachers={portal.teachers || []}
+                  canManage={canAccessStaffMenus}
+                  onAddMgmp={addMgmp}
+                  onUpdateMgmp={updateMgmp}
+                  onDeleteMgmp={deleteMgmp}
+                  onRegisterMgmp={registerMgmp}
+                  onUpdateRegistrationStatus={updateMgmpRegistrationStatus}
+                  onDeleteRegistration={deleteMgmpRegistration}
+                />
+              )}
+
               {activePage === 'data-kelas' && canAccessStaffMenus && (
                 <ClassesView
                   schoolName={portal.settings.schoolName}
@@ -1574,6 +1828,34 @@ export default function App() {
                 />
               )}
 
+              {activePage === 'bimbingan-konseling' && (
+                <BimbinganKonselingView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  role={role}
+                  students={portal.students || []}
+                  teachers={portal.teachers || []}
+                  alumni={portal.alumni || []}
+                  requests={portal.counselingRequests || []}
+                  notes={portal.counselingNotes || []}
+                  campuses={portal.campusDirectory || []}
+                  programs={portal.bkPrograms || []}
+                  onAddRequest={addBkRequest}
+                  onUpdateRequest={updateBkRequest}
+                  onDeleteRequest={deleteBkRequest}
+                  onAddNote={addBkNote}
+                  onUpdateNote={updateBkNote}
+                  onDeleteNote={deleteBkNote}
+                  onAddCampus={addBkCampus}
+                  onUpdateCampus={updateBkCampus}
+                  onDeleteCampus={deleteBkCampus}
+                  onAddProgram={addBkProgram}
+                  onUpdateProgram={updateBkProgram}
+                  onDeleteProgram={deleteBkProgram}
+                  onOpenStudentProfile={canAccessStaffMenus ? handleOpenStudentProfile : undefined}
+                />
+              )}
+
               {activePage === 'tabel-kegiatan' && (
                 <ActivityTableView
                   selectedPeriod={selectedPeriod}
@@ -1645,6 +1927,14 @@ export default function App() {
                 />
               )}
 
+              {activePage === 'profil-sekolah' && (
+                <SchoolProfileView
+                  settings={portal.settings}
+                  role={role}
+                  onSaveSettings={saveSettings}
+                />
+              )}
+
               {activePage === 'unduh-arsip' && (
                 <ArchiveDownloadView
                   portal={portal}
@@ -1654,6 +1944,14 @@ export default function App() {
                   onAddArchive={addArchive}
                   onUpdateArchive={updateArchive}
                   onDeleteArchive={deleteArchive}
+                />
+              )}
+
+              {activePage === 'menu-kode' && isAdmin && (
+                <CodeRegistryView
+                  portal={portal}
+                  selectedPeriod={selectedPeriod}
+                  onNavigate={setActivePage}
                 />
               )}
 

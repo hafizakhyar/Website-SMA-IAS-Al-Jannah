@@ -1,0 +1,2666 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  BookOpen,
+  Building2,
+  CalendarClock,
+  Check,
+  ClipboardList,
+  ContactRound,
+  Download,
+  ExternalLink,
+  FileText,
+  GraduationCap,
+  HeartHandshake,
+  Lock,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Printer,
+  Search,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type {
+  AcademicPeriod,
+  AlumniItem,
+  BkProgramType,
+  BkServiceProgramItem,
+  CampusInfoItem,
+  CampusType,
+  CounselingCategory,
+  CounselingMode,
+  CounselingNoteItem,
+  CounselingNoteStatus,
+  CounselingRequestItem,
+  CounselingRequestStatus,
+  CounselingServiceType,
+  CounselingUrgency,
+  StudentItem,
+  TeacherStaffItem,
+  UserRole,
+} from '../types/portal';
+
+interface BimbinganKonselingViewProps {
+  schoolName: string;
+  selectedPeriod: AcademicPeriod;
+  role: UserRole;
+  students: StudentItem[];
+  teachers: TeacherStaffItem[];
+  alumni: AlumniItem[];
+  requests: CounselingRequestItem[];
+  notes: CounselingNoteItem[];
+  campuses: CampusInfoItem[];
+  programs: BkServiceProgramItem[];
+  onAddRequest: (payload: Omit<CounselingRequestItem, 'id' | 'createdAt'>) => Promise<void>;
+  onUpdateRequest: (id: string, patch: Partial<CounselingRequestItem>) => Promise<void>;
+  onDeleteRequest: (id: string) => Promise<void>;
+  onAddNote: (payload: Omit<CounselingNoteItem, 'id' | 'createdAt'>) => Promise<void>;
+  onUpdateNote: (id: string, patch: Partial<CounselingNoteItem>) => Promise<void>;
+  onDeleteNote: (id: string) => Promise<void>;
+  onAddCampus: (payload: Omit<CampusInfoItem, 'id' | 'createdAt'>) => Promise<void>;
+  onUpdateCampus: (id: string, patch: Partial<CampusInfoItem>) => Promise<void>;
+  onDeleteCampus: (id: string) => Promise<void>;
+  onAddProgram: (payload: Omit<BkServiceProgramItem, 'id' | 'createdAt'>) => Promise<void>;
+  onUpdateProgram: (id: string, patch: Partial<BkServiceProgramItem>) => Promise<void>;
+  onDeleteProgram: (id: string) => Promise<void>;
+  onOpenStudentProfile?: (studentName: string) => void;
+}
+
+type BkTab = 'pengajuan' | 'kampus' | 'catatan' | 'program';
+
+const COUNSELING_CATEGORIES: CounselingCategory[] = [
+  'Akademik & Belajar',
+  'Karier & Studi Lanjut',
+  'Pribadi & Sosial',
+  'Keluarga & Komunikasi',
+  'Karakter & Ibadah',
+];
+
+const SERVICE_TYPES: CounselingServiceType[] = [
+  'Konseling Individual',
+  'Bimbingan Karier & PTN',
+  'Konseling Kelompok',
+  'Home Visit / Wali Murid',
+  'Mediasi',
+];
+
+const CAMPUS_TYPES: CampusType[] = ['PTN', 'PTS', 'Kedinasan', 'PTKIN / UIN', 'Luar Negeri'];
+
+const BK_PROGRAM_TYPES: BkProgramType[] = [
+  'Layanan Karier & SNBP',
+  'Psikotes & Minat Bakat',
+  'Bimbingan Belajar',
+  'Parenting & Wali Murid',
+  'Jadwal Konselor',
+];
+
+const TIME_SLOTS = [
+  '08:00 - 08:45 WIB',
+  '09:30 - 10:15 WIB',
+  '10:30 - 11:15 WIB',
+  '13:00 - 13:45 WIB',
+  '14:00 - 14:45 WIB',
+];
+
+const COUNSELOR_PROFILES = [
+  {
+    nama: 'Ibu Nadia Rahmawati, S.Psi., M.Pd.',
+    peran: 'Koordinator Guru BK & Konselor Karier PTN',
+    jadwal: 'Senin–Jumat · 08:00 - 15:30 WIB',
+    noWa: '0812-8830-4510',
+  },
+  {
+    nama: 'Ustadz Ahmad Fauzi, S.Pd.I., M.Ag.',
+    peran: 'Konselor Pembinaan Karakter, Adab & Keluarga',
+    jadwal: 'Senin, Rabu, Jumat · 09:00 - 15:00 WIB',
+    noWa: '0813-7741-2290',
+  },
+];
+
+function buildWhatsAppHref(rawPhone: string, text: string): string {
+  const digits = rawPhone.replace(/[^\d]/g, '');
+  if (!digits) return '#';
+  const normalized = digits.startsWith('0')
+    ? `62${digits.slice(1)}`
+    : digits.startsWith('62')
+      ? digits
+      : `62${digits}`;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+}
+
+function escapeCsvCell(value: string): string {
+  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
+  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
+    return `"${clean.replace(/"/g, '""')}"`;
+  }
+  return clean;
+}
+
+function downloadCsv(filename: string, headers: string[], rows: string[][]) {
+  const csv =
+    '\uFEFF' +
+    [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.map(escapeCsvCell).join(','))].join(
+      '\n'
+    );
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function BimbinganKonselingView({
+  schoolName,
+  selectedPeriod,
+  role,
+  students,
+  teachers,
+  alumni,
+  requests,
+  notes,
+  campuses,
+  programs,
+  onAddRequest,
+  onUpdateRequest,
+  onDeleteRequest,
+  onAddNote,
+  onUpdateNote,
+  onDeleteNote,
+  onAddCampus,
+  onUpdateCampus,
+  onDeleteCampus,
+  onAddProgram,
+  onUpdateProgram,
+  onDeleteProgram,
+  onOpenStudentProfile,
+}: BimbinganKonselingViewProps) {
+  const canManage = role === 'admin' || role === 'guru';
+
+  const [activeTab, setActiveTab] = useState<BkTab>('pengajuan');
+  const [search, setSearch] = useState('');
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Filters
+  const [requestStatusFilter, setRequestStatusFilter] = useState<'Semua' | CounselingRequestStatus>(
+    'Semua'
+  );
+  const [campusTypeFilter, setCampusTypeFilter] = useState<'Semua' | CampusType>('Semua');
+  const [noteStatusFilter, setNoteStatusFilter] = useState<'Semua' | CounselingNoteStatus>('Semua');
+  const [noteCategoryFilter, setNoteCategoryFilter] = useState<'Semua' | CounselingCategory>(
+    'Semua'
+  );
+
+  // Student consultation request form
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const [showRequestForm, setShowRequestForm] = useState(role === 'siswa');
+  const [reqForm, setReqForm] = useState({
+    namaSiswa: '',
+    kelas: '12 IPA 1',
+    noWaSiswa: '',
+    topik: 'Karier & Studi Lanjut' as CounselingCategory,
+    judulKeluhan: '',
+    uraianSingkat: '',
+    konselorTujuan: COUNSELOR_PROFILES[0].nama,
+    tanggalPilihan: todayStr,
+    jamPilihan: TIME_SLOTS[1],
+    modeLayanan: 'Tatap Muka (Ruang BK)' as CounselingMode,
+    urgensi: 'Normal' as CounselingUrgency,
+  });
+
+  // Schedule/Reply modal for Guru BK on a request
+  const [schedulingRequest, setSchedulingRequest] = useState<CounselingRequestItem | null>(null);
+  const [scheduleDraft, setScheduleDraft] = useState({
+    status: 'Dijadwalkan' as CounselingRequestStatus,
+    tanggalPilihan: '',
+    jamPilihan: '',
+    lokasiAtauLink: '',
+    catatanKonselor: '',
+  });
+
+  // Counseling note form (Guru/Admin)
+  const [showNoteForm, setShowNoteForm] = useState(false);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [noteForm, setNoteForm] = useState({
+    kode: '',
+    tanggal: todayStr,
+    namaSiswa: '',
+    kelas: '12 IPA 1',
+    kategori: 'Karier & Studi Lanjut' as CounselingCategory,
+    jenisLayanan: 'Konseling Individual' as CounselingServiceType,
+    konselor: COUNSELOR_PROFILES[0].nama,
+    keluhanUtama: '',
+    ringkasanSesi: '',
+    tindakLanjut: '',
+    rekomendasiKampus: '',
+    status: 'Pemantauan' as CounselingNoteStatus,
+    terkaitPengajuanId: '',
+  });
+
+  // Campus form (Guru/Admin)
+  const [showCampusForm, setShowCampusForm] = useState(false);
+  const [editingCampusId, setEditingCampusId] = useState<string | null>(null);
+  const [campusForm, setCampusForm] = useState({
+    kode: '',
+    namaKampus: '',
+    singkatan: '',
+    jenis: 'PTN' as CampusType,
+    kotaProvinsi: '',
+    akreditasi: 'Unggul',
+    jalurMasuk: 'SNBP, SNBT, Mandiri',
+    prodiUnggulan: '',
+    infoBeasiswa: '',
+    kuotaPassingInfo: '',
+    kontakPmb: '',
+    websiteUrl: '',
+    catatanBk: '',
+  });
+
+  // BK Program form (Guru/Admin)
+  const [showProgramForm, setShowProgramForm] = useState(false);
+  const [programForm, setProgramForm] = useState({
+    judul: '',
+    jenis: 'Layanan Karier & SNBP' as BkProgramType,
+    sasaran: 'Seluruh Siswa Kelas XII',
+    tanggalAtauJadwal: '',
+    penanggungJawab: COUNSELOR_PROFILES[0].nama,
+    lokasi: 'Ruang Konseling BK',
+    deskripsi: '',
+    status: 'Terjadwal' as 'Aktif' | 'Terjadwal' | 'Selesai',
+  });
+
+  const counselorChoices = useMemo(() => {
+    const names = new Set(COUNSELOR_PROFILES.map((c) => c.nama));
+    for (const t of teachers) {
+      if (
+        t.jabatan.toLowerCase().includes('bk') ||
+        t.jabatan.toLowerCase().includes('konseling') ||
+        t.bidang.toLowerCase().includes('bk') ||
+        t.bidang.toLowerCase().includes('karakter')
+      ) {
+        names.add(t.nama);
+      }
+    }
+    return Array.from(names);
+  }, [teachers]);
+
+  const classOptions = useMemo(() => {
+    const set = new Set([
+      '10 X',
+      '10 Y',
+      '10 Z',
+      '11 IPA 1',
+      '11 IPA 2',
+      '11 IPS',
+      '12 IPA 1',
+      '12 IPA 2',
+      '12 IPS',
+    ]);
+    for (const s of students) {
+      if (s.kelas) set.add(s.kelas);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+  }, [students]);
+
+  const scopedRequests = useMemo(
+    () =>
+      requests.filter(
+        (r) =>
+          r.tahunAjaran === selectedPeriod.tahunAjaran && r.semester === selectedPeriod.semester
+      ),
+    [requests, selectedPeriod]
+  );
+
+  const scopedNotes = useMemo(
+    () =>
+      notes.filter(
+        (n) =>
+          n.tahunAjaran === selectedPeriod.tahunAjaran && n.semester === selectedPeriod.semester
+      ),
+    [notes, selectedPeriod]
+  );
+
+  const filteredRequests = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return scopedRequests
+      .filter((r) => (requestStatusFilter === 'Semua' ? true : r.status === requestStatusFilter))
+      .filter((r) => {
+        if (!q) return true;
+        return (
+          r.kode.toLowerCase().includes(q) ||
+          r.namaSiswa.toLowerCase().includes(q) ||
+          r.kelas.toLowerCase().includes(q) ||
+          r.topik.toLowerCase().includes(q) ||
+          r.judulKeluhan.toLowerCase().includes(q) ||
+          r.konselorTujuan.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  }, [scopedRequests, requestStatusFilter, search]);
+
+  const filteredCampuses = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return campuses
+      .filter((c) => (campusTypeFilter === 'Semua' ? true : c.jenis === campusTypeFilter))
+      .filter((c) => {
+        if (!q) return true;
+        return (
+          c.namaKampus.toLowerCase().includes(q) ||
+          c.singkatan.toLowerCase().includes(q) ||
+          c.kotaProvinsi.toLowerCase().includes(q) ||
+          c.prodiUnggulan.toLowerCase().includes(q) ||
+          c.jalurMasuk.toLowerCase().includes(q) ||
+          c.infoBeasiswa.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
+  }, [campuses, campusTypeFilter, search]);
+
+  const filteredNotes = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return scopedNotes
+      .filter((n) => (noteStatusFilter === 'Semua' ? true : n.status === noteStatusFilter))
+      .filter((n) => (noteCategoryFilter === 'Semua' ? true : n.kategori === noteCategoryFilter))
+      .filter((n) => {
+        if (!q) return true;
+        return (
+          n.kode.toLowerCase().includes(q) ||
+          n.namaSiswa.toLowerCase().includes(q) ||
+          n.kelas.toLowerCase().includes(q) ||
+          n.keluhanUtama.toLowerCase().includes(q) ||
+          n.ringkasanSesi.toLowerCase().includes(q) ||
+          n.tindakLanjut.toLowerCase().includes(q) ||
+          (n.rekomendasiKampus || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  }, [scopedNotes, noteStatusFilter, noteCategoryFilter, search]);
+
+  const filteredPrograms = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return programs.filter((p) => {
+      if (!q) return true;
+      return (
+        p.judul.toLowerCase().includes(q) ||
+        p.jenis.toLowerCase().includes(q) ||
+        p.sasaran.toLowerCase().includes(q) ||
+        p.penanggungJawab.toLowerCase().includes(q) ||
+        p.deskripsi.toLowerCase().includes(q)
+      );
+    });
+  }, [programs, search]);
+
+  const alumniCountByCampus = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of campuses) {
+      const fullKey = c.namaKampus.toLowerCase();
+      const shortKey = c.singkatan.toLowerCase();
+      const count = alumni.filter((al) => {
+        const k = al.kampus.toLowerCase();
+        return k.includes(fullKey) || (shortKey.length >= 2 && k.includes(shortKey));
+      }).length;
+      map.set(c.id, count);
+    }
+    return map;
+  }, [campuses, alumni]);
+
+  const summary = useMemo(() => {
+    const menunggu = scopedRequests.filter((r) => r.status === 'Menunggu Konfirmasi').length;
+    const terjadwal = scopedRequests.filter((r) => r.status === 'Dijadwalkan').length;
+    const catatanAktif = scopedNotes.filter((n) => n.status !== 'Tuntas').length;
+    return {
+      totalPengajuan: scopedRequests.length,
+      menunggu,
+      terjadwal,
+      totalKampus: campuses.length,
+      totalCatatan: scopedNotes.length,
+      catatanAktif,
+    };
+  }, [scopedRequests, scopedNotes, campuses]);
+
+  function handleStudentNameChange(name: string) {
+    const matched = students.find(
+      (s) => s.nama.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    setReqForm((prev) => ({
+      ...prev,
+      namaSiswa: name,
+      kelas: matched ? matched.kelas : prev.kelas,
+    }));
+  }
+
+  function handleNoteStudentNameChange(name: string) {
+    const matched = students.find(
+      (s) => s.nama.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    setNoteForm((prev) => ({
+      ...prev,
+      namaSiswa: name,
+      kelas: matched ? matched.kelas : prev.kelas,
+    }));
+  }
+
+  async function handleSubmitRequest(e: FormEvent) {
+    e.preventDefault();
+    if (!reqForm.namaSiswa.trim() || !reqForm.judulKeluhan.trim()) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const nextCode = `AJU-BK-${String(requests.length + 1).padStart(2, '0')}`;
+      await onAddRequest({
+        kode: nextCode,
+        tahunAjaran: selectedPeriod.tahunAjaran,
+        semester: selectedPeriod.semester,
+        namaSiswa: reqForm.namaSiswa.trim(),
+        kelas: reqForm.kelas,
+        noWaSiswa: reqForm.noWaSiswa.trim(),
+        topik: reqForm.topik,
+        judulKeluhan: reqForm.judulKeluhan.trim(),
+        uraianSingkat: reqForm.uraianSingkat.trim(),
+        konselorTujuan: reqForm.konselorTujuan,
+        tanggalPilihan: reqForm.tanggalPilihan,
+        jamPilihan: reqForm.jamPilihan,
+        modeLayanan: reqForm.modeLayanan,
+        urgensi: reqForm.urgensi,
+        status: 'Menunggu Konfirmasi',
+      });
+      setReqForm((prev) => ({
+        ...prev,
+        judulKeluhan: '',
+        uraianSingkat: '',
+      }));
+      setShowRequestForm(false);
+      setFeedback({
+        type: 'ok',
+        text: 'Pengajuan konsultasi BK berhasil dikirim. Guru BK akan mengonfirmasi jadwal sesi Anda.',
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal mengirim pengajuan konsultasi.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function openScheduleModal(req: CounselingRequestItem) {
+    setSchedulingRequest(req);
+    setScheduleDraft({
+      status: req.status === 'Menunggu Konfirmasi' ? 'Dijadwalkan' : req.status,
+      tanggalPilihan: req.tanggalPilihan,
+      jamPilihan: req.jamPilihan,
+      lokasiAtauLink:
+        req.lokasiAtauLink ||
+        (req.modeLayanan === 'Daring (Video / WA)'
+          ? 'https://meet.google.com/'
+          : 'Ruang Konseling BK Lt. 1'),
+      catatanKonselor: req.catatanKonselor || '',
+    });
+  }
+
+  async function handleSaveSchedule(e: FormEvent) {
+    e.preventDefault();
+    if (!schedulingRequest) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      await onUpdateRequest(schedulingRequest.id, scheduleDraft);
+      setSchedulingRequest(null);
+      setFeedback({ type: 'ok', text: 'Status dan jadwal konsultasi berhasil diperbarui.' });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal memperbarui jadwal konsultasi.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleConvertRequestToNote(req: CounselingRequestItem) {
+    const year = new Date().getFullYear();
+    setEditingNoteId(null);
+    setNoteForm({
+      kode: `BK-${year}-${String(notes.length + 1).padStart(2, '0')}`,
+      tanggal: req.tanggalPilihan || todayStr,
+      namaSiswa: req.namaSiswa,
+      kelas: req.kelas,
+      kategori: req.topik,
+      jenisLayanan:
+        req.topik === 'Karier & Studi Lanjut' ? 'Bimbingan Karier & PTN' : 'Konseling Individual',
+      konselor: req.konselorTujuan,
+      keluhanUtama: req.judulKeluhan,
+      ringkasanSesi: req.uraianSingkat || '',
+      tindakLanjut: req.catatanKonselor || '',
+      rekomendasiKampus: '',
+      status: 'Pemantauan',
+      terkaitPengajuanId: req.id,
+    });
+    setActiveTab('catatan');
+    setShowNoteForm(true);
+  }
+
+  function openEditNote(note: CounselingNoteItem) {
+    setEditingNoteId(note.id);
+    setNoteForm({
+      kode: note.kode,
+      tanggal: note.tanggal,
+      namaSiswa: note.namaSiswa,
+      kelas: note.kelas,
+      kategori: note.kategori,
+      jenisLayanan: note.jenisLayanan,
+      konselor: note.konselor,
+      keluhanUtama: note.keluhanUtama,
+      ringkasanSesi: note.ringkasanSesi,
+      tindakLanjut: note.tindakLanjut,
+      rekomendasiKampus: note.rekomendasiKampus || '',
+      status: note.status,
+      terkaitPengajuanId: note.terkaitPengajuanId || '',
+    });
+    setShowNoteForm(true);
+  }
+
+  async function handleSaveNote(e: FormEvent) {
+    e.preventDefault();
+    if (!noteForm.namaSiswa.trim() || !noteForm.keluhanUtama.trim()) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const year = new Date().getFullYear();
+      const payload = {
+        kode: noteForm.kode.trim() || `BK-${year}-${String(notes.length + 1).padStart(2, '0')}`,
+        tahunAjaran: selectedPeriod.tahunAjaran,
+        semester: selectedPeriod.semester,
+        tanggal: noteForm.tanggal || todayStr,
+        namaSiswa: noteForm.namaSiswa.trim(),
+        kelas: noteForm.kelas,
+        kategori: noteForm.kategori,
+        jenisLayanan: noteForm.jenisLayanan,
+        konselor: noteForm.konselor,
+        keluhanUtama: noteForm.keluhanUtama.trim(),
+        ringkasanSesi: noteForm.ringkasanSesi.trim(),
+        tindakLanjut: noteForm.tindakLanjut.trim(),
+        rekomendasiKampus: noteForm.rekomendasiKampus.trim(),
+        status: noteForm.status,
+        ...(noteForm.terkaitPengajuanId ? { terkaitPengajuanId: noteForm.terkaitPengajuanId } : {}),
+      };
+      if (editingNoteId) {
+        await onUpdateNote(editingNoteId, payload);
+        setFeedback({ type: 'ok', text: 'Catatan konsultasi BK diperbarui.' });
+      } else {
+        await onAddNote(payload);
+        if (noteForm.terkaitPengajuanId) {
+          await onUpdateRequest(noteForm.terkaitPengajuanId, { status: 'Selesai' });
+        }
+        setFeedback({ type: 'ok', text: 'Catatan konsultasi BK berhasil disimpan.' });
+      }
+      setShowNoteForm(false);
+      setEditingNoteId(null);
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan catatan konsultasi.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function openNewCampusForm() {
+    setEditingCampusId(null);
+    setCampusForm({
+      kode: `PT-${String(campuses.length + 1).padStart(2, '0')}`,
+      namaKampus: '',
+      singkatan: '',
+      jenis: 'PTN',
+      kotaProvinsi: '',
+      akreditasi: 'Unggul',
+      jalurMasuk: 'SNBP, SNBT, Mandiri',
+      prodiUnggulan: '',
+      infoBeasiswa: '',
+      kuotaPassingInfo: '',
+      kontakPmb: '',
+      websiteUrl: '',
+      catatanBk: '',
+    });
+    setShowCampusForm(true);
+  }
+
+  function openEditCampus(campus: CampusInfoItem) {
+    setEditingCampusId(campus.id);
+    setCampusForm({
+      kode: campus.kode,
+      namaKampus: campus.namaKampus,
+      singkatan: campus.singkatan,
+      jenis: campus.jenis,
+      kotaProvinsi: campus.kotaProvinsi,
+      akreditasi: campus.akreditasi,
+      jalurMasuk: campus.jalurMasuk,
+      prodiUnggulan: campus.prodiUnggulan,
+      infoBeasiswa: campus.infoBeasiswa,
+      kuotaPassingInfo: campus.kuotaPassingInfo,
+      kontakPmb: campus.kontakPmb || '',
+      websiteUrl: campus.websiteUrl || '',
+      catatanBk: campus.catatanBk || '',
+    });
+    setShowCampusForm(true);
+  }
+
+  async function handleSaveCampus(e: FormEvent) {
+    e.preventDefault();
+    if (!campusForm.namaKampus.trim() || !campusForm.prodiUnggulan.trim()) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const payload = {
+        kode: campusForm.kode.trim() || `PT-${String(campuses.length + 1).padStart(2, '0')}`,
+        namaKampus: campusForm.namaKampus.trim(),
+        singkatan: campusForm.singkatan.trim() || campusForm.namaKampus.trim().slice(0, 10),
+        jenis: campusForm.jenis,
+        kotaProvinsi: campusForm.kotaProvinsi.trim() || 'Indonesia',
+        akreditasi: campusForm.akreditasi.trim() || 'Unggul',
+        jalurMasuk: campusForm.jalurMasuk.trim() || 'SNBP, SNBT, Mandiri',
+        prodiUnggulan: campusForm.prodiUnggulan.trim(),
+        infoBeasiswa: campusForm.infoBeasiswa.trim(),
+        kuotaPassingInfo: campusForm.kuotaPassingInfo.trim(),
+        kontakPmb: campusForm.kontakPmb.trim(),
+        websiteUrl: campusForm.websiteUrl.trim(),
+        catatanBk: campusForm.catatanBk.trim(),
+      };
+      if (editingCampusId) {
+        await onUpdateCampus(editingCampusId, payload);
+        setFeedback({ type: 'ok', text: 'Data kampus berhasil diperbarui.' });
+      } else {
+        await onAddCampus(payload);
+        setFeedback({ type: 'ok', text: 'Data kampus baru berhasil ditambahkan ke direktori BK.' });
+      }
+      setShowCampusForm(false);
+      setEditingCampusId(null);
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan data kampus.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSaveProgram(e: FormEvent) {
+    e.preventDefault();
+    if (!programForm.judul.trim()) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      await onAddProgram({
+        kode: `PRG-BK-${String(programs.length + 1).padStart(2, '0')}`,
+        judul: programForm.judul.trim(),
+        jenis: programForm.jenis,
+        sasaran: programForm.sasaran.trim() || 'Seluruh Siswa',
+        tanggalAtauJadwal: programForm.tanggalAtauJadwal.trim() || 'Terjadwal',
+        penanggungJawab: programForm.penanggungJawab,
+        lokasi: programForm.lokasi.trim() || 'Ruang BK / Aula',
+        deskripsi: programForm.deskripsi.trim(),
+        status: programForm.status,
+      });
+      setProgramForm({
+        judul: '',
+        jenis: 'Layanan Karier & SNBP',
+        sasaran: 'Seluruh Siswa Kelas XII',
+        tanggalAtauJadwal: '',
+        penanggungJawab: COUNSELOR_PROFILES[0].nama,
+        lokasi: 'Ruang Konseling BK',
+        deskripsi: '',
+        status: 'Terjadwal',
+      });
+      setShowProgramForm(false);
+      setFeedback({ type: 'ok', text: 'Agenda program layanan BK berhasil ditambahkan.' });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan program BK.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleConsultCampus(campus: CampusInfoItem) {
+    setActiveTab('pengajuan');
+    setShowRequestForm(true);
+    setReqForm((prev) => ({
+      ...prev,
+      topik: 'Karier & Studi Lanjut',
+      judulKeluhan: `Konsultasi Peluang Masuk & Pemilihan Prodi di ${campus.namaKampus} (${campus.singkatan})`,
+      uraianSingkat: `Ingin berkonsultasi mengenai jalur ${campus.jalurMasuk}, syarat nilai rapor/UTBK, serta peluang beasiswa di ${campus.namaKampus}.`,
+    }));
+  }
+
+  function handleExportActiveTabCsv() {
+    if (activeTab === 'kampus') {
+      downloadCsv(
+        `data-kampus-bk-${new Date().toISOString().slice(0, 10)}.csv`,
+        [
+          'Kode',
+          'Nama Kampus',
+          'Singkatan',
+          'Jenis',
+          'Kota/Provinsi',
+          'Akreditasi',
+          'Jalur Masuk',
+          'Prodi Unggulan',
+          'Beasiswa',
+          'Info Nilai/Keketatan',
+          'Website',
+        ],
+        filteredCampuses.map((c) => [
+          c.kode,
+          c.namaKampus,
+          c.singkatan,
+          c.jenis,
+          c.kotaProvinsi,
+          c.akreditasi,
+          c.jalurMasuk,
+          c.prodiUnggulan,
+          c.infoBeasiswa,
+          c.kuotaPassingInfo,
+          c.websiteUrl || '',
+        ])
+      );
+      return;
+    }
+
+    if (activeTab === 'catatan' && canManage) {
+      downloadCsv(
+        `catatan-konsultasi-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+        [
+          'Kode',
+          'Tanggal',
+          'Nama Siswa',
+          'Kelas',
+          'Kategori',
+          'Jenis Layanan',
+          'Konselor',
+          'Topik Utama',
+          'Ringkasan Sesi',
+          'Tindak Lanjut',
+          'Rekomendasi Kampus',
+          'Status',
+        ],
+        filteredNotes.map((n) => [
+          n.kode,
+          n.tanggal,
+          n.namaSiswa,
+          n.kelas,
+          n.kategori,
+          n.jenisLayanan,
+          n.konselor,
+          n.keluhanUtama,
+          n.ringkasanSesi,
+          n.tindakLanjut,
+          n.rekomendasiKampus || '',
+          n.status,
+        ])
+      );
+      return;
+    }
+
+    downloadCsv(
+      `pengajuan-konsultasi-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+      [
+        'Kode',
+        'Tanggal Pilihan',
+        'Jam',
+        'Nama Siswa',
+        'Kelas',
+        'Topik',
+        'Judul Konsultasi',
+        'Konselor Tujuan',
+        'Mode',
+        'Urgensi',
+        'Status',
+        'Catatan Konselor',
+      ],
+      filteredRequests.map((r) => [
+        r.kode,
+        r.tanggalPilihan,
+        r.jamPilihan,
+        r.namaSiswa,
+        r.kelas,
+        r.topik,
+        r.judulKeluhan,
+        r.konselorTujuan,
+        r.modeLayanan,
+        r.urgensi,
+        r.status,
+        r.catatanKonselor || '',
+      ])
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18]">
+            Bimbingan Konseling (BK)
+          </h1>
+          <p className="mt-1 text-sm text-[#6B675F]">
+            Pengajuan konsultasi siswa, direktori perguruan tinggi &amp; beasiswa, catatan sesi konseling, dan program layanan BK.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('pengajuan');
+              setShowRequestForm(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Ajukan Konsultasi
+          </button>
+          <button
+            type="button"
+            onClick={handleExportActiveTabCsv}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Unduh CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Cetak
+          </button>
+        </div>
+      </div>
+
+      {/* Print Letterhead */}
+      <div className="hidden print:block border-b-2 border-[#1C1B18] pb-3 text-center">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740]">{schoolName}</p>
+        <h2 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18]">
+          Laporan Layanan Bimbingan Konseling · TA {selectedPeriod.tahunAjaran} ({selectedPeriod.semester})
+        </h2>
+      </div>
+
+      {/* Summary Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">Pengajuan Masuk</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+            {summary.totalPengajuan}
+          </p>
+          <p className="mt-1 text-[11px] text-amber-700 tabular-nums">
+            {summary.menunggu} menunggu konfirmasi
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">Sesi Terjadwal</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+            {summary.terjadwal}
+          </p>
+          <p className="mt-1 text-[11px] text-[#6B675F]">Tatap muka &amp; daring</p>
+        </div>
+
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">Direktori Kampus</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+            {summary.totalKampus}
+          </p>
+          <p className="mt-1 text-[11px] text-[#6B675F]">PTN, Kedinasan &amp; Luar Negeri</p>
+        </div>
+
+        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+          <p className="text-xs font-medium text-[#6B675F]">
+            {canManage ? 'Catatan Konseling' : 'Layanan & Program BK'}
+          </p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+            {canManage ? summary.totalCatatan : programs.length}
+          </p>
+          <p className="mt-1 text-[11px] text-[#6B675F] tabular-nums">
+            {canManage ? `${summary.catatanAktif} dalam pemantauan` : 'Agenda karier & psikotes'}
+          </p>
+        </div>
+      </div>
+
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-xs font-medium print:hidden ${
+            feedback.type === 'ok'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-rose-200 bg-rose-50 text-rose-900'
+          }`}
+        >
+          <span>{feedback.text}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="rounded p-1 hover:bg-black/5"
+            aria-label="Tutup pesan"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Navigation Tabs + Global Search */}
+      <section className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3 print:hidden">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('pengajuan')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'pengajuan'
+                  ? 'bg-white text-[#1C1B18] shadow-xs'
+                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+              }`}
+            >
+              <Send className="h-3.5 w-3.5" />
+              Pengajuan Konsultasi
+              <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                ({scopedRequests.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('kampus')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'kampus'
+                  ? 'bg-white text-[#1C1B18] shadow-xs'
+                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+              }`}
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              Data Kampus
+              <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                ({campuses.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('catatan')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'catatan'
+                  ? 'bg-white text-[#1C1B18] shadow-xs'
+                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Catatan Konsultasi
+              {canManage && (
+                <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  ({scopedNotes.length})
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('program')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'program'
+                  ? 'bg-white text-[#1C1B18] shadow-xs'
+                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Program &amp; Layanan BK
+            </button>
+          </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                activeTab === 'kampus'
+                  ? 'Cari kampus, prodi, jalur, kota...'
+                  : activeTab === 'catatan'
+                    ? 'Cari siswa, kode BK, tindak lanjut...'
+                    : 'Cari siswa, topik, atau konselor...'
+              }
+              className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-8 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* TAB 1: PENGAJUAN KONSULTASI SISWA */}
+      {activeTab === 'pengajuan' && (
+        <div className="space-y-5">
+          {showRequestForm && (
+            <form
+              onSubmit={handleSubmitRequest}
+              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] pb-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-[#1C1B18]">
+                    Formulir Pengajuan Konsultasi BK
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#6B675F]">
+                    Siswa dapat memilih konselor, topik, jadwal, dan mode layanan (tatap muka Ruang BK atau daring).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRequestForm(false)}
+                  className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                  aria-label="Tutup form"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Nama Lengkap Siswa *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    list="bk-students-datalist"
+                    value={reqForm.namaSiswa}
+                    onChange={(e) => handleStudentNameChange(e.target.value)}
+                    placeholder="Ketik atau pilih nama siswa"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                  <datalist id="bk-students-datalist">
+                    {students.map((s) => (
+                      <option key={s.id} value={s.nama}>
+                        {s.kelas}
+                      </option>
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Kelas *</label>
+                  <select
+                    value={reqForm.kelas}
+                    onChange={(e) => setReqForm((p) => ({ ...p, kelas: e.target.value }))}
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    {classOptions.map((cls) => (
+                      <option key={cls} value={cls}>
+                        {cls}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Nomor WA (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reqForm.noWaSiswa}
+                    onChange={(e) => setReqForm((p) => ({ ...p, noWaSiswa: e.target.value }))}
+                    placeholder="08xx-xxxx-xxxx"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Kategori / Bidang Konsultasi *
+                  </label>
+                  <select
+                    value={reqForm.topik}
+                    onChange={(e) =>
+                      setReqForm((p) => ({ ...p, topik: e.target.value as CounselingCategory }))
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    {COUNSELING_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Guru BK Tujuan *
+                  </label>
+                  <select
+                    value={reqForm.konselorTujuan}
+                    onChange={(e) =>
+                      setReqForm((p) => ({ ...p, konselorTujuan: e.target.value }))
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    {counselorChoices.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Mode Konsultasi
+                  </label>
+                  <select
+                    value={reqForm.modeLayanan}
+                    onChange={(e) =>
+                      setReqForm((p) => ({ ...p, modeLayanan: e.target.value as CounselingMode }))
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    <option value="Tatap Muka (Ruang BK)">Tatap Muka (Ruang BK)</option>
+                    <option value="Daring (Video / WA)">Daring (Video / WA)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Tanggal Pilihan *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={reqForm.tanggalPilihan}
+                    onChange={(e) =>
+                      setReqForm((p) => ({ ...p, tanggalPilihan: e.target.value }))
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Sesi Waktu</label>
+                  <select
+                    value={reqForm.jamPilihan}
+                    onChange={(e) => setReqForm((p) => ({ ...p, jamPilihan: e.target.value }))}
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    {TIME_SLOTS.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Tingkat Urgensi
+                  </label>
+                  <select
+                    value={reqForm.urgensi}
+                    onChange={(e) =>
+                      setReqForm((p) => ({ ...p, urgensi: e.target.value as CounselingUrgency }))
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    <option value="Normal">Normal</option>
+                    <option value="Prioritas">Prioritas</option>
+                    <option value="Mendesak">Mendesak (Butuh Segera)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">
+                  Judul / Topik Utama Konsultasi *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={reqForm.judulKeluhan}
+                  onChange={(e) => setReqForm((p) => ({ ...p, judulKeluhan: e.target.value }))}
+                  placeholder="Contoh: Rasionalisasi pilihan jurusan SNBP atau strategi manajemen waktu belajar"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">
+                  Uraian Singkat (Bersifat Rahasia untuk Guru BK)
+                </label>
+                <textarea
+                  rows={3}
+                  value={reqForm.uraianSingkat}
+                  onChange={(e) => setReqForm((p) => ({ ...p, uraianSingkat: e.target.value }))}
+                  placeholder="Ceritakan konteks singkat atau hal yang ingin didiskusikan bersama konselor..."
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p className="text-[11px] text-[#6B675F]">
+                  Seluruh materi konsultasi dilindungi asas kerahasiaan Bimbingan Konseling sekolah.
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowRequestForm(false)}
+                    className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {submitting ? 'Mengirim...' : 'Kirim Pengajuan Konsultasi'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {/* Filter Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+              {(
+                ['Semua', 'Menunggu Konfirmasi', 'Dijadwalkan', 'Selesai', 'Dibatalkan'] as const
+              ).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setRequestStatusFilter(st)}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    requestStatusFilter === st
+                      ? 'bg-white text-[#1C1B18] shadow-xs'
+                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            {!showRequestForm && (
+              <button
+                type="button"
+                onClick={() => setShowRequestForm(true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Buat Pengajuan Baru
+              </button>
+            )}
+          </div>
+
+          {/* Requests Table */}
+          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+            {filteredRequests.length === 0 ? (
+              <div className="px-6 py-12 text-center space-y-2">
+                <p className="text-sm font-semibold text-[#1C1B18]">
+                  Belum ada pengajuan konsultasi pada filter ini
+                </p>
+                <p className="text-xs text-[#6B675F]">
+                  Klik tombol Ajukan Konsultasi untuk menjadwalkan sesi bersama Guru BK.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                      <th className="px-4 py-3 whitespace-nowrap">Kode &amp; Jadwal</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Siswa &amp; Kelas</th>
+                      <th className="px-4 py-3">Topik &amp; Agenda Konsultasi</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Konselor &amp; Mode</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Status &amp; Tanggapan</th>
+                      {canManage && (
+                        <th className="px-4 py-3 text-right whitespace-nowrap print:hidden">Aksi</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E7E5E0]">
+                    {filteredRequests.map((req) => (
+                      <tr key={req.id} className="transition-colors hover:bg-[#FAF9F7]/70">
+                        <td className="px-4 py-3 align-top whitespace-nowrap">
+                          <p className="font-mono font-semibold text-[#1C1B18] tabular-nums">
+                            {req.kode}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] text-[#4A4740] tabular-nums">
+                            {req.tanggalPilihan}
+                          </p>
+                          <p className="text-[11px] text-[#6B675F] tabular-nums">
+                            {req.jamPilihan}
+                          </p>
+                        </td>
+
+                        <td className="px-4 py-3 align-top whitespace-nowrap">
+                          {canManage && onOpenStudentProfile ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenStudentProfile(req.namaSiswa)}
+                              className="inline-flex items-center gap-1 font-semibold text-[#1C1B18] hover:text-teal-700 hover:underline text-left"
+                            >
+                              {req.namaSiswa}
+                              <ContactRound className="h-3 w-3 text-[#6B675F]" />
+                            </button>
+                          ) : (
+                            <p className="font-semibold text-[#1C1B18]">{req.namaSiswa}</p>
+                          )}
+                          <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                            {req.kelas}
+                            {req.noWaSiswa ? ` · ${req.noWaSiswa}` : ''}
+                          </p>
+                        </td>
+
+                        <td className="px-4 py-3 align-top min-w-[240px]">
+                          <p className="text-[11px] font-medium text-teal-700">
+                            {req.topik} · {req.urgensi}
+                          </p>
+                          <p className="mt-0.5 font-semibold text-[#1C1B18]">{req.judulKeluhan}</p>
+                          {req.uraianSingkat && (
+                            <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                              {canManage
+                                ? req.uraianSingkat
+                                : 'Rincian pengajuan tersimpan aman untuk ditinjau Guru BK.'}
+                            </p>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3 align-top whitespace-nowrap">
+                          <p className="font-medium text-[#1C1B18]">{req.konselorTujuan}</p>
+                          <p className="mt-0.5 text-[11px] text-[#6B675F]">{req.modeLayanan}</p>
+                          {req.lokasiAtauLink && (
+                            <p className="mt-0.5 text-[11px] text-[#4A4740]">{req.lokasiAtauLink}</p>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3 align-top min-w-[180px]">
+                          <p
+                            className={`font-semibold ${
+                              req.status === 'Dijadwalkan'
+                                ? 'text-teal-700'
+                                : req.status === 'Selesai'
+                                  ? 'text-emerald-700'
+                                  : req.status === 'Dibatalkan'
+                                    ? 'text-rose-700'
+                                    : 'text-amber-700'
+                            }`}
+                          >
+                            {req.status}
+                          </p>
+                          {req.catatanKonselor && (
+                            <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                              {req.catatanKonselor}
+                            </p>
+                          )}
+                        </td>
+
+                        {canManage && (
+                          <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
+                            <div className="inline-flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openScheduleModal(req)}
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                              >
+                                <CalendarClock className="h-3 w-3" />
+                                Jadwalkan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleConvertRequestToNote(req)}
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-teal-700 hover:bg-[#F4F3F0]"
+                                title="Catat hasil sesi ke Catatan Konsultasi"
+                              >
+                                <ClipboardList className="h-3 w-3" />
+                                Catat Sesi
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void onDeleteRequest(req.id)}
+                                className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                                title="Hapus pengajuan"
+                                aria-label="Hapus pengajuan"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 2: DATA KAMPUS */}
+      {activeTab === 'kampus' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+              {(['Semua', ...CAMPUS_TYPES] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setCampusTypeFilter(type)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    campusTypeFilter === type
+                      ? 'bg-white text-[#1C1B18] shadow-xs'
+                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  }`}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
+
+            {canManage && (
+              <button
+                type="button"
+                onClick={openNewCampusForm}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Data Kampus
+              </button>
+            )}
+          </div>
+
+          {canManage && showCampusForm && (
+            <form
+              onSubmit={handleSaveCampus}
+              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+            >
+              <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+                <h2 className="text-sm font-semibold text-[#1C1B18]">
+                  {editingCampusId ? 'Sunting Data Kampus' : 'Tambah Referensi Perguruan Tinggi'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCampusForm(false);
+                    setEditingCampusId(null);
+                  }}
+                  className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Kode Kampus</label>
+                  <input
+                    type="text"
+                    value={campusForm.kode}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, kode: e.target.value }))}
+                    placeholder="PT-09"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Nama Perguruan Tinggi *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={campusForm.namaKampus}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, namaKampus: e.target.value }))}
+                    placeholder="Contoh: Institut Teknologi Sepuluh Nopember"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Singkatan</label>
+                  <input
+                    type="text"
+                    value={campusForm.singkatan}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, singkatan: e.target.value }))}
+                    placeholder="ITS"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Jenis Kampus</label>
+                  <select
+                    value={campusForm.jenis}
+                    onChange={(e) =>
+                      setCampusForm((p) => ({ ...p, jenis: e.target.value as CampusType }))
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    {CAMPUS_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Kota / Provinsi</label>
+                  <input
+                    type="text"
+                    value={campusForm.kotaProvinsi}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, kotaProvinsi: e.target.value }))}
+                    placeholder="Surabaya, Jawa Timur"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Akreditasi</label>
+                  <input
+                    type="text"
+                    value={campusForm.akreditasi}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, akreditasi: e.target.value }))}
+                    placeholder="Unggul"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Website PMB (https://...)
+                  </label>
+                  <input
+                    type="url"
+                    value={campusForm.websiteUrl}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, websiteUrl: e.target.value }))}
+                    placeholder="https://www.its.ac.id/admission"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Jalur Masuk</label>
+                  <input
+                    type="text"
+                    value={campusForm.jalurMasuk}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, jalurMasuk: e.target.value }))}
+                    placeholder="SNBP, SNBT, Seleksi Mandiri"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Acuan Rapor / Keketatan
+                  </label>
+                  <input
+                    type="text"
+                    value={campusForm.kuotaPassingInfo}
+                    onChange={(e) =>
+                      setCampusForm((p) => ({ ...p, kuotaPassingInfo: e.target.value }))
+                    }
+                    placeholder="Rekomendasi rapor >= 87 · UTBK target 650+"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">
+                  Program Studi Unggulan *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={campusForm.prodiUnggulan}
+                  onChange={(e) => setCampusForm((p) => ({ ...p, prodiUnggulan: e.target.value }))}
+                  placeholder="Teknik Informatika, Teknik Elektro, Arsitektur, Sistem Informasi"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Info Beasiswa</label>
+                  <input
+                    type="text"
+                    value={campusForm.infoBeasiswa}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, infoBeasiswa: e.target.value }))}
+                    placeholder="KIP-Kuliah, Beasiswa Prestasi, dll."
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Catatan Konselor BK
+                  </label>
+                  <input
+                    type="text"
+                    value={campusForm.catatanBk}
+                    onChange={(e) => setCampusForm((p) => ({ ...p, catatanBk: e.target.value }))}
+                    placeholder="Saran persiapan portofolio atau syarat khusus"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCampusForm(false);
+                    setEditingCampusId(null);
+                  }}
+                  className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                >
+                  {submitting ? 'Menyimpan...' : editingCampusId ? 'Simpan Perubahan' : 'Simpan Kampus'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Campus Directory Table */}
+          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+            {filteredCampuses.length === 0 ? (
+              <div className="px-6 py-12 text-center space-y-2">
+                <p className="text-sm font-semibold text-[#1C1B18]">
+                  Tidak ada data kampus yang cocok dengan pencarian
+                </p>
+                <p className="text-xs text-[#6B675F]">
+                  Ubah filter kategori kampus atau kata kunci program studi.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                      <th className="px-4 py-3 whitespace-nowrap">Perguruan Tinggi</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Jalur &amp; Akreditasi</th>
+                      <th className="px-4 py-3">Program Studi Unggulan</th>
+                      <th className="px-4 py-3">Beasiswa &amp; Acuan BK</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap print:hidden">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E7E5E0]">
+                    {filteredCampuses.map((c) => {
+                      const alumniCount = alumniCountByCampus.get(c.id) || 0;
+                      return (
+                        <tr key={c.id} className="transition-colors hover:bg-[#FAF9F7]/70">
+                          <td className="px-4 py-3 align-top min-w-[210px]">
+                            <p className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                              {c.kode} · {c.jenis}
+                            </p>
+                            <p className="mt-0.5 font-semibold text-[#1C1B18]">
+                              {c.namaKampus} ({c.singkatan})
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[#6B675F]">{c.kotaProvinsi}</p>
+                            {alumniCount > 0 && (
+                              <p className="mt-1 font-mono text-[11px] font-medium text-teal-700 tabular-nums">
+                                {alumniCount} alumni Al-Jannah tercatat
+                              </p>
+                            )}
+                          </td>
+
+                          <td className="px-4 py-3 align-top min-w-[175px]">
+                            <p className="font-semibold text-[#1C1B18]">
+                              Akreditasi {c.akreditasi}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[#4A4740]">{c.jalurMasuk}</p>
+                            <p className="mt-1 text-[11px] text-[#6B675F]">{c.kuotaPassingInfo}</p>
+                          </td>
+
+                          <td className="px-4 py-3 align-top min-w-[220px]">
+                            <p className="leading-relaxed text-[#1C1B18]">{c.prodiUnggulan}</p>
+                            {c.catatanBk && (
+                              <p className="mt-1 text-[11px] leading-relaxed text-[#6B675F]">
+                                Catatan BK: {c.catatanBk}
+                              </p>
+                            )}
+                          </td>
+
+                          <td className="px-4 py-3 align-top min-w-[200px]">
+                            <p className="text-[#1C1B18]">{c.infoBeasiswa}</p>
+                            {c.websiteUrl && (
+                              <a
+                                href={c.websiteUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 hover:underline"
+                              >
+                                {c.kontakPmb || 'Portal PMB Resmi'}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </td>
+
+                          <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
+                            <div className="inline-flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleConsultCampus(c)}
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-teal-700 hover:bg-[#F4F3F0]"
+                              >
+                                <Building2 className="h-3 w-3" />
+                                Konsultasi
+                              </button>
+                              {canManage && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditCampus(c)}
+                                    className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                                    title="Sunting data kampus"
+                                    aria-label="Sunting data kampus"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void onDeleteCampus(c.id)}
+                                    className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                                    title="Hapus data kampus"
+                                    aria-label="Hapus data kampus"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 3: CATATAN KONSULTASI */}
+      {activeTab === 'catatan' && (
+        <div className="space-y-4">
+          {!canManage ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#E7E5E0] bg-white p-6 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
+                  <Lock className="h-4 w-4 text-teal-700" />
+                  Kerahasiaan Catatan Konseling Siswa
+                </div>
+                <p className="text-xs leading-relaxed text-[#4A4740]">
+                  Catatan hasil sesi konseling bersifat rahasia profesional dan hanya dapat diakses oleh Guru BK dan Admin Sekolah. Siswa maupun orang tua dapat memantau status jadwal dan arahan konfirmasi pada daftar pengajuan di bawah ini atau langsung melalui Guru BK.
+                </p>
+              </div>
+
+              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+                <div className="border-b border-[#E7E5E0] bg-[#FAF9F7] px-4 py-3">
+                  <h3 className="text-xs font-semibold text-[#1C1B18]">
+                    Ringkasan Jadwal &amp; Tanggapan Pengajuan Konsultasi
+                  </h3>
+                </div>
+                <div className="divide-y divide-[#E7E5E0]">
+                  {scopedRequests.filter((r) => r.catatanKonselor || r.status !== 'Menunggu Konfirmasi')
+                    .length === 0 ? (
+                    <p className="px-4 py-8 text-center text-xs text-[#6B675F]">
+                      Belum ada tanggapan jadwal konsultasi yang diterbitkan.
+                    </p>
+                  ) : (
+                    scopedRequests
+                      .filter((r) => r.catatanKonselor || r.status !== 'Menunggu Konfirmasi')
+                      .map((r) => (
+                        <div key={r.id} className="px-4 py-3.5 space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-[#1C1B18]">
+                              {r.kode} · {r.namaSiswa} ({r.kelas})
+                            </span>
+                            <span className="font-mono text-[11px] text-teal-700 tabular-nums">
+                              {r.status} · {r.tanggalPilihan} ({r.jamPilihan})
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#4A4740]">{r.judulKeluhan}</p>
+                          {r.catatanKonselor && (
+                            <p className="text-xs font-medium text-[#1C1B18]">
+                              Arahan Guru BK: {r.catatanKonselor}
+                            </p>
+                          )}
+                        </div>
+                      ))
+                  )}
+                </div>
+              </section>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+                    {(['Semua', 'Pemantauan', 'Tindak Lanjut', 'Tuntas'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setNoteStatusFilter(st)}
+                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          noteStatusFilter === st
+                            ? 'bg-white text-[#1C1B18] shadow-xs'
+                            : 'text-[#6B675F] hover:text-[#1C1B18]'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+
+                  <select
+                    aria-label="Filter kategori catatan konseling"
+                    value={noteCategoryFilter}
+                    onChange={(e) =>
+                      setNoteCategoryFilter(e.target.value as 'Semua' | CounselingCategory)
+                    }
+                    className="rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    <option value="Semua">Semua Bidang</option>
+                    {COUNSELING_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const year = new Date().getFullYear();
+                    setEditingNoteId(null);
+                    setNoteForm({
+                      kode: `BK-${year}-${String(notes.length + 1).padStart(2, '0')}`,
+                      tanggal: todayStr,
+                      namaSiswa: '',
+                      kelas: '12 IPA 1',
+                      kategori: 'Karier & Studi Lanjut',
+                      jenisLayanan: 'Konseling Individual',
+                      konselor: COUNSELOR_PROFILES[0].nama,
+                      keluhanUtama: '',
+                      ringkasanSesi: '',
+                      tindakLanjut: '',
+                      rekomendasiKampus: '',
+                      status: 'Pemantauan',
+                      terkaitPengajuanId: '',
+                    });
+                    setShowNoteForm(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Tambah Catatan Konsultasi
+                </button>
+              </div>
+
+              {showNoteForm && (
+                <form
+                  onSubmit={handleSaveNote}
+                  className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+                >
+                  <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+                    <h2 className="text-sm font-semibold text-[#1C1B18]">
+                      {editingNoteId ? 'Sunting Catatan Konsultasi BK' : 'Catat Sesi Konseling Siswa'}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNoteForm(false);
+                        setEditingNoteId(null);
+                      }}
+                      className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">Kode Catatan</label>
+                      <input
+                        type="text"
+                        value={noteForm.kode}
+                        onChange={(e) => setNoteForm((p) => ({ ...p, kode: e.target.value }))}
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">Tanggal Sesi *</label>
+                      <input
+                        type="date"
+                        required
+                        value={noteForm.tanggal}
+                        onChange={(e) => setNoteForm((p) => ({ ...p, tanggal: e.target.value }))}
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">Nama Siswa *</label>
+                      <input
+                        type="text"
+                        required
+                        list="bk-note-students-list"
+                        value={noteForm.namaSiswa}
+                        onChange={(e) => handleNoteStudentNameChange(e.target.value)}
+                        placeholder="Pilih atau ketik nama siswa"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      />
+                      <datalist id="bk-note-students-list">
+                        {students.map((s) => (
+                          <option key={s.id} value={s.nama}>
+                            {s.kelas}
+                          </option>
+                        ))}
+                      </datalist>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">Kelas</label>
+                      <select
+                        value={noteForm.kelas}
+                        onChange={(e) => setNoteForm((p) => ({ ...p, kelas: e.target.value }))}
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      >
+                        {classOptions.map((cls) => (
+                          <option key={cls} value={cls}>
+                            {cls}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">Bidang</label>
+                      <select
+                        value={noteForm.kategori}
+                        onChange={(e) =>
+                          setNoteForm((p) => ({
+                            ...p,
+                            kategori: e.target.value as CounselingCategory,
+                          }))
+                        }
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      >
+                        {COUNSELING_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">
+                        Jenis Layanan
+                      </label>
+                      <select
+                        value={noteForm.jenisLayanan}
+                        onChange={(e) =>
+                          setNoteForm((p) => ({
+                            ...p,
+                            jenisLayanan: e.target.value as CounselingServiceType,
+                          }))
+                        }
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      >
+                        {SERVICE_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">Konselor BK</label>
+                      <select
+                        value={noteForm.konselor}
+                        onChange={(e) => setNoteForm((p) => ({ ...p, konselor: e.target.value }))}
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      >
+                        {counselorChoices.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">Status</label>
+                      <select
+                        value={noteForm.status}
+                        onChange={(e) =>
+                          setNoteForm((p) => ({
+                            ...p,
+                            status: e.target.value as CounselingNoteStatus,
+                          }))
+                        }
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      >
+                        <option value="Pemantauan">Pemantauan</option>
+                        <option value="Tindak Lanjut">Tindak Lanjut</option>
+                        <option value="Tuntas">Tuntas</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#4A4740]">
+                      Topik / Masalah Utama *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={noteForm.keluhanUtama}
+                      onChange={(e) => setNoteForm((p) => ({ ...p, keluhanUtama: e.target.value }))}
+                      placeholder="Ringkasan topik utama konseling"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">
+                        Ringkasan Sesi &amp; Observasi Konselor
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={noteForm.ringkasanSesi}
+                        onChange={(e) =>
+                          setNoteForm((p) => ({ ...p, ringkasanSesi: e.target.value }))
+                        }
+                        placeholder="Catatan hasil wawancara/asesmen konseling..."
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4A4740]">
+                        Rencana Tindak Lanjut &amp; Komitmen
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={noteForm.tindakLanjut}
+                        onChange={(e) =>
+                          setNoteForm((p) => ({ ...p, tindakLanjut: e.target.value }))
+                        }
+                        placeholder="Langkah lanjutan siswa, wali kelas, atau orang tua..."
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#4A4740]">
+                      Rekomendasi Kampus / Studi Lanjut (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={noteForm.rekomendasiKampus}
+                      onChange={(e) =>
+                        setNoteForm((p) => ({ ...p, rekomendasiKampus: e.target.value }))
+                      }
+                      placeholder="Contoh: STEI-K ITB · Ilmu Komputer UI"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNoteForm(false);
+                        setEditingNoteId(null);
+                      }}
+                      className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    >
+                      {submitting ? 'Menyimpan...' : 'Simpan Catatan'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Notes Table */}
+              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+                {filteredNotes.length === 0 ? (
+                  <div className="px-6 py-12 text-center space-y-2">
+                    <p className="text-sm font-semibold text-[#1C1B18]">
+                      Belum ada catatan konsultasi pada periode atau filter ini
+                    </p>
+                    <p className="text-xs text-[#6B675F]">
+                      Tambahkan catatan baru atau klik Catat Sesi dari daftar pengajuan siswa.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                          <th className="px-4 py-3 whitespace-nowrap">Kode &amp; Tanggal</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Siswa &amp; Layanan</th>
+                          <th className="px-4 py-3">Ringkasan Sesi</th>
+                          <th className="px-4 py-3">Tindak Lanjut &amp; Kampus</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                          <th className="px-4 py-3 text-right whitespace-nowrap print:hidden">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E7E5E0]">
+                        {filteredNotes.map((n) => (
+                          <tr key={n.id} className="transition-colors hover:bg-[#FAF9F7]/70">
+                            <td className="px-4 py-3 align-top whitespace-nowrap">
+                              <p className="font-mono font-semibold text-[#1C1B18] tabular-nums">
+                                {n.kode}
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                                {n.tanggal}
+                              </p>
+                            </td>
+
+                            <td className="px-4 py-3 align-top min-w-[180px]">
+                              {onOpenStudentProfile ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenStudentProfile(n.namaSiswa)}
+                                  className="inline-flex items-center gap-1 font-semibold text-[#1C1B18] hover:text-teal-700 hover:underline text-left"
+                                >
+                                  {n.namaSiswa}
+                                  <ContactRound className="h-3 w-3 text-[#6B675F]" />
+                                </button>
+                              ) : (
+                                <p className="font-semibold text-[#1C1B18]">{n.namaSiswa}</p>
+                              )}
+                              <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                                {n.kelas} · {n.kategori}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-[#4A4740]">
+                                {n.jenisLayanan} · {n.konselor}
+                              </p>
+                            </td>
+
+                            <td className="px-4 py-3 align-top min-w-[230px]">
+                              <p className="font-semibold text-[#1C1B18]">{n.keluhanUtama}</p>
+                              {n.ringkasanSesi && (
+                                <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                                  {n.ringkasanSesi}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3 align-top min-w-[200px]">
+                              <p className="leading-relaxed text-[#1C1B18]">{n.tindakLanjut || '-'}</p>
+                              {n.rekomendasiKampus && (
+                                <p className="mt-1 text-[11px] font-medium text-teal-700">
+                                  Arah Kampus: {n.rekomendasiKampus}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3 align-top whitespace-nowrap">
+                              <span
+                                className={`font-semibold ${
+                                  n.status === 'Tuntas'
+                                    ? 'text-emerald-700'
+                                    : n.status === 'Tindak Lanjut'
+                                      ? 'text-amber-700'
+                                      : 'text-teal-700'
+                                }`}
+                              >
+                                {n.status}
+                              </span>
+                            </td>
+
+                            <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditNote(n)}
+                                  className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                                  title="Sunting catatan"
+                                  aria-label="Sunting catatan"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void onDeleteNote(n.id)}
+                                  className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                                  title="Hapus catatan"
+                                  aria-label="Hapus catatan"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: PROGRAM, JADWAL KONSELOR & LAYANAN BK LAINNYA */}
+      {activeTab === 'program' && (
+        <div className="space-y-5">
+          {/* Tim Guru BK */}
+          <section className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-3">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <HeartHandshake className="h-4 w-4 text-teal-700" />
+                <h2 className="text-sm font-semibold text-[#1C1B18]">
+                  Tim Konselor &amp; Layanan Konsultasi Cepat BK
+                </h2>
+              </div>
+              <p className="text-xs text-[#6B675F]">
+                Ruang BK Lt. 1 Gedung SMA · Senin–Jumat 08:00–15:30 WIB
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {COUNSELOR_PROFILES.map((c) => (
+                <div
+                  key={c.nama}
+                  className="flex flex-col justify-between gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#1C1B18]">{c.nama}</p>
+                    <p className="mt-0.5 text-xs text-[#4A4740]">{c.peran}</p>
+                    <p className="mt-1 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                      {c.jadwal} · {c.noWa}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 print:hidden">
+                    <a
+                      href={buildWhatsAppHref(
+                        c.noWa,
+                        `Assalamu'alaikum ${c.nama}, saya ingin berkonsultasi terkait layanan Bimbingan Konseling di ${schoolName}.`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 whitespace-nowrap"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Hubungi WA
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Program BK Header + Add */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-[#1C1B18]">
+                Agenda Program BK, Minat Bakat &amp; Persiapan Studi Lanjut
+              </h2>
+              <p className="text-xs text-[#6B675F]">
+                Klinik SNBP/SNBT, psikotes RIASEC, edufair alumni, dan parenting wali murid.
+              </p>
+            </div>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setShowProgramForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0 print:hidden"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Program BK
+              </button>
+            )}
+          </div>
+
+          {canManage && showProgramForm && (
+            <form
+              onSubmit={handleSaveProgram}
+              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+            >
+              <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+                <h3 className="text-sm font-semibold text-[#1C1B18]">Tambah Agenda Program BK</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowProgramForm(false)}
+                  className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Nama Program / Layanan BK *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={programForm.judul}
+                    onChange={(e) => setProgramForm((p) => ({ ...p, judul: e.target.value }))}
+                    placeholder="Contoh: Simulasi Try Out UTBK-SNBT & Klinik Pemilihan Prodi"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Jenis Layanan</label>
+                  <select
+                    value={programForm.jenis}
+                    onChange={(e) =>
+                      setProgramForm((p) => ({ ...p, jenis: e.target.value as BkProgramType }))
+                    }
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  >
+                    {BK_PROGRAM_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Sasaran</label>
+                  <input
+                    type="text"
+                    value={programForm.sasaran}
+                    onChange={(e) => setProgramForm((p) => ({ ...p, sasaran: e.target.value }))}
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">
+                    Jadwal / Tanggal
+                  </label>
+                  <input
+                    type="text"
+                    value={programForm.tanggalAtauJadwal}
+                    onChange={(e) =>
+                      setProgramForm((p) => ({ ...p, tanggalAtauJadwal: e.target.value }))
+                    }
+                    placeholder="Sabtu, 13 Februari 2027 · 08:30 WIB"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#4A4740]">Lokasi</label>
+                  <input
+                    type="text"
+                    value={programForm.lokasi}
+                    onChange={(e) => setProgramForm((p) => ({ ...p, lokasi: e.target.value }))}
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">Deskripsi</label>
+                <textarea
+                  rows={2}
+                  value={programForm.deskripsi}
+                  onChange={(e) => setProgramForm((p) => ({ ...p, deskripsi: e.target.value }))}
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowProgramForm(false)}
+                  className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+                >
+                  Simpan Program
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Program List Table */}
+          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                    <th className="px-4 py-3 whitespace-nowrap">Kode &amp; Jenis</th>
+                    <th className="px-4 py-3">Program &amp; Keterangan</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Jadwal &amp; Lokasi</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Sasaran &amp; Status</th>
+                    {canManage && (
+                      <th className="px-4 py-3 text-right whitespace-nowrap print:hidden">Aksi</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E7E5E0]">
+                  {filteredPrograms.map((p) => (
+                    <tr key={p.id} className="transition-colors hover:bg-[#FAF9F7]/70">
+                      <td className="px-4 py-3 align-top whitespace-nowrap">
+                        <p className="font-mono font-semibold text-[#1C1B18] tabular-nums">
+                          {p.kode}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-teal-700">{p.jenis}</p>
+                      </td>
+                      <td className="px-4 py-3 align-top min-w-[240px]">
+                        <p className="font-semibold text-[#1C1B18]">{p.judul}</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                          {p.deskripsi}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 align-top min-w-[180px]">
+                        <p className="font-medium text-[#1C1B18]">{p.tanggalAtauJadwal}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{p.lokasi}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F]">PIC: {p.penanggungJawab}</p>
+                      </td>
+                      <td className="px-4 py-3 align-top whitespace-nowrap">
+                        <p className="text-[#1C1B18]">{p.sasaran}</p>
+                        <p
+                          className={`mt-0.5 font-semibold ${
+                            p.status === 'Aktif'
+                              ? 'text-emerald-700'
+                              : p.status === 'Selesai'
+                                ? 'text-[#6B675F]'
+                                : 'text-teal-700'
+                          }`}
+                        >
+                          {p.status}
+                        </p>
+                      </td>
+                      {canManage && (
+                        <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
+                          <div className="inline-flex items-center gap-1">
+                            {p.status !== 'Selesai' && (
+                              <button
+                                type="button"
+                                onClick={() => void onUpdateProgram(p.id, { status: 'Selesai' })}
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                              >
+                                <Check className="h-3 w-3 text-emerald-700" />
+                                Selesai
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void onDeleteProgram(p.id)}
+                              className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                              title="Hapus program"
+                              aria-label="Hapus program"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Schedule & Reply Modal for Guru/Admin */}
+      {canManage && schedulingRequest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print:hidden">
+          <div
+            className="fixed inset-0 bg-black/35"
+            onClick={() => setSchedulingRequest(null)}
+            aria-hidden="true"
+          />
+          <form
+            onSubmit={handleSaveSchedule}
+            className="relative z-10 w-full max-w-md rounded-xl border border-[#E7E5E0] bg-white p-5 shadow-xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-[#E7E5E0] pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                  Konfirmasi &amp; Jadwal Konsultasi
+                </h3>
+                <p className="mt-0.5 text-xs text-[#6B675F]">
+                  {schedulingRequest.namaSiswa} ({schedulingRequest.kelas}) · {schedulingRequest.kode}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSchedulingRequest(null)}
+                className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">Status</label>
+                <select
+                  value={scheduleDraft.status}
+                  onChange={(e) =>
+                    setScheduleDraft((p) => ({
+                      ...p,
+                      status: e.target.value as CounselingRequestStatus,
+                    }))
+                  }
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                >
+                  <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+                  <option value="Dijadwalkan">Dijadwalkan</option>
+                  <option value="Selesai">Selesai</option>
+                  <option value="Dibatalkan">Dibatalkan</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">Tanggal Sesi</label>
+                <input
+                  type="date"
+                  value={scheduleDraft.tanggalPilihan}
+                  onChange={(e) =>
+                    setScheduleDraft((p) => ({ ...p, tanggalPilihan: e.target.value }))
+                  }
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">Waktu Sesi</label>
+                <input
+                  type="text"
+                  value={scheduleDraft.jamPilihan}
+                  onChange={(e) => setScheduleDraft((p) => ({ ...p, jamPilihan: e.target.value }))}
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#4A4740]">
+                  Ruang BK / Link Meet
+                </label>
+                <input
+                  type="text"
+                  value={scheduleDraft.lokasiAtauLink}
+                  onChange={(e) =>
+                    setScheduleDraft((p) => ({ ...p, lokasiAtauLink: e.target.value }))
+                  }
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#4A4740]">
+                Pesan / Arahan untuk Siswa
+              </label>
+              <textarea
+                rows={3}
+                value={scheduleDraft.catatanKonselor}
+                onChange={(e) =>
+                  setScheduleDraft((p) => ({ ...p, catatanKonselor: e.target.value }))
+                }
+                placeholder="Tulis pesan konfirmasi atau berkas yang perlu dibawa saat sesi..."
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setSchedulingRequest(null)}
+                className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              >
+                {submitting ? 'Menyimpan...' : 'Simpan Jadwal'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

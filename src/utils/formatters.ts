@@ -60,6 +60,16 @@ export function formatTanggal(dateStr: string, short = false): string {
   return `${day} ${bulanList[(month - 1) % 12]} ${year}`;
 }
 
+export function formatBulan(monthStr: string, short = false): string {
+  if (!monthStr) return '-';
+  const parts = monthStr.slice(0, 7).split('-').map(Number);
+  if (parts.length !== 2 || parts.some(isNaN)) return monthStr;
+  const [year, month] = parts;
+  if (month < 1 || month > 12) return monthStr;
+  const bulanList = short ? BULAN_SINGKAT : BULAN_ID;
+  return `${bulanList[month - 1]} ${year}`;
+}
+
 export function formatRentangTanggal(start: string, end: string, short = true): string {
   if (!start) return '-';
   if (!end || start === end) return formatTanggal(start, short);
@@ -608,17 +618,16 @@ export function exportAchievementsToCsv(
 
 export function exportAttendanceToCsv(
   records: StudentAttendanceItem[],
-  filenamePrefix = 'kehadiran-siswa'
+  filenamePrefix = 'kehadiran-bulanan-siswa'
 ): void {
   const headers = [
     'Tahun Ajaran',
     'Semester',
-    'Tanggal',
+    'Bulan',
     'Nama Siswa',
     'Kelas',
-    'Status Kehadiran',
-    'Sesi / Mata Pelajaran',
-    'Waktu Catat',
+    'Jenis Ketidakhadiran',
+    'Jumlah Hari',
     'Dicatat Oleh',
     'Keterangan',
     'Tindak Lanjut',
@@ -627,12 +636,11 @@ export function exportAttendanceToCsv(
     [
       r.tahunAjaran,
       r.semester,
-      r.tanggal,
+      r.bulan || r.tanggal.slice(0, 7),
       r.namaSiswa,
       r.kelas,
       r.status,
-      r.sesi,
-      r.waktuCatat,
+      String(r.jumlahHari || 1),
       r.dicatatOleh,
       r.keterangan,
       r.tindakLanjut,
