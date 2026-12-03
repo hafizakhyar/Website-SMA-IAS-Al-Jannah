@@ -4,6 +4,8 @@ export type PageId =
   | 'beranda'
   | 'kaldik'
   | 'jadwal-pelajaran'
+  | 'data-ujian'
+  | 'data-pm'
   | 'tahsin-tahfiz'
   | 'data-alumni'
   | 'data-siswa'
@@ -20,6 +22,7 @@ export type PageId =
   | 'data-rapat-guru'
   | 'data-mgmp'
   | 'kalender-diknas'
+  | 'info-dinas'
   | 'prestasi-siswa'
   | 'kehadiran-siswa'
   | 'catatan-kedisiplinan'
@@ -428,6 +431,7 @@ export type PartnershipType =
   | 'Kompetisi'
   | 'Kunjungan Industri'
   | 'Beasiswa & Akademik'
+  | 'Pemantapan Materi'
   | 'Lainnya';
 
 export type PartnershipStatus = 'Aktif' | 'Dalam Proses' | 'Perpanjangan' | 'Selesai';
@@ -854,6 +858,7 @@ export interface PortalSettings {
   attendanceMinPct?: number;
   disciplineTargetNote?: string;
   menuOrder?: PageId[];
+  studentMenuOrder?: PageId[];
 }
 
 export type CounselingCategory =
@@ -965,6 +970,180 @@ export interface BkServiceProgramItem {
   createdAt?: string;
 }
 
+export type ExamGroup = 'Ujian Sekolah' | 'Ujian Dinas';
+
+export type ExamType =
+  | 'ASAS / PAS'
+  | 'STS / PTS'
+  | 'Ujian Sekolah (USP)'
+  | 'Ujian Praktik'
+  | 'AKM (Asesmen Kompetensi Minimum)'
+  | 'ANBK (Asesmen Nasional)'
+  | 'TKA / Tes Kemampuan Akademik'
+  | 'UTBK-SNBT'
+  | 'OSN / Seleksi Dinas'
+  | 'Try Out / Simulasi';
+
+export type ExamMode =
+  | 'Tatap Muka (Tulis)'
+  | 'CBT / Komputer Sekolah'
+  | 'Ujian Praktik & Kinerja'
+  | 'ANBK Proktor & Semi-Online'
+  | 'Daring Terjadwal';
+
+export type ExamStatus = 'Terjadwal' | 'Persiapan' | 'Berlangsung' | 'Selesai';
+
+export interface ExamItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  namaUjian: string;
+  kelompok: ExamGroup;
+  jenisUjian: ExamType;
+  sasaranPeserta: string;
+  cakupanMapel: string;
+  tanggalMulai: string; // YYYY-MM-DD
+  tanggalSelesai: string; // YYYY-MM-DD
+  waktu: string;
+  lokasi: string;
+  penyelenggara: string;
+  penanggungJawab: string;
+  moda: ExamMode;
+  dasarSurat?: string;
+  status: ExamStatus;
+  keterangan: string;
+  syncToKaldik: boolean;
+  syncToActivities: boolean;
+  linkedKaldikId?: string;
+  linkedActivityId?: string;
+  createdAt?: string;
+}
+
+export type PmProgramCategory =
+  | 'Persiapan UTBK-SNBT'
+  | 'Pendalaman TKA'
+  | 'Penguatan AKM'
+  | 'Persiapan Ujian Sekolah'
+  | 'Pembinaan Olimpiade & Riset';
+
+export type PmPartnerType =
+  | 'Bimbingan Belajar'
+  | 'Platform EdTech'
+  | 'Lembaga Bahasa & Sertifikasi'
+  | 'Perguruan Tinggi / Konsultan';
+
+export type PmDeliveryMode =
+  | 'Hybrid (Tutor Mitra + Aplikasi)'
+  | 'Tatap Muka di Sekolah'
+  | 'Daring & Try Out CBT';
+
+export type PmStatus = 'Aktif' | 'Terjadwal' | 'Persiapan' | 'Selesai';
+
+export interface PmProgramItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  namaProgram: string;
+  kategori: PmProgramCategory;
+  mitraLuar: string;
+  jenisMitra: PmPartnerType;
+  kodeMoU: string;
+  sasaranKelas: string;
+  mataPelajaranFokus: string;
+  jadwalRutin: string;
+  tanggalMulai: string;
+  tanggalSelesai: string;
+  moda: PmDeliveryMode;
+  lokasi: string;
+  picSekolah: string;
+  picMitra: string;
+  kontakMitra: string;
+  jumlahPeserta: number;
+  targetCapaian: string;
+  status: PmStatus;
+  keterangan: string;
+  createdAt?: string;
+}
+
+export type PmSessionStatus = 'Terjadwal' | 'Berlangsung' | 'Selesai';
+
+export interface PmSessionItem {
+  id: string;
+  kode: string;
+  programId: string;
+  namaProgram: string;
+  mitraLuar: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  hari?: string;
+  mataPelajaran?: string;
+  judulSesi: string;
+  tanggal: string;
+  waktu: string;
+  sasaranKelas: string;
+  fasilitatorMitra: string;
+  lokasiAtauPlatform: string;
+  materiUtama: string;
+  jumlahPeserta: number;
+  rataRataSkor?: string;
+  status: PmSessionStatus;
+  createdAt?: string;
+}
+
+export type DinasInfoCategory =
+  | 'Kemendikdasmen'
+  | 'Materi & Kurikulum'
+  | 'Disdik Kota Depok';
+
+export type DinasInfoType = 'Siaran Pers' | 'Berita' | 'Materi & Kebijakan';
+
+export interface DinasInfoItem {
+  id: string;
+  judul: string;
+  ringkasan: string;
+  sumber: string;
+  sourceUrl?: string;
+  kategori: DinasInfoCategory;
+  tipe: DinasInfoType;
+  tanggalTerbit: string; // ISO string
+  url: string;
+}
+
+export interface DinasInfoFeedResponse {
+  fetchedAt: string;
+  cached: boolean;
+  items: DinasInfoItem[];
+  sourceHealth: {
+    kemendikdasmen: number;
+    materiKurikulum: number;
+    disdikDepok: number;
+  };
+  warnings?: string[];
+}
+
+export type DinasDocCategory =
+  | 'Kurikulum SMA'
+  | 'Regulasi & Permen'
+  | 'ANBK & Asesmen'
+  | 'Buku & Panduan'
+  | 'Dinas Pendidikan';
+
+export interface DinasDocumentItem {
+  id: string;
+  kode: string;
+  judul: string;
+  kategori: DinasDocCategory;
+  penerbit: string;
+  jenjang: string;
+  tahunAtauPembaruan: string;
+  tanggalUpdate: string;
+  urlPdf: string;
+  keterangan?: string;
+  createdAt?: string;
+}
+
 export interface PortalState {
   settings: PortalSettings;
   academicPeriods: AcademicPeriod[];
@@ -999,6 +1178,10 @@ export interface PortalState {
   counselingNotes?: CounselingNoteItem[];
   campusDirectory?: CampusInfoItem[];
   bkPrograms?: BkServiceProgramItem[];
+  exams?: ExamItem[];
+  pmPrograms?: PmProgramItem[];
+  pmSessions?: PmSessionItem[];
+  dinasDocuments?: DinasDocumentItem[];
   notifications: NotificationItem[];
   blocks: NotionModuleBlock[];
 }

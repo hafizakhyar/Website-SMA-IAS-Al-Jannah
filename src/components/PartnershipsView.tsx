@@ -33,6 +33,7 @@ const PARTNERSHIP_TYPES: PartnershipType[] = [
   'Kompetisi',
   'Kunjungan Industri',
   'Beasiswa & Akademik',
+  'Pemantapan Materi',
   'Lainnya',
 ];
 

@@ -180,8 +180,10 @@ export function BimbinganKonselingView({
   onOpenStudentProfile,
 }: BimbinganKonselingViewProps) {
   const canManage = role === 'admin' || role === 'guru';
+  const isStudentView = role === 'siswa';
 
   const [activeTab, setActiveTab] = useState<BkTab>('pengajuan');
+  const effectiveTab: BkTab = isStudentView && activeTab === 'catatan' ? 'pengajuan' : activeTab;
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -474,7 +476,9 @@ export function BimbinganKonselingView({
         judulKeluhan: '',
         uraianSingkat: '',
       }));
-      setShowRequestForm(false);
+      if (!isStudentView) {
+        setShowRequestForm(false);
+      }
       setFeedback({
         type: 'ok',
         text: 'Pengajuan konsultasi BK berhasil dikirim. Guru BK akan mengonfirmasi jadwal sesi Anda.',
@@ -743,7 +747,7 @@ export function BimbinganKonselingView({
   }
 
   function handleExportActiveTabCsv() {
-    if (activeTab === 'kampus') {
+    if (effectiveTab === 'kampus') {
       downloadCsv(
         `data-kampus-bk-${new Date().toISOString().slice(0, 10)}.csv`,
         [
@@ -776,7 +780,7 @@ export function BimbinganKonselingView({
       return;
     }
 
-    if (activeTab === 'catatan' && canManage) {
+    if (effectiveTab === 'catatan' && canManage) {
       downloadCsv(
         `catatan-konsultasi-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
         [
@@ -853,7 +857,9 @@ export function BimbinganKonselingView({
             Bimbingan Konseling (BK)
           </h1>
           <p className="mt-1 text-sm text-[#6B675F]">
-            Pengajuan konsultasi siswa, direktori perguruan tinggi &amp; beasiswa, catatan sesi konseling, dan program layanan BK.
+            {isStudentView
+              ? 'Formulir pengajuan konsultasi siswa, direktori perguruan tinggi & beasiswa, serta program layanan Bimbingan Konseling.'
+              : 'Pengajuan konsultasi siswa, direktori perguruan tinggi & beasiswa, catatan sesi konseling, dan program layanan BK.'}
           </p>
         </div>
 
@@ -869,22 +875,26 @@ export function BimbinganKonselingView({
             <Plus className="h-3.5 w-3.5" />
             Ajukan Konsultasi
           </button>
-          <button
-            type="button"
-            onClick={handleExportActiveTabCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
+          {(!isStudentView || effectiveTab !== 'pengajuan') && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportActiveTabCsv}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Cetak
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -897,45 +907,95 @@ export function BimbinganKonselingView({
       </div>
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Pengajuan Masuk</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
-            {summary.totalPengajuan}
-          </p>
-          <p className="mt-1 text-[11px] text-amber-700 tabular-nums">
-            {summary.menunggu} menunggu konfirmasi
-          </p>
-        </div>
+      {isStudentView ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 print:hidden">
+          <button
+            type="button"
+            onClick={() => setActiveTab('pengajuan')}
+            className={`rounded-lg border p-4 text-left transition-colors ${
+              effectiveTab === 'pengajuan'
+                ? 'border-[#1C1B18] bg-white'
+                : 'border-[#E7E5E0] bg-white hover:border-[#D6D3CB]'
+            }`}
+          >
+            <p className="text-xs font-medium text-[#6B675F]">Layanan Konseling</p>
+            <p className="mt-1 text-base font-bold text-[#1C1B18]">Formulir Konsultasi BK</p>
+            <p className="mt-1 text-[11px] text-teal-700">Tatap muka Ruang BK atau daring</p>
+          </button>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Sesi Terjadwal</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
-            {summary.terjadwal}
-          </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Tatap muka &amp; daring</p>
-        </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('kampus')}
+            className={`rounded-lg border p-4 text-left transition-colors ${
+              effectiveTab === 'kampus'
+                ? 'border-[#1C1B18] bg-white'
+                : 'border-[#E7E5E0] bg-white hover:border-[#D6D3CB]'
+            }`}
+          >
+            <p className="text-xs font-medium text-[#6B675F]">Direktori Kampus</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+              {summary.totalKampus}
+            </p>
+            <p className="mt-1 text-[11px] text-[#6B675F]">PTN, Kedinasan &amp; Luar Negeri</p>
+          </button>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Direktori Kampus</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
-            {summary.totalKampus}
-          </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">PTN, Kedinasan &amp; Luar Negeri</p>
+          <button
+            type="button"
+            onClick={() => setActiveTab('program')}
+            className={`rounded-lg border p-4 text-left transition-colors ${
+              effectiveTab === 'program'
+                ? 'border-[#1C1B18] bg-white'
+                : 'border-[#E7E5E0] bg-white hover:border-[#D6D3CB]'
+            }`}
+          >
+            <p className="text-xs font-medium text-[#6B675F]">Program &amp; Layanan BK</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+              {programs.length}
+            </p>
+            <p className="mt-1 text-[11px] text-[#6B675F]">Agenda karier, psikotes &amp; konselor</p>
+          </button>
         </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
+          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+            <p className="text-xs font-medium text-[#6B675F]">Pengajuan Masuk</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+              {summary.totalPengajuan}
+            </p>
+            <p className="mt-1 text-[11px] text-amber-700 tabular-nums">
+              {summary.menunggu} menunggu konfirmasi
+            </p>
+          </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">
-            {canManage ? 'Catatan Konseling' : 'Layanan & Program BK'}
-          </p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
-            {canManage ? summary.totalCatatan : programs.length}
-          </p>
-          <p className="mt-1 text-[11px] text-[#6B675F] tabular-nums">
-            {canManage ? `${summary.catatanAktif} dalam pemantauan` : 'Agenda karier & psikotes'}
-          </p>
+          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+            <p className="text-xs font-medium text-[#6B675F]">Sesi Terjadwal</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+              {summary.terjadwal}
+            </p>
+            <p className="mt-1 text-[11px] text-[#6B675F]">Tatap muka &amp; daring</p>
+          </div>
+
+          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+            <p className="text-xs font-medium text-[#6B675F]">Direktori Kampus</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+              {summary.totalKampus}
+            </p>
+            <p className="mt-1 text-[11px] text-[#6B675F]">PTN, Kedinasan &amp; Luar Negeri</p>
+          </div>
+
+          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
+            <p className="text-xs font-medium text-[#6B675F]">
+              {canManage ? 'Catatan Konseling' : 'Layanan & Program BK'}
+            </p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+              {canManage ? summary.totalCatatan : programs.length}
+            </p>
+            <p className="mt-1 text-[11px] text-[#6B675F] tabular-nums">
+              {canManage ? `${summary.catatanAktif} dalam pemantauan` : 'Agenda karier & psikotes'}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Feedback Banner */}
       {feedback && (
@@ -966,23 +1026,25 @@ export function BimbinganKonselingView({
               type="button"
               onClick={() => setActiveTab('pengajuan')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'pengajuan'
+                effectiveTab === 'pengajuan'
                   ? 'bg-white text-[#1C1B18] shadow-xs'
                   : 'text-[#6B675F] hover:text-[#1C1B18]'
               }`}
             >
               <Send className="h-3.5 w-3.5" />
-              Pengajuan Konsultasi
-              <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
-                ({scopedRequests.length})
-              </span>
+              {isStudentView ? 'Formulir Konsultasi' : 'Pengajuan Konsultasi'}
+              {!isStudentView && (
+                <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  ({scopedRequests.length})
+                </span>
+              )}
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('kampus')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'kampus'
+                effectiveTab === 'kampus'
                   ? 'bg-white text-[#1C1B18] shadow-xs'
                   : 'text-[#6B675F] hover:text-[#1C1B18]'
               }`}
@@ -994,29 +1056,31 @@ export function BimbinganKonselingView({
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('catatan')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'catatan'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
-              }`}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Catatan Konsultasi
-              {canManage && (
-                <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
-                  ({scopedNotes.length})
-                </span>
-              )}
-            </button>
+            {!isStudentView && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('catatan')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  effectiveTab === 'catatan'
+                    ? 'bg-white text-[#1C1B18] shadow-xs'
+                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Catatan Konsultasi
+                {canManage && (
+                  <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                    ({scopedNotes.length})
+                  </span>
+                )}
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => setActiveTab('program')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'program'
+                effectiveTab === 'program'
                   ? 'bg-white text-[#1C1B18] shadow-xs'
                   : 'text-[#6B675F] hover:text-[#1C1B18]'
               }`}
@@ -1026,29 +1090,31 @@ export function BimbinganKonselingView({
             </button>
           </div>
 
-          <div className="relative w-full lg:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                activeTab === 'kampus'
-                  ? 'Cari kampus, prodi, jalur, kota...'
-                  : activeTab === 'catatan'
-                    ? 'Cari siswa, kode BK, tindak lanjut...'
-                    : 'Cari siswa, topik, atau konselor...'
-              }
-              className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-8 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
-            />
-          </div>
+          {(!isStudentView || effectiveTab !== 'pengajuan') && (
+            <div className="relative w-full lg:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={
+                  effectiveTab === 'kampus'
+                    ? 'Cari kampus, prodi, jalur, kota...'
+                    : effectiveTab === 'catatan'
+                      ? 'Cari siswa, kode BK, tindak lanjut...'
+                      : 'Cari program, sasaran, atau konselor...'
+                }
+                className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-8 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+              />
+            </div>
+          )}
         </div>
       </section>
 
       {/* TAB 1: PENGAJUAN KONSULTASI SISWA */}
-      {activeTab === 'pengajuan' && (
+      {effectiveTab === 'pengajuan' && (
         <div className="space-y-5">
-          {showRequestForm && (
+          {(isStudentView || showRequestForm) && (
             <form
               onSubmit={handleSubmitRequest}
               className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
@@ -1062,14 +1128,16 @@ export function BimbinganKonselingView({
                     Siswa dapat memilih konselor, topik, jadwal, dan mode layanan (tatap muka Ruang BK atau daring).
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowRequestForm(false)}
-                  className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
-                  aria-label="Tutup form"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                {!isStudentView && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRequestForm(false)}
+                    className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                    aria-label="Tutup form"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1257,13 +1325,15 @@ export function BimbinganKonselingView({
                   Seluruh materi konsultasi dilindungi asas kerahasiaan Bimbingan Konseling sekolah.
                 </p>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowRequestForm(false)}
-                    className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
-                  >
-                    Batal
-                  </button>
+                  {!isStudentView && (
+                    <button
+                      type="button"
+                      onClick={() => setShowRequestForm(false)}
+                      className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                    >
+                      Batal
+                    </button>
+                  )}
                   <button
                     type="submit"
                     disabled={submitting}
@@ -1277,41 +1347,43 @@ export function BimbinganKonselingView({
             </form>
           )}
 
-          {/* Filter Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
-              {(
-                ['Semua', 'Menunggu Konfirmasi', 'Dijadwalkan', 'Selesai', 'Dibatalkan'] as const
-              ).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setRequestStatusFilter(st)}
-                  className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    requestStatusFilter === st
-                      ? 'bg-white text-[#1C1B18] shadow-xs'
-                      : 'text-[#6B675F] hover:text-[#1C1B18]'
-                  }`}
-                >
-                  {st}
-                </button>
-              ))}
-            </div>
+          {!isStudentView && (
+            <>
+              {/* Filter Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+                  {(
+                    ['Semua', 'Menunggu Konfirmasi', 'Dijadwalkan', 'Selesai', 'Dibatalkan'] as const
+                  ).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setRequestStatusFilter(st)}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        requestStatusFilter === st
+                          ? 'bg-white text-[#1C1B18] shadow-xs'
+                          : 'text-[#6B675F] hover:text-[#1C1B18]'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
 
-            {!showRequestForm && (
-              <button
-                type="button"
-                onClick={() => setShowRequestForm(true)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Buat Pengajuan Baru
-              </button>
-            )}
-          </div>
+                {!showRequestForm && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRequestForm(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Buat Pengajuan Baru
+                  </button>
+                )}
+              </div>
 
-          {/* Requests Table */}
-          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+              {/* Requests Table */}
+              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
             {filteredRequests.length === 0 ? (
               <div className="px-6 py-12 text-center space-y-2">
                 <p className="text-sm font-semibold text-[#1C1B18]">
@@ -1452,11 +1524,13 @@ export function BimbinganKonselingView({
               </div>
             )}
           </section>
+            </>
+          )}
         </div>
       )}
 
       {/* TAB 2: DATA KAMPUS */}
-      {activeTab === 'kampus' && (
+      {effectiveTab === 'kampus' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
             <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
@@ -1806,7 +1880,7 @@ export function BimbinganKonselingView({
       )}
 
       {/* TAB 3: CATATAN KONSULTASI */}
-      {activeTab === 'catatan' && (
+      {!isStudentView && effectiveTab === 'catatan' && (
         <div className="space-y-4">
           {!canManage ? (
             <div className="space-y-4">
@@ -2281,7 +2355,7 @@ export function BimbinganKonselingView({
       )}
 
       {/* TAB 4: PROGRAM, JADWAL KONSELOR & LAYANAN BK LAINNYA */}
-      {activeTab === 'program' && (
+      {effectiveTab === 'program' && (
         <div className="space-y-5">
           {/* Tim Guru BK */}
           <section className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-3">

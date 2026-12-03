@@ -6,6 +6,7 @@ import {
   Bell,
   BookMarked,
   BookOpen,
+  BookOpenCheck,
   BookText,
   Briefcase,
   Building2,
@@ -17,6 +18,7 @@ import {
   ClipboardCheck,
   Compass,
   ContactRound,
+  FileCheck2,
   FolderDown,
   GraduationCap,
   GripVertical,
@@ -31,6 +33,7 @@ import {
   Medal,
   MessageSquareText,
   Network,
+  Newspaper,
   RotateCcw,
   School,
   ShieldAlert,
@@ -61,6 +64,8 @@ interface NotionSidebarProps {
   onCloseMobile: () => void;
   menuOrder?: PageId[];
   onUpdateMenuOrder?: (nextOrder: PageId[]) => Promise<void> | void;
+  studentMenuOrder?: PageId[];
+  onUpdateStudentMenuOrder?: (nextOrder: PageId[]) => Promise<void> | void;
 }
 
 type NavCategoryId =
@@ -86,7 +91,7 @@ const NAV_CATEGORIES: NavCategoryMeta[] = [
   { id: 'sistem', label: 'ADMINISTRASI SISTEM' },
 ];
 
-const CATEGORY_LABEL_MAP: Record<NavCategoryId, string> = {
+export const CATEGORY_LABEL_MAP: Record<NavCategoryId, string> = {
   utama: 'Utama',
   kurikulum: 'Kurikulum',
   kesiswaan: 'Kesiswaan',
@@ -96,7 +101,27 @@ const CATEGORY_LABEL_MAP: Record<NavCategoryId, string> = {
   sistem: 'Sistem',
 };
 
-const NAV_ITEMS: {
+export function sortNavItemsByOrder<T extends { id: PageId }>(
+  items: T[],
+  order?: PageId[]
+): T[] {
+  if (!order || order.length === 0) return items;
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const result: T[] = [];
+  for (const id of order) {
+    const found = byId.get(id);
+    if (found) {
+      result.push(found);
+      byId.delete(id);
+    }
+  }
+  for (const rest of byId.values()) {
+    result.push(rest);
+  }
+  return result;
+}
+
+export const NAV_ITEMS: {
   id: PageId;
   label: string;
   icon: typeof LayoutGrid;
@@ -110,6 +135,8 @@ const NAV_ITEMS: {
   // 1. Kurikulum
   { id: 'kaldik', label: 'Kalender Pendidikan', icon: CalendarDays, category: 'kurikulum' },
   { id: 'jadwal-pelajaran', label: 'Jadwal Pelajaran', icon: BookOpen, category: 'kurikulum' },
+  { id: 'data-ujian', label: 'Data Ujian', icon: FileCheck2, category: 'kurikulum' },
+  { id: 'data-pm', label: 'Data PM', icon: BookOpenCheck, category: 'kurikulum' },
   {
     id: 'data-pelajaran',
     label: 'Data Pelajaran',
@@ -194,6 +221,12 @@ const NAV_ITEMS: {
     icon: CalendarRange,
     category: 'ptk',
     guruOrAdminOnly: true,
+  },
+  {
+    id: 'info-dinas',
+    label: 'Info Dinas Pendidikan',
+    icon: Newspaper,
+    category: 'ptk',
   },
   {
     id: 'data-guru',
@@ -286,10 +319,13 @@ export function NotionSidebar({
   onCloseMobile,
   menuOrder,
   onUpdateMenuOrder,
+  studentMenuOrder,
+  onUpdateStudentMenuOrder,
 }: NotionSidebarProps) {
   const isAdmin = role === 'admin';
   const isGuruOrAdmin = role === 'admin' || role === 'guru';
   const [reorderMode, setReorderMode] = useState(false);
+  const [reorderTarget, setReorderTarget] = useState<'portal' | 'siswa'>('siswa');
   const [draggedPageId, setDraggedPageId] = useState<PageId | null>(null);
   const [collapsedCategories, setCollapsedCategories] = useState<
     Partial<Record<Exclude<NavCategoryId, 'utama'>, boolean>>
@@ -298,23 +334,22 @@ export function NotionSidebar({
   const currentPeriod =
     academicPeriods.find((p) => p.id === selectedPeriodId) || academicPeriods[0];
 
+  const effectivePortalOrder =
+    menuOrder && menuOrder.length > 0 ? menuOrder : settings.menuOrder;
+  const effectiveStudentOrder =
+    studentMenuOrder && studentMenuOrder.length > 0
+      ? studentMenuOrder
+      : settings.studentMenuOrder;
+
   const orderedNavItems = useMemo(() => {
-    const activeOrder = menuOrder && menuOrder.length > 0 ? menuOrder : settings.menuOrder;
-    if (!activeOrder || activeOrder.length === 0) return NAV_ITEMS;
-    const byId = new Map(NAV_ITEMS.map((item) => [item.id, item]));
-    const result: typeof NAV_ITEMS = [];
-    for (const id of activeOrder) {
-      const found = byId.get(id);
-      if (found) {
-        result.push(found);
-        byId.delete(id);
-      }
-    }
-    for (const rest of byId.values()) {
-      result.push(rest);
-    }
-    return result;
-  }, [menuOrder, settings.menuOrder]);
+    const activeOrder =
+      role === 'siswa'
+        ? effectiveStudentOrder && effectiveStudentOrder.length > 0
+          ? effectiveStudentOrder
+          : effectivePortalOrder
+        : effectivePortalOrder;
+    return sortNavItemsByOrder(NAV_ITEMS, activeOrder);
+  }, [role, effectivePortalOrder, effectiveStudentOrder]);
 
   const visibleNavItems = useMemo(
     () =>
@@ -323,6 +358,20 @@ export function NotionSidebar({
       ),
     [orderedNavItems, isAdmin, isGuruOrAdmin]
   );
+
+  const studentNavItems = useMemo(() => {
+    const baseStudentItems = NAV_ITEMS.filter(
+      (item) => !item.adminOnly && !item.guruOrAdminOnly
+    );
+    const activeStudentListOrder =
+      effectiveStudentOrder && effectiveStudentOrder.length > 0
+        ? effectiveStudentOrder
+        : effectivePortalOrder;
+    return sortNavItemsByOrder(baseStudentItems, activeStudentListOrder);
+  }, [effectiveStudentOrder, effectivePortalOrder]);
+
+  const reorderListItems =
+    reorderTarget === 'siswa' ? studentNavItems : visibleNavItems;
 
   const groupedCategories = useMemo(() => {
     const overviewItems = visibleNavItems.filter((item) => item.category === 'utama');
@@ -341,26 +390,31 @@ export function NotionSidebar({
   }
 
   function commitOrder(nextIds: PageId[]) {
+    if (reorderTarget === 'siswa') {
+      if (!onUpdateStudentMenuOrder) return;
+      void onUpdateStudentMenuOrder(nextIds);
+      return;
+    }
     if (!onUpdateMenuOrder) return;
     void onUpdateMenuOrder(nextIds);
   }
 
   function handleMoveItem(index: number, delta: -1 | 1) {
-    if (!isAdmin || !onUpdateMenuOrder) return;
+    if (!isAdmin) return;
     const targetIdx = index + delta;
-    if (targetIdx < 0 || targetIdx >= visibleNavItems.length) return;
-    const copy = visibleNavItems.map((item) => item.id);
+    if (targetIdx < 0 || targetIdx >= reorderListItems.length) return;
+    const copy = reorderListItems.map((item) => item.id);
     const [moved] = copy.splice(index, 1);
     copy.splice(targetIdx, 0, moved);
     commitOrder(copy);
   }
 
   function handleDropItem(targetId: PageId) {
-    if (!isAdmin || !draggedPageId || draggedPageId === targetId || !onUpdateMenuOrder) {
+    if (!isAdmin || !draggedPageId || draggedPageId === targetId) {
       setDraggedPageId(null);
       return;
     }
-    const copy = visibleNavItems.map((item) => item.id);
+    const copy = reorderListItems.map((item) => item.id);
     const fromIdx = copy.indexOf(draggedPageId);
     const toIdx = copy.indexOf(targetId);
     if (fromIdx === -1 || toIdx === -1) {
@@ -373,9 +427,12 @@ export function NotionSidebar({
     commitOrder(copy);
   }
 
-  const hasCustomOrder = Boolean(
-    (menuOrder && menuOrder.length > 0) || (settings.menuOrder && settings.menuOrder.length > 0)
+  const hasCustomPortalOrder = Boolean(effectivePortalOrder && effectivePortalOrder.length > 0);
+  const hasCustomStudentOrder = Boolean(
+    effectiveStudentOrder && effectiveStudentOrder.length > 0
   );
+  const hasCustomOrder =
+    reorderTarget === 'siswa' ? hasCustomStudentOrder : hasCustomPortalOrder;
 
   const sidebarContent = (
     <aside className="flex h-full w-[272px] flex-col border-r border-[#E7E5E0] bg-[#F4F3F0] text-[#1C1B18]">
@@ -490,14 +547,44 @@ export function NotionSidebar({
         </div>
 
         {isAdmin && reorderMode && (
-          <p className="mb-2 px-2 text-[11px] text-[#6B675F]">
-            Seret item atau tekan panah naik/turun untuk mengatur urutan menu samping.
-          </p>
+          <div className="mb-2.5 space-y-2 px-1">
+            {onUpdateStudentMenuOrder && (
+              <div className="grid grid-cols-2 gap-1 rounded-md border border-[#E7E5E0] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setReorderTarget('siswa')}
+                  className={`rounded px-2 py-1 text-[11px] font-semibold transition-colors ${
+                    reorderTarget === 'siswa'
+                      ? 'bg-[#1C1B18] text-white'
+                      : 'text-[#4A4740] hover:text-[#1C1B18]'
+                  }`}
+                >
+                  Akun Siswa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReorderTarget('portal')}
+                  className={`rounded px-2 py-1 text-[11px] font-semibold transition-colors ${
+                    reorderTarget === 'portal'
+                      ? 'bg-[#1C1B18] text-white'
+                      : 'text-[#4A4740] hover:text-[#1C1B18]'
+                  }`}
+                >
+                  Semua Menu
+                </button>
+              </div>
+            )}
+            <p className="px-1 text-[11px] text-[#6B675F]">
+              {reorderTarget === 'siswa'
+                ? 'Seret atau tekan panah untuk mengatur urutan menu di akun Siswa.'
+                : 'Seret atau tekan panah untuk mengatur urutan menu portal.'}
+            </p>
+          </div>
         )}
 
         {isAdmin && reorderMode ? (
           <nav className="space-y-0.5" aria-label="Pengaturan Urutan Navigasi">
-            {visibleNavItems.map((item, idx) => {
+            {reorderListItems.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <div
@@ -515,6 +602,9 @@ export function NotionSidebar({
                 >
                   <div className="flex min-w-0 items-center gap-2 cursor-grab">
                     <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#9E9A90]" />
+                    <span className="w-4 shrink-0 font-mono text-[10px] font-semibold text-[#6B675F] tabular-nums">
+                      {idx + 1}.
+                    </span>
                     <Icon className="h-3.5 w-3.5 shrink-0 text-[#4A4740]" />
                     <div className="min-w-0">
                       <span className="block truncate text-xs font-medium text-[#1C1B18]">
@@ -538,7 +628,7 @@ export function NotionSidebar({
                     </button>
                     <button
                       type="button"
-                      disabled={idx === visibleNavItems.length - 1}
+                      disabled={idx === reorderListItems.length - 1}
                       onClick={() => handleMoveItem(idx, 1)}
                       className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
                       title="Turunkan posisi"

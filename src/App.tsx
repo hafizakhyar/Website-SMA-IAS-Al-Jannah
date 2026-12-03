@@ -8,10 +8,13 @@ import { BimbinganKonselingView } from './components/BimbinganKonselingView';
 import { ClassesView } from './components/ClassesView';
 import { CodeRegistryView } from './components/CodeRegistryView';
 import { CompetitionsView } from './components/CompetitionsView';
+import { DataPmView } from './components/DataPmView';
+import { DataUjianView } from './components/DataUjianView';
 import { DiknasCalendarView } from './components/DiknasCalendarView';
 import { ExtracurricularsView } from './components/ExtracurricularsView';
 import { FacilitiesView } from './components/FacilitiesView';
 import { GalleryView } from './components/GalleryView';
+import { InfoDinasView } from './components/InfoDinasView';
 import { InternshipsView } from './components/InternshipsView';
 import { KaldikView } from './components/KaldikView';
 import { LearningGalleryView } from './components/LearningGalleryView';
@@ -47,6 +50,8 @@ import type {
   CounselingNoteItem,
   CounselingRequestItem,
   DiknasCalendarItem,
+  DinasDocumentItem,
+  ExamItem,
   ExtracurricularItem,
   GalleryItem,
   InternshipItem,
@@ -60,6 +65,7 @@ import type {
   OsisMemberItem,
   PageId,
   PartnershipItem,
+  PmSessionItem,
   PortalSettings,
   PortalState,
   RegistrationItem,
@@ -82,6 +88,8 @@ const PAGE_LABELS: Record<PageId, string> = {
   beranda: 'Beranda Modul',
   kaldik: 'Kalender Pendidikan',
   'jadwal-pelajaran': 'Jadwal Pelajaran',
+  'data-ujian': 'Data Ujian',
+  'data-pm': 'Data PM',
   'tahsin-tahfiz': 'Data Tahfiz',
   'data-alumni': 'Data Alumni',
   'data-siswa': 'Data Siswa',
@@ -98,6 +106,7 @@ const PAGE_LABELS: Record<PageId, string> = {
   'data-rapat-guru': 'Data Rapat Guru',
   'data-mgmp': 'Data MGMP',
   'kalender-diknas': 'Kalender Diknas',
+  'info-dinas': 'Info Dinas Pendidikan',
   'prestasi-siswa': 'Data Prestasi',
   'kehadiran-siswa': 'Data Kehadiran',
   'catatan-kedisiplinan': 'Catatan Kedisiplinan',
@@ -1280,6 +1289,107 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
+  async function addExam(payload: Omit<ExamItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/exams', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan data ujian.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateExam(id: string, patch: Partial<ExamItem>) {
+    const res = await fetch(`/api/exams/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui data ujian.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteExam(id: string) {
+    const res = await fetch(`/api/exams/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function syncAllExams() {
+    const res = await fetch('/api/exams/sync-all', { method: 'POST' });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyinkronkan jadwal ujian.'));
+    }
+    const data = (await res.json()) as {
+      count: number;
+      syncedKaldik: number;
+      syncedActivities: number;
+    };
+    await fetchPortal();
+    return data;
+  }
+
+  async function addPmSession(payload: Omit<PmSessionItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/pm/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan sesi PM.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updatePmSession(id: string, patch: Partial<PmSessionItem>) {
+    const res = await fetch(`/api/pm/sessions/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui sesi PM.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deletePmSession(id: string) {
+    const res = await fetch(`/api/pm/sessions/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
+  async function addDinasDocument(payload: Omit<DinasDocumentItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/dinas-documents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menambahkan dokumen resmi.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateDinasDocument(id: string, patch: Partial<DinasDocumentItem>) {
+    const res = await fetch(`/api/dinas-documents/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui dokumen resmi.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteDinasDocument(id: string) {
+    const res = await fetch(`/api/dinas-documents/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchPortal();
+  }
+
   async function addBlock(payload: Partial<NotionModuleBlock>) {
     const res = await fetch('/api/blocks', {
       method: 'POST',
@@ -1366,6 +1476,21 @@ export default function App() {
     setActivePage('profil-siswa');
   }
 
+  function handleNavigateFromExam(page: PageId, activityId?: string) {
+    if (activityId) {
+      const targetAct = portal.activities.find((a) => a.id === activityId);
+      if (targetAct) {
+        const matchingPeriod = portal.academicPeriods.find(
+          (p) =>
+            p.tahunAjaran === targetAct.tahunAjaran && p.semester === targetAct.semester
+        );
+        if (matchingPeriod) setSelectedPeriodId(matchingPeriod.id);
+      }
+      setPeekActivityId(activityId);
+    }
+    setActivePage(page);
+  }
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] text-[#1C1B18] print:h-auto print:overflow-visible print:bg-white">
       <NotionSidebar
@@ -1384,6 +1509,8 @@ export default function App() {
         onCloseMobile={() => setMobileSidebarOpen(false)}
         menuOrder={portal.settings.menuOrder}
         onUpdateMenuOrder={(menuOrder) => saveSettings({ menuOrder })}
+        studentMenuOrder={portal.settings.studentMenuOrder}
+        onUpdateStudentMenuOrder={(studentMenuOrder) => saveSettings({ studentMenuOrder })}
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible">
@@ -1542,10 +1669,12 @@ export default function App() {
                 <KaldikView
                   selectedPeriod={selectedPeriod}
                   kaldik={scopedKaldik}
+                  exams={portal.exams || []}
                   isAdmin={isAdmin}
                   canUseFormats={canUseFormats}
                   onAddKaldik={addKaldik}
                   onDeleteKaldik={deleteKaldik}
+                  onNavigateToExams={() => setActivePage('data-ujian')}
                 />
               )}
 
@@ -1558,6 +1687,37 @@ export default function App() {
                   canUseFormats={canUseFormats}
                   onAddSchedule={addSchedule}
                   onDeleteSchedule={deleteSchedule}
+                />
+              )}
+
+              {activePage === 'data-ujian' && (
+                <DataUjianView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  academicPeriods={portal.academicPeriods}
+                  exams={portal.exams || []}
+                  canManage={canAccessStaffMenus}
+                  onAddExam={addExam}
+                  onUpdateExam={updateExam}
+                  onDeleteExam={deleteExam}
+                  onSyncAllExams={syncAllExams}
+                  onNavigate={handleNavigateFromExam}
+                />
+              )}
+
+              {activePage === 'data-pm' && (
+                <DataPmView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  academicPeriods={portal.academicPeriods}
+                  programs={portal.pmPrograms || []}
+                  sessions={portal.pmSessions || []}
+                  partnerships={portal.partnerships || []}
+                  canManage={canAccessStaffMenus}
+                  onAddSession={addPmSession}
+                  onUpdateSession={updatePmSession}
+                  onDeleteSession={deletePmSession}
+                  onNavigate={setActivePage}
                 />
               )}
 
@@ -1678,6 +1838,18 @@ export default function App() {
                   onAddItem={addDiknasItem}
                   onUpdateItem={updateDiknasItem}
                   onDeleteItem={deleteDiknasItem}
+                />
+              )}
+
+              {activePage === 'info-dinas' && (
+                <InfoDinasView
+                  schoolName={portal.settings.schoolName}
+                  documents={portal.dinasDocuments || []}
+                  canManage={canAccessStaffMenus}
+                  onAddDocument={addDinasDocument}
+                  onUpdateDocument={updateDinasDocument}
+                  onDeleteDocument={deleteDinasDocument}
+                  onNavigate={setActivePage}
                 />
               )}
 
@@ -1861,12 +2033,14 @@ export default function App() {
                   selectedPeriod={selectedPeriod}
                   activities={scopedActivities}
                   allKaldik={portal.kaldik}
+                  exams={portal.exams || []}
                   isAdmin={isAdmin}
                   canUseFormats={canUseFormats}
                   onQuickRegister={handleQuickRegister}
                   onAddActivity={addActivity}
                   onUpdateActivity={updateActivity}
                   onDeleteActivity={deleteActivity}
+                  onNavigateToExams={() => setActivePage('data-ujian')}
                   initialSelectedId={peekActivityId}
                   onClearInitialSelected={() => setPeekActivityId(null)}
                 />

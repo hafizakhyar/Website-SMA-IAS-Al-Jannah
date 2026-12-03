@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import type { AcademicPeriod, KaldikCategory, KaldikItem } from '../types/portal';
+import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import type { AcademicPeriod, ExamItem, KaldikCategory, KaldikItem } from '../types/portal';
 import { FormatToolbar } from './FormatToolbar';
 import { formatRentangTanggal, getKaldikCategoryAccent } from '../utils/formatters';
 import { downloadKaldikFormat, parseKaldikCsv } from '../utils/formatTemplates';
@@ -8,10 +8,12 @@ import { downloadKaldikFormat, parseKaldikCsv } from '../utils/formatTemplates';
 interface KaldikViewProps {
   selectedPeriod: AcademicPeriod;
   kaldik: KaldikItem[];
+  exams?: ExamItem[];
   isAdmin: boolean;
   canUseFormats?: boolean;
   onAddKaldik: (payload: Omit<KaldikItem, 'id'>) => Promise<void>;
   onDeleteKaldik: (id: string) => Promise<void>;
+  onNavigateToExams?: () => void;
 }
 
 const KATEGORI_KALDIK: ('Semua' | KaldikCategory)[] = [
@@ -61,10 +63,12 @@ function getDefaultMonthForPeriod(
 export function KaldikView({
   selectedPeriod,
   kaldik,
+  exams = [],
   isAdmin,
   canUseFormats,
   onAddKaldik,
   onDeleteKaldik,
+  onNavigateToExams,
 }: KaldikViewProps) {
   const canInput = isAdmin || Boolean(canUseFormats);
   const [viewMode, setViewMode] = useState<'kalender' | 'tabel'>('kalender');
@@ -92,6 +96,16 @@ export function KaldikView({
       tanggalSelesai: selectedPeriod.tanggalMulai,
     }));
   }, [selectedPeriod.id]);
+
+  const linkedExamByKaldikId = useMemo(() => {
+    const map = new Map<string, ExamItem>();
+    for (const ex of exams) {
+      if (ex.syncToKaldik && ex.linkedKaldikId) {
+        map.set(ex.linkedKaldikId, ex);
+      }
+    }
+    return map;
+  }, [exams]);
 
   const filteredKaldik = useMemo(() => {
     return kaldik
@@ -449,27 +463,40 @@ export function KaldikView({
                   memiliki label agenda untuk melihat rinciannya.
                 </p>
               ) : (
-                selectedDateEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B675F]">
-                      <span className="font-semibold text-[#1C1B18]">{ev.kategori}</span>
-                      <span>Semester {ev.semester}</span>
+                selectedDateEvents.map((ev) => {
+                  const linkedExam = linkedExamByKaldikId.get(ev.id);
+                  return (
+                    <div
+                      key={ev.id}
+                      className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B675F]">
+                        <span className="font-semibold text-[#1C1B18]">{ev.kategori}</span>
+                        <span>Semester {ev.semester}</span>
+                      </div>
+                      <p className="mt-1 text-sm font-semibold text-[#1C1B18]">{ev.judul}</p>
+                      <p className="mt-1 font-mono text-[11px] text-[#4A4740] tabular-nums">
+                        {formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-[#4A4740]">
+                        {ev.keterangan}
+                      </p>
+                      <p className="mt-2 text-[11px] text-[#6B675F]">
+                        Sasaran: {ev.untukSiapa}
+                      </p>
+                      {linkedExam && onNavigateToExams && (
+                        <button
+                          type="button"
+                          onClick={onNavigateToExams}
+                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
+                        >
+                          Terhubung Data Ujian ({linkedExam.kelompok} · {linkedExam.kode})
+                          <ArrowUpRight className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
-                    <p className="mt-1 text-sm font-semibold text-[#1C1B18]">{ev.judul}</p>
-                    <p className="mt-1 font-mono text-[11px] text-[#4A4740] tabular-nums">
-                      {formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-[#4A4740]">
-                      {ev.keterangan}
-                    </p>
-                    <p className="mt-2 text-[11px] text-[#6B675F]">
-                      Sasaran: {ev.untukSiapa}
-                    </p>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
@@ -498,24 +525,36 @@ export function KaldikView({
                   </td>
                 </tr>
               ) : (
-                filteredKaldik.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FAF9F7]">
-                    <td className="px-4 py-3 font-mono text-xs text-[#1C1B18] tabular-nums whitespace-nowrap">
-                      {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-[#1C1B18]">{item.judul}</p>
-                      {item.keterangan && (
-                        <p className="mt-0.5 text-xs text-[#6B675F]">{item.keterangan}</p>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-medium text-[#4A4740] whitespace-nowrap">
-                      {item.kategori}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap">
-                      {item.tahunAjaran} · {item.semester}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4740]">{item.untukSiapa}</td>
+                filteredKaldik.map((item) => {
+                  const linkedExam = linkedExamByKaldikId.get(item.id);
+                  return (
+                    <tr key={item.id} className="hover:bg-[#FAF9F7]">
+                      <td className="px-4 py-3 font-mono text-xs text-[#1C1B18] tabular-nums whitespace-nowrap">
+                        {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-[#1C1B18]">{item.judul}</p>
+                        {item.keterangan && (
+                          <p className="mt-0.5 text-xs text-[#6B675F]">{item.keterangan}</p>
+                        )}
+                        {linkedExam && onNavigateToExams && (
+                          <button
+                            type="button"
+                            onClick={onNavigateToExams}
+                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
+                          >
+                            Terhubung Data Ujian ({linkedExam.kelompok} · {linkedExam.kode})
+                            <ArrowUpRight className="h-3 w-3" />
+                          </button>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-medium text-[#4A4740] whitespace-nowrap">
+                        {item.kategori}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap">
+                        {item.tahunAjaran} · {item.semester}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#4A4740]">{item.untukSiapa}</td>
                     {isAdmin && (
                       <td className="px-4 py-3 text-right">
                         <button
@@ -528,8 +567,9 @@ export function KaldikView({
                         </button>
                       </td>
                     )}
-                  </tr>
-                ))
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

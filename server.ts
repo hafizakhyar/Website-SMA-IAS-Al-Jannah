@@ -17,6 +17,13 @@ import type {
   CounselingNoteItem,
   CounselingRequestItem,
   DiknasCalendarItem,
+  DinasDocCategory,
+  DinasDocumentItem,
+  DinasInfoCategory,
+  DinasInfoFeedResponse,
+  DinasInfoItem,
+  DinasInfoType,
+  ExamItem,
   ExtracurricularItem,
   GalleryItem,
   InternshipItem,
@@ -30,6 +37,8 @@ import type {
   PageId,
   PartnershipItem,
   PeriodStatus,
+  PmProgramItem,
+  PmSessionItem,
   PortalSettings,
   PortalState,
   RegistrationItem,
@@ -106,8 +115,10 @@ function ensureDb(): PortalState {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   }
   if (!fs.existsSync(DB_FILE)) {
-    fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_PORTAL_DATA, null, 2), 'utf-8');
-    return structuredClone(INITIAL_PORTAL_DATA);
+    const initial = structuredClone(INITIAL_PORTAL_DATA);
+    syncAllExamsInState(initial);
+    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+    return initial;
   }
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
@@ -226,6 +237,11 @@ function ensureDb(): PortalState {
     const hasCampusDirectory =
       Array.isArray(parsed.campusDirectory) && parsed.campusDirectory.length > 0;
     const hasBkPrograms = Array.isArray(parsed.bkPrograms) && parsed.bkPrograms.length > 0;
+    const hasExams = Array.isArray(parsed.exams) && parsed.exams.length > 0;
+    const hasPmPrograms = Array.isArray(parsed.pmPrograms) && parsed.pmPrograms.length > 0;
+    const hasPmSessions = Array.isArray(parsed.pmSessions) && parsed.pmSessions.length > 0;
+    const hasDinasDocuments =
+      Array.isArray(parsed.dinasDocuments) && parsed.dinasDocuments.length > 0;
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -392,6 +408,18 @@ function ensureDb(): PortalState {
       bkPrograms: hasBkPrograms
         ? parsed.bkPrograms!
         : structuredClone(INITIAL_PORTAL_DATA.bkPrograms),
+      exams: hasExams
+        ? parsed.exams!
+        : structuredClone(INITIAL_PORTAL_DATA.exams),
+      pmPrograms: hasPmPrograms
+        ? parsed.pmPrograms!
+        : structuredClone(INITIAL_PORTAL_DATA.pmPrograms),
+      pmSessions: hasPmSessions
+        ? parsed.pmSessions!
+        : structuredClone(INITIAL_PORTAL_DATA.pmSessions),
+      dinasDocuments: hasDinasDocuments
+        ? parsed.dinasDocuments!
+        : structuredClone(INITIAL_PORTAL_DATA.dinasDocuments),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
@@ -404,6 +432,108 @@ function ensureDb(): PortalState {
           )
         : structuredClone(INITIAL_PORTAL_DATA.blocks),
     };
+
+    // Backfill AKM Kelas 11 & TKA Kelas 12 exams + Bimbel Ruangguru / NF partnerships into existing DB
+    let examsBackfilled = false;
+    if (hasExams) {
+      const existingExamList = migrated.exams || [];
+      migrated.exams = existingExamList.map((ex) => {
+        if (ex.id === 'exm-1' && ex.namaUjian === 'Asesmen Nasional Berbasis Komputer (ANBK) Jenjang SMA/MA') {
+          examsBackfilled = true;
+          return {
+            ...ex,
+            namaUjian: 'AKM Kelas XI (Asesmen Nasional Berbasis Komputer / ANBK)',
+            jenisUjian: 'AKM (Asesmen Kompetensi Minimum)',
+            sasaranPeserta: 'Siswa Kelas XI (45 Utama + 5 Cadangan)',
+            cakupanMapel: 'AKM Literasi Membaca, AKM Numerasi, Survei Karakter & Sulingjar',
+          };
+        }
+        if (ex.id === 'exm-6' && ex.namaUjian === 'Tes Kemampuan Akademik (TKA) & Pemetaan Mutu Dinas Kelas XII') {
+          examsBackfilled = true;
+          return {
+            ...ex,
+            namaUjian: 'TKA Kelas XII (Tes Kemampuan Akademik Dinas)',
+          };
+        }
+        return ex;
+      });
+      for (const seedId of ['exm-10', 'exm-11', 'exm-12']) {
+        if (!migrated.exams.some((e) => e.id === seedId)) {
+          const seedEx = INITIAL_PORTAL_DATA.exams?.find((e) => e.id === seedId);
+          if (seedEx) {
+            migrated.exams.push(structuredClone(seedEx));
+            examsBackfilled = true;
+          }
+        }
+      }
+    }
+
+    let partnershipsBackfilled = false;
+    if (hasPartnerships) {
+      let currentPartners = migrated.partnerships || [];
+      if (currentPartners.some((p) => p.id === 'kjs-8')) {
+        currentPartners = currentPartners.filter((p) => p.id !== 'kjs-8');
+        partnershipsBackfilled = true;
+      }
+      if (!currentPartners.some((p) => p.id === 'kjs-7')) {
+        const seedPartner = INITIAL_PORTAL_DATA.partnerships.find((p) => p.id === 'kjs-7');
+        if (seedPartner) {
+          currentPartners.push(structuredClone(seedPartner));
+          partnershipsBackfilled = true;
+        }
+      }
+      migrated.partnerships = currentPartners;
+    }
+
+    let pmMigrated = false;
+    if (hasPmPrograms) {
+      const currentProgs = migrated.pmPrograms || [];
+      if (currentProgs.some((p) => p.id === 'pm-3' || p.id === 'pm-5' || !/ruangguru/i.test(p.mitraLuar))) {
+        migrated.pmPrograms = structuredClone(INITIAL_PORTAL_DATA.pmPrograms);
+        pmMigrated = true;
+      }
+    }
+    if (hasPmSessions) {
+      const currentSess = migrated.pmSessions || [];
+      const hasLegacyOrMissingMapel =
+        currentSess.some((s) => !/ruangguru/i.test(s.mitraLuar)) ||
+        currentSess.some((s) => !s.mataPelajaran && s.id.startsWith('pms-'));
+      if (hasLegacyOrMissingMapel) {
+        const customRuangguru = currentSess.filter(
+          (s) => !s.id.startsWith('pms-') && /ruangguru/i.test(s.mitraLuar)
+        );
+        migrated.pmSessions = [
+          ...customRuangguru,
+          ...structuredClone(INITIAL_PORTAL_DATA.pmSessions || []),
+        ];
+        pmMigrated = true;
+      }
+    }
+
+    let dinasDocsMigrated = false;
+    if (hasDinasDocuments) {
+      const currentDocs = migrated.dinasDocuments || [];
+      const needsDocUrlUpgrade =
+        currentDocs.some(
+          (d) =>
+            d.id === 'ddoc-1' &&
+            d.urlPdf.includes('/Details/312015/')
+        ) ||
+        currentDocs.some(
+          (d) =>
+            d.id === 'ddoc-2' &&
+            d.urlPdf === 'https://kurikulum.kemendikdasmen.go.id/'
+        ) ||
+        !currentDocs.some((d) => d.id === 'ddoc-11');
+      if (needsDocUrlUpgrade) {
+        const customDocs = currentDocs.filter((d) => !/^ddoc-\d+$/.test(d.id));
+        migrated.dinasDocuments = [
+          ...customDocs,
+          ...structuredClone(INITIAL_PORTAL_DATA.dinasDocuments || []),
+        ];
+        dinasDocsMigrated = true;
+      }
+    }
 
     const blk5Migrated = Array.isArray(parsed.blocks)
       ? parsed.blocks.some(
@@ -425,6 +555,7 @@ function ensureDb(): PortalState {
       !hasExtracurriculars ||
       !hasInternships ||
       !hasPartnerships ||
+      partnershipsBackfilled ||
       !hasCompetitions ||
       !hasTahsin ||
       !hasAchievements ||
@@ -444,15 +575,183 @@ function ensureDb(): PortalState {
       !hasCounselingNotes ||
       !hasCampusDirectory ||
       !hasBkPrograms ||
+      !hasExams ||
+      examsBackfilled ||
+      !hasPmPrograms ||
+      !hasPmSessions ||
+      !hasDinasDocuments ||
+      dinasDocsMigrated ||
+      pmMigrated ||
       blk5Migrated
     ) {
+      if (!hasExams || examsBackfilled) {
+        syncAllExamsInState(migrated);
+      }
       fs.writeFileSync(DB_FILE, JSON.stringify(migrated, null, 2), 'utf-8');
     }
     return migrated;
   } catch {
-    fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_PORTAL_DATA, null, 2), 'utf-8');
-    return structuredClone(INITIAL_PORTAL_DATA);
+    const fallback = structuredClone(INITIAL_PORTAL_DATA);
+    syncAllExamsInState(fallback);
+    fs.writeFileSync(DB_FILE, JSON.stringify(fallback, null, 2), 'utf-8');
+    return fallback;
   }
+}
+
+function mapExamStatusToActivityStatus(status: ExamItem['status']): ActivityItem['status'] {
+  if (status === 'Selesai') return 'Selesai';
+  if (status === 'Berlangsung') return 'Berlangsung';
+  return 'Akan Datang';
+}
+
+function syncSingleExamInState(targetState: PortalState, exam: ExamItem): ExamItem {
+  const nextExam: ExamItem = { ...exam };
+  const kaldikTitle =
+    nextExam.kelompok === 'Ujian Dinas' && !nextExam.namaUjian.toLowerCase().includes('dinas')
+      ? `${nextExam.namaUjian}`
+      : nextExam.namaUjian;
+  const kaldikNote = [
+    `[${nextExam.kelompok} · ${nextExam.kode}]`,
+    nextExam.penyelenggara,
+    nextExam.keterangan,
+  ]
+    .filter(Boolean)
+    .join(' — ')
+    .slice(0, 500);
+
+  // 1. Sync to Kaldik
+  if (nextExam.syncToKaldik) {
+    const kaldikList = [...(targetState.kaldik || [])];
+    let kIdx = nextExam.linkedKaldikId
+      ? kaldikList.findIndex((k) => k.id === nextExam.linkedKaldikId)
+      : -1;
+    if (kIdx === -1) {
+      kIdx = kaldikList.findIndex(
+        (k) =>
+          k.tahunAjaran === nextExam.tahunAjaran &&
+          k.semester === nextExam.semester &&
+          k.judul.trim().toLowerCase() === nextExam.namaUjian.trim().toLowerCase()
+      );
+    }
+    if (kIdx !== -1) {
+      const existingK = kaldikList[kIdx];
+      kaldikList[kIdx] = {
+        ...existingK,
+        judul: kaldikTitle,
+        tanggalMulai: nextExam.tanggalMulai,
+        tanggalSelesai: nextExam.tanggalSelesai || nextExam.tanggalMulai,
+        kategori: 'Asesmen & Ujian',
+        semester: nextExam.semester,
+        tahunAjaran: nextExam.tahunAjaran,
+        keterangan: kaldikNote,
+        untukSiapa: nextExam.sasaranPeserta || 'Seluruh Siswa',
+      };
+      nextExam.linkedKaldikId = existingK.id;
+    } else {
+      const newKalId = nextExam.linkedKaldikId || `kal-${nextExam.id}`;
+      kaldikList.push({
+        id: newKalId,
+        judul: kaldikTitle,
+        tanggalMulai: nextExam.tanggalMulai,
+        tanggalSelesai: nextExam.tanggalSelesai || nextExam.tanggalMulai,
+        kategori: 'Asesmen & Ujian',
+        semester: nextExam.semester,
+        tahunAjaran: nextExam.tahunAjaran,
+        keterangan: kaldikNote,
+        untukSiapa: nextExam.sasaranPeserta || 'Seluruh Siswa',
+      });
+      nextExam.linkedKaldikId = newKalId;
+    }
+    targetState.kaldik = kaldikList.sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai));
+  } else if (nextExam.linkedKaldikId) {
+    targetState.kaldik = (targetState.kaldik || []).filter(
+      (k) => k.id !== nextExam.linkedKaldikId
+    );
+    nextExam.linkedKaldikId = undefined;
+  }
+
+  // 2. Sync to Activities (Jadwal Kegiatan)
+  if (nextExam.syncToActivities) {
+    const actList = [...(targetState.activities || [])];
+    let aIdx = nextExam.linkedActivityId
+      ? actList.findIndex((a) => a.id === nextExam.linkedActivityId)
+      : -1;
+    if (aIdx === -1) {
+      aIdx = actList.findIndex(
+        (a) =>
+          a.tahunAjaran === nextExam.tahunAjaran &&
+          a.semester === nextExam.semester &&
+          a.nama.trim().toLowerCase() === nextExam.namaUjian.trim().toLowerCase()
+      );
+    }
+    const actDesc = [
+      `[${nextExam.kelompok} · ${nextExam.jenisUjian}] ${nextExam.cakupanMapel}.`,
+      nextExam.keterangan,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .slice(0, 600);
+    const actStatus = mapExamStatusToActivityStatus(nextExam.status);
+
+    if (aIdx !== -1) {
+      const existingA = actList[aIdx];
+      actList[aIdx] = {
+        ...existingA,
+        nama: nextExam.namaUjian,
+        kategori: 'Akademik',
+        tanggalMulai: nextExam.tanggalMulai,
+        tanggalSelesai: nextExam.tanggalSelesai || nextExam.tanggalMulai,
+        waktu: nextExam.waktu || existingA.waktu,
+        lokasi: nextExam.lokasi || existingA.lokasi,
+        pembina: nextExam.penanggungJawab || nextExam.penyelenggara,
+        pesertaTarget: nextExam.sasaranPeserta || existingA.pesertaTarget,
+        status: actStatus,
+        tahunAjaran: nextExam.tahunAjaran,
+        semester: nextExam.semester,
+        deskripsi: actDesc,
+        wajib: true,
+      };
+      nextExam.linkedActivityId = existingA.id;
+    } else {
+      const newActId = nextExam.linkedActivityId || `act-${nextExam.id}`;
+      actList.unshift({
+        id: newActId,
+        kode: nextExam.kode,
+        nama: nextExam.namaUjian,
+        kategori: 'Akademik',
+        tanggalMulai: nextExam.tanggalMulai,
+        tanggalSelesai: nextExam.tanggalSelesai || nextExam.tanggalMulai,
+        waktu: nextExam.waktu || '07:15 - 12:30 WIB',
+        lokasi: nextExam.lokasi || 'Ruang Ujian Sekolah',
+        pembina: nextExam.penanggungJawab || nextExam.penyelenggara || 'Panitia Ujian',
+        pesertaTarget: nextExam.sasaranPeserta || 'Seluruh Siswa',
+        kuota: 720,
+        terdaftar: nextExam.status === 'Selesai' ? 720 : 0,
+        status: actStatus,
+        tahunAjaran: nextExam.tahunAjaran,
+        semester: nextExam.semester,
+        deskripsi: actDesc,
+        wajib: true,
+        persyaratan: nextExam.dasarSurat
+          ? `Sesuai ${nextExam.dasarSurat} dan membawa kartu peserta ujian.`
+          : 'Membawa kartu peserta ujian resmi dan hadir 15 menit sebelum sesi dimulai.',
+      });
+      nextExam.linkedActivityId = newActId;
+    }
+    targetState.activities = actList;
+  } else if (nextExam.linkedActivityId) {
+    targetState.activities = (targetState.activities || []).filter(
+      (a) => a.id !== nextExam.linkedActivityId
+    );
+    nextExam.linkedActivityId = undefined;
+  }
+
+  return nextExam;
+}
+
+function syncAllExamsInState(targetState: PortalState) {
+  const exams = targetState.exams || [];
+  targetState.exams = exams.map((exm) => syncSingleExamInState(targetState, exm));
 }
 
 let state: PortalState = ensureDb();
@@ -527,7 +826,10 @@ async function startServer() {
   });
 
   app.patch('/api/settings', (req, res) => {
-    const body = req.body as Partial<PortalSettings> & { menuOrder?: PageId[] | null };
+    const body = req.body as Partial<PortalSettings> & {
+      menuOrder?: PageId[] | null;
+      studentMenuOrder?: PageId[] | null;
+    };
     const nextSettings: PortalSettings = {
       ...state.settings,
       ...(body.schoolName ? { schoolName: String(body.schoolName).slice(0, 120) } : {}),
@@ -577,6 +879,19 @@ async function startServer() {
       ) as PageId[];
       if (cleaned.length > 0) {
         nextSettings.menuOrder = cleaned;
+      }
+    }
+    if (
+      body.studentMenuOrder === null ||
+      (Array.isArray(body.studentMenuOrder) && body.studentMenuOrder.length === 0)
+    ) {
+      delete nextSettings.studentMenuOrder;
+    } else if (Array.isArray(body.studentMenuOrder)) {
+      const cleanedStudentOrder = Array.from(
+        new Set(body.studentMenuOrder.map((id) => String(id).trim().slice(0, 40)).filter(Boolean))
+      ) as PageId[];
+      if (cleanedStudentOrder.length > 0) {
+        nextSettings.studentMenuOrder = cleanedStudentOrder;
       }
     }
     state.settings = nextSettings;
@@ -839,6 +1154,9 @@ async function startServer() {
   app.delete('/api/activities/:id', (req, res) => {
     const { id } = req.params;
     state.activities = state.activities.filter((a) => a.id !== id);
+    state.exams = (state.exams || []).map((ex) =>
+      ex.linkedActivityId === id ? { ...ex, syncToActivities: false, linkedActivityId: undefined } : ex
+    );
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });
@@ -879,7 +1197,11 @@ async function startServer() {
   });
 
   app.delete('/api/kaldik/:id', (req, res) => {
-    state.kaldik = state.kaldik.filter((k) => k.id !== req.params.id);
+    const { id } = req.params;
+    state.kaldik = state.kaldik.filter((k) => k.id !== id);
+    state.exams = (state.exams || []).map((ex) =>
+      ex.linkedKaldikId === id ? { ...ex, syncToKaldik: false, linkedKaldikId: undefined } : ex
+    );
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });
@@ -3954,6 +4276,634 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // Data Ujian (Ujian Sekolah & Ujian Dinas) with Automatic Kaldik & Jadwal Kegiatan Sync
+  app.post('/api/exams', (req, res) => {
+    const body = req.body as Partial<ExamItem>;
+    if (!body.namaUjian || !body.tanggalMulai) {
+      return res.status(400).json({ message: 'Nama ujian dan tanggal mulai wajib diisi.' });
+    }
+    const existingCount = (state.exams || []).length + 1;
+    const rawItem: ExamItem = {
+      id: makeId('exm'),
+      kode: String(body.kode || `UJN-${new Date().getFullYear().toString().slice(-2)}${String(existingCount).padStart(2, '0')}`)
+        .trim()
+        .slice(0, 30),
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      namaUjian: String(body.namaUjian).trim().slice(0, 200),
+      kelompok: body.kelompok === 'Ujian Dinas' ? 'Ujian Dinas' : 'Ujian Sekolah',
+      jenisUjian: body.jenisUjian || (body.kelompok === 'Ujian Dinas' ? 'ANBK (Asesmen Nasional)' : 'ASAS / PAS'),
+      sasaranPeserta: String(body.sasaranPeserta || 'Seluruh Siswa').trim().slice(0, 140),
+      cakupanMapel: String(body.cakupanMapel || 'Mata Pelajaran Terkait').trim().slice(0, 220),
+      tanggalMulai: String(body.tanggalMulai).slice(0, 10),
+      tanggalSelesai: String(body.tanggalSelesai || body.tanggalMulai).slice(0, 10),
+      waktu: String(body.waktu || '07:15 - 12:30 WIB').trim().slice(0, 80),
+      lokasi: String(body.lokasi || 'Ruang Ujian Sekolah').trim().slice(0, 140),
+      penyelenggara: String(
+        body.penyelenggara ||
+          (body.kelompok === 'Ujian Dinas'
+            ? 'Kemendikdasmen RI / Dinas Pendidikan'
+            : 'Panitia Kurikulum SMA Al-Jannah')
+      )
+        .trim()
+        .slice(0, 160),
+      penanggungJawab: String(body.penanggungJawab || 'Wakil Kepala Bidang Kurikulum')
+        .trim()
+        .slice(0, 140),
+      moda: body.moda || 'CBT / Komputer Sekolah',
+      dasarSurat: body.dasarSurat ? String(body.dasarSurat).trim().slice(0, 160) : undefined,
+      status:
+        body.status === 'Persiapan' ||
+        body.status === 'Berlangsung' ||
+        body.status === 'Selesai'
+          ? body.status
+          : 'Terjadwal',
+      keterangan: String(body.keterangan || '').trim().slice(0, 600),
+      syncToKaldik: body.syncToKaldik ?? true,
+      syncToActivities: body.syncToActivities ?? true,
+      createdAt: new Date().toISOString(),
+    };
+
+    const syncedExam = syncSingleExamInState(state, rawItem);
+    state.exams = [syncedExam, ...(state.exams || [])];
+    saveDb();
+
+    pushNotification({
+      judul: `Jadwal ${syncedExam.kelompok}: ${syncedExam.namaUjian}`,
+      pesan: `${syncedExam.tanggalMulai}${
+        syncedExam.tanggalSelesai !== syncedExam.tanggalMulai ? ` s.d. ${syncedExam.tanggalSelesai}` : ''
+      } · ${syncedExam.sasaranPeserta} (${syncedExam.syncToKaldik || syncedExam.syncToActivities ? 'Tersinkron ke Kaldik/Kegiatan' : 'Terjadwal'}).`,
+      tipe: 'jadwal_baru',
+      targetAudience: syncedExam.sasaranPeserta || 'Semua Siswa',
+      activityId: syncedExam.linkedActivityId,
+      penting: true,
+    });
+
+    broadcast('state:updated', state);
+    res.status(201).json(syncedExam);
+  });
+
+  app.patch('/api/exams/:id', (req, res) => {
+    const list = state.exams || [];
+    const idx = list.findIndex((e) => e.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data ujian tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<ExamItem>;
+    const merged: ExamItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 30) || prev.kode : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      semester: body.semester === 'Genap' || body.semester === 'Ganjil' ? body.semester : prev.semester,
+      namaUjian:
+        body.namaUjian !== undefined
+          ? String(body.namaUjian).trim().slice(0, 200) || prev.namaUjian
+          : prev.namaUjian,
+      kelompok:
+        body.kelompok === 'Ujian Dinas' || body.kelompok === 'Ujian Sekolah'
+          ? body.kelompok
+          : prev.kelompok,
+      jenisUjian: body.jenisUjian || prev.jenisUjian,
+      sasaranPeserta:
+        body.sasaranPeserta !== undefined
+          ? String(body.sasaranPeserta).trim().slice(0, 140)
+          : prev.sasaranPeserta,
+      cakupanMapel:
+        body.cakupanMapel !== undefined
+          ? String(body.cakupanMapel).trim().slice(0, 220)
+          : prev.cakupanMapel,
+      tanggalMulai:
+        body.tanggalMulai !== undefined ? String(body.tanggalMulai).slice(0, 10) : prev.tanggalMulai,
+      tanggalSelesai:
+        body.tanggalSelesai !== undefined
+          ? String(body.tanggalSelesai).slice(0, 10)
+          : prev.tanggalSelesai,
+      waktu: body.waktu !== undefined ? String(body.waktu).trim().slice(0, 80) : prev.waktu,
+      lokasi: body.lokasi !== undefined ? String(body.lokasi).trim().slice(0, 140) : prev.lokasi,
+      penyelenggara:
+        body.penyelenggara !== undefined
+          ? String(body.penyelenggara).trim().slice(0, 160)
+          : prev.penyelenggara,
+      penanggungJawab:
+        body.penanggungJawab !== undefined
+          ? String(body.penanggungJawab).trim().slice(0, 140)
+          : prev.penanggungJawab,
+      moda: body.moda || prev.moda,
+      dasarSurat:
+        body.dasarSurat !== undefined
+          ? String(body.dasarSurat).trim().slice(0, 160) || undefined
+          : prev.dasarSurat,
+      status: body.status || prev.status,
+      keterangan:
+        body.keterangan !== undefined ? String(body.keterangan).trim().slice(0, 600) : prev.keterangan,
+      syncToKaldik: body.syncToKaldik !== undefined ? Boolean(body.syncToKaldik) : prev.syncToKaldik,
+      syncToActivities:
+        body.syncToActivities !== undefined ? Boolean(body.syncToActivities) : prev.syncToActivities,
+    };
+
+    const synced = syncSingleExamInState(state, merged);
+    list[idx] = synced;
+    state.exams = list;
+    saveDb();
+
+    if (
+      prev.tanggalMulai !== synced.tanggalMulai ||
+      prev.tanggalSelesai !== synced.tanggalSelesai ||
+      prev.status !== synced.status ||
+      prev.namaUjian !== synced.namaUjian
+    ) {
+      pushNotification({
+        judul: `Pembaruan ${synced.kelompok}: ${synced.namaUjian}`,
+        pesan: `Jadwal ${synced.tanggalMulai}${
+          synced.tanggalSelesai !== synced.tanggalMulai ? ` s.d. ${synced.tanggalSelesai}` : ''
+        } · Status: ${synced.status}.`,
+        tipe: 'perubahan_jadwal',
+        targetAudience: synced.sasaranPeserta || 'Semua Siswa',
+        activityId: synced.linkedActivityId,
+        penting: true,
+      });
+    }
+
+    broadcast('state:updated', state);
+    res.json(synced);
+  });
+
+  app.post('/api/exams/sync-all', (_req, res) => {
+    syncAllExamsInState(state);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({
+      ok: true,
+      count: (state.exams || []).length,
+      syncedKaldik: (state.exams || []).filter((e) => e.syncToKaldik && e.linkedKaldikId).length,
+      syncedActivities: (state.exams || []).filter((e) => e.syncToActivities && e.linkedActivityId)
+        .length,
+    });
+  });
+
+  app.delete('/api/exams/:id', (req, res) => {
+    const list = state.exams || [];
+    const target = list.find((e) => e.id === req.params.id);
+    if (!target) {
+      return res.status(404).json({ message: 'Data ujian tidak ditemukan.' });
+    }
+    state.exams = list.filter((e) => e.id !== req.params.id);
+    if (target.linkedKaldikId) {
+      state.kaldik = (state.kaldik || []).filter((k) => k.id !== target.linkedKaldikId);
+    }
+    if (target.linkedActivityId) {
+      state.activities = (state.activities || []).filter((a) => a.id !== target.linkedActivityId);
+    }
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Data PM (Pemantapan Materi bersama Mitra Bimbel Eksternal) CRUD
+  app.post('/api/pm/programs', (req, res) => {
+    const body = req.body as Partial<PmProgramItem> & { registerToPartnerships?: boolean };
+    if (!body.namaProgram || !body.mitraLuar) {
+      return res
+        .status(400)
+        .json({ message: 'Nama program PM dan nama mitra eksternal wajib diisi.' });
+    }
+    const existingCount = (state.pmPrograms || []).length + 1;
+    const kodeMoU = String(
+      body.kodeMoU || `MoU-AJ/${new Date().getFullYear()}/${String(existingCount + 6).padStart(3, '0')}`
+    )
+      .trim()
+      .slice(0, 60);
+
+    const item: PmProgramItem = {
+      id: makeId('pm'),
+      kode: String(
+        body.kode || `PM-${new Date().getFullYear().toString().slice(-2)}${String(existingCount).padStart(2, '0')}`
+      )
+        .trim()
+        .slice(0, 30),
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      namaProgram: String(body.namaProgram).trim().slice(0, 200),
+      kategori: body.kategori || 'Persiapan UTBK-SNBT',
+      mitraLuar: String(body.mitraLuar).trim().slice(0, 180),
+      jenisMitra: body.jenisMitra || 'Bimbingan Belajar',
+      kodeMoU,
+      sasaranKelas: String(body.sasaranKelas || 'Siswa Kelas XII').trim().slice(0, 120),
+      mataPelajaranFokus: String(body.mataPelajaranFokus || 'Materi Pemantapan Terpadu')
+        .trim()
+        .slice(0, 240),
+      jadwalRutin: String(body.jadwalRutin || 'Sesuai Jadwal Sekolah').trim().slice(0, 140),
+      tanggalMulai: String(body.tanggalMulai || new Date().toISOString().slice(0, 10)).slice(0, 10),
+      tanggalSelesai: String(body.tanggalSelesai || body.tanggalMulai || new Date().toISOString().slice(0, 10)).slice(0, 10),
+      moda: body.moda || 'Hybrid (Tutor Mitra + Aplikasi)',
+      lokasi: String(body.lokasi || 'SMA Al-Jannah & Platform Mitra').trim().slice(0, 160),
+      picSekolah: String(body.picSekolah || 'Wakil Kepala Bidang Kurikulum').trim().slice(0, 140),
+      picMitra: String(body.picMitra || 'Koordinator Mitra Bimbel').trim().slice(0, 140),
+      kontakMitra: String(body.kontakMitra || '-').trim().slice(0, 80),
+      jumlahPeserta: Math.max(0, Number(body.jumlahPeserta) || 0),
+      targetCapaian: String(body.targetCapaian || '').trim().slice(0, 240),
+      status:
+        body.status === 'Aktif' ||
+        body.status === 'Persiapan' ||
+        body.status === 'Selesai'
+          ? body.status
+          : 'Terjadwal',
+      keterangan: String(body.keterangan || '').trim().slice(0, 600),
+      createdAt: new Date().toISOString(),
+    };
+
+    state.pmPrograms = [item, ...(state.pmPrograms || [])];
+
+    if (
+      body.registerToPartnerships &&
+      kodeMoU &&
+      !(state.partnerships || []).some(
+        (p) => p.kodeMoU.trim().toLowerCase() === kodeMoU.toLowerCase()
+      )
+    ) {
+      state.partnerships = [
+        {
+          id: makeId('kjs'),
+          kodeMoU,
+          namaMitra: item.mitraLuar,
+          kategoriInstansi: item.jenisMitra,
+          jenisKerjaSama: 'Pemantapan Materi',
+          periodeBerlaku: `${item.tahunAjaran}`,
+          picSekolah: item.picSekolah,
+          narahubungMitra: item.picMitra,
+          kontakMitra: item.kontakMitra,
+          status: 'Aktif',
+          keterangan: `Jenis Kerja Sama: Pemantapan Materi — ${item.namaProgram}`,
+          createdAt: new Date().toISOString(),
+        },
+        ...(state.partnerships || []),
+      ];
+    }
+
+    saveDb();
+    pushNotification({
+      judul: `Program PM Baru: ${item.namaProgram}`,
+      pesan: `Mitra ${item.mitraLuar} · ${item.sasaranKelas} (${item.jadwalRutin}).`,
+      tipe: 'jadwal_baru',
+      targetAudience: item.sasaranKelas || 'Siswa & Guru',
+      penting: false,
+    });
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/pm/programs/:id', (req, res) => {
+    const list = state.pmPrograms || [];
+    const idx = list.findIndex((p) => p.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Program PM tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<PmProgramItem>;
+    const updated: PmProgramItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 30) || prev.kode : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      semester: body.semester === 'Genap' || body.semester === 'Ganjil' ? body.semester : prev.semester,
+      namaProgram:
+        body.namaProgram !== undefined
+          ? String(body.namaProgram).trim().slice(0, 200) || prev.namaProgram
+          : prev.namaProgram,
+      kategori: body.kategori || prev.kategori,
+      mitraLuar:
+        body.mitraLuar !== undefined
+          ? String(body.mitraLuar).trim().slice(0, 180) || prev.mitraLuar
+          : prev.mitraLuar,
+      jenisMitra: body.jenisMitra || prev.jenisMitra,
+      kodeMoU:
+        body.kodeMoU !== undefined
+          ? String(body.kodeMoU).trim().slice(0, 60) || prev.kodeMoU
+          : prev.kodeMoU,
+      sasaranKelas:
+        body.sasaranKelas !== undefined
+          ? String(body.sasaranKelas).trim().slice(0, 120)
+          : prev.sasaranKelas,
+      mataPelajaranFokus:
+        body.mataPelajaranFokus !== undefined
+          ? String(body.mataPelajaranFokus).trim().slice(0, 240)
+          : prev.mataPelajaranFokus,
+      jadwalRutin:
+        body.jadwalRutin !== undefined
+          ? String(body.jadwalRutin).trim().slice(0, 140)
+          : prev.jadwalRutin,
+      tanggalMulai:
+        body.tanggalMulai !== undefined ? String(body.tanggalMulai).slice(0, 10) : prev.tanggalMulai,
+      tanggalSelesai:
+        body.tanggalSelesai !== undefined
+          ? String(body.tanggalSelesai).slice(0, 10)
+          : prev.tanggalSelesai,
+      moda: body.moda || prev.moda,
+      lokasi: body.lokasi !== undefined ? String(body.lokasi).trim().slice(0, 160) : prev.lokasi,
+      picSekolah:
+        body.picSekolah !== undefined ? String(body.picSekolah).trim().slice(0, 140) : prev.picSekolah,
+      picMitra:
+        body.picMitra !== undefined ? String(body.picMitra).trim().slice(0, 140) : prev.picMitra,
+      kontakMitra:
+        body.kontakMitra !== undefined ? String(body.kontakMitra).trim().slice(0, 80) : prev.kontakMitra,
+      jumlahPeserta:
+        body.jumlahPeserta !== undefined
+          ? Math.max(0, Number(body.jumlahPeserta) || 0)
+          : prev.jumlahPeserta,
+      targetCapaian:
+        body.targetCapaian !== undefined
+          ? String(body.targetCapaian).trim().slice(0, 240)
+          : prev.targetCapaian,
+      status: body.status || prev.status,
+      keterangan:
+        body.keterangan !== undefined ? String(body.keterangan).trim().slice(0, 600) : prev.keterangan,
+    };
+    list[idx] = updated;
+    state.pmPrograms = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/pm/programs/:id', (req, res) => {
+    state.pmPrograms = (state.pmPrograms || []).filter((p) => p.id !== req.params.id);
+    state.pmSessions = (state.pmSessions || []).filter((s) => s.programId !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/pm/sessions', (req, res) => {
+    const body = req.body as Partial<PmSessionItem>;
+    if ((!body.judulSesi && !body.mataPelajaran) || !body.tanggal) {
+      return res.status(400).json({ message: 'Mata pelajaran / materi PM dan tanggal wajib diisi.' });
+    }
+    const parentProgram = (state.pmPrograms || []).find((p) => p.id === body.programId);
+    const nextNum = (state.pmSessions || []).length + 1;
+    const defaultMitra = 'Bimbel Ruangguru (PT Ruang Raya Indonesia)';
+    const item: PmSessionItem = {
+      id: makeId('pms'),
+      kode: String(
+        body.kode || `PM-${new Date().getFullYear().toString().slice(-2)}${String(nextNum).padStart(2, '0')}`
+      )
+        .trim()
+        .slice(0, 30),
+      programId: parentProgram?.id || String(body.programId || 'pm-1'),
+      namaProgram: String(
+        body.namaProgram || parentProgram?.namaProgram || 'Pemantapan Materi — Bimbel Ruangguru'
+      )
+        .trim()
+        .slice(0, 200),
+      mitraLuar: String(body.mitraLuar || parentProgram?.mitraLuar || defaultMitra)
+        .trim()
+        .slice(0, 180),
+      tahunAjaran: String(
+        body.tahunAjaran || parentProgram?.tahunAjaran || state.settings.academicYear
+      )
+        .trim()
+        .slice(0, 20),
+      semester:
+        body.semester === 'Genap' || body.semester === 'Ganjil'
+          ? body.semester
+          : parentProgram?.semester || 'Ganjil',
+      hari: body.hari ? String(body.hari).trim().slice(0, 30) : undefined,
+      mataPelajaran: String(body.mataPelajaran || body.judulSesi || 'Pemantapan Materi')
+        .trim()
+        .slice(0, 180),
+      judulSesi: String(body.judulSesi || body.mataPelajaran || 'Sesi Pemantapan Materi')
+        .trim()
+        .slice(0, 200),
+      tanggal: String(body.tanggal).slice(0, 10),
+      waktu: String(body.waktu || '14:30 - 16:30 WIB').trim().slice(0, 80),
+      sasaranKelas: String(body.sasaranKelas || parentProgram?.sasaranKelas || 'Kelas XII')
+        .trim()
+        .slice(0, 120),
+      fasilitatorMitra: String(
+        body.fasilitatorMitra || parentProgram?.picMitra || 'Tutor Bimbel Ruangguru'
+      )
+        .trim()
+        .slice(0, 160),
+      lokasiAtauPlatform: String(
+        body.lokasiAtauPlatform || parentProgram?.lokasi || 'Ruang Kelas & Aplikasi Ruangguru'
+      )
+        .trim()
+        .slice(0, 160),
+      materiUtama: String(body.materiUtama || '').trim().slice(0, 240),
+      jumlahPeserta: Math.max(0, Number(body.jumlahPeserta) || parentProgram?.jumlahPeserta || 0),
+      rataRataSkor: body.rataRataSkor ? String(body.rataRataSkor).trim().slice(0, 60) : 'Belum Terlaksana',
+      status:
+        body.status === 'Berlangsung' || body.status === 'Selesai' ? body.status : 'Terjadwal',
+      createdAt: new Date().toISOString(),
+    };
+    state.pmSessions = [item, ...(state.pmSessions || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/pm/sessions/:id', (req, res) => {
+    const list = state.pmSessions || [];
+    const idx = list.findIndex((s) => s.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Jadwal PM tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<PmSessionItem>;
+    const updated: PmSessionItem = {
+      ...prev,
+      kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 30) || prev.kode : prev.kode,
+      programId: body.programId !== undefined ? String(body.programId) : prev.programId,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      semester:
+        body.semester === 'Genap' || body.semester === 'Ganjil' ? body.semester : prev.semester,
+      namaProgram:
+        body.namaProgram !== undefined ? String(body.namaProgram).trim().slice(0, 200) : prev.namaProgram,
+      mitraLuar:
+        body.mitraLuar !== undefined ? String(body.mitraLuar).trim().slice(0, 180) : prev.mitraLuar,
+      hari: body.hari !== undefined ? String(body.hari).trim().slice(0, 30) : prev.hari,
+      mataPelajaran:
+        body.mataPelajaran !== undefined
+          ? String(body.mataPelajaran).trim().slice(0, 180)
+          : prev.mataPelajaran,
+      judulSesi:
+        body.judulSesi !== undefined
+          ? String(body.judulSesi).trim().slice(0, 200) || prev.judulSesi
+          : prev.judulSesi,
+      tanggal: body.tanggal !== undefined ? String(body.tanggal).slice(0, 10) : prev.tanggal,
+      waktu: body.waktu !== undefined ? String(body.waktu).trim().slice(0, 80) : prev.waktu,
+      sasaranKelas:
+        body.sasaranKelas !== undefined
+          ? String(body.sasaranKelas).trim().slice(0, 120)
+          : prev.sasaranKelas,
+      fasilitatorMitra:
+        body.fasilitatorMitra !== undefined
+          ? String(body.fasilitatorMitra).trim().slice(0, 160)
+          : prev.fasilitatorMitra,
+      lokasiAtauPlatform:
+        body.lokasiAtauPlatform !== undefined
+          ? String(body.lokasiAtauPlatform).trim().slice(0, 160)
+          : prev.lokasiAtauPlatform,
+      materiUtama:
+        body.materiUtama !== undefined
+          ? String(body.materiUtama).trim().slice(0, 240)
+          : prev.materiUtama,
+      jumlahPeserta:
+        body.jumlahPeserta !== undefined
+          ? Math.max(0, Number(body.jumlahPeserta) || 0)
+          : prev.jumlahPeserta,
+      rataRataSkor:
+        body.rataRataSkor !== undefined
+          ? String(body.rataRataSkor).trim().slice(0, 60)
+          : prev.rataRataSkor,
+      status: body.status || prev.status,
+    };
+    list[idx] = updated;
+    state.pmSessions = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/pm/sessions/:id', (req, res) => {
+    state.pmSessions = (state.pmSessions || []).filter((s) => s.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Official Dinas Documents Download Table CRUD
+  const VALID_DINAS_DOC_CATEGORIES = new Set<DinasDocCategory>([
+    'Kurikulum SMA',
+    'Regulasi & Permen',
+    'ANBK & Asesmen',
+    'Buku & Panduan',
+    'Dinas Pendidikan',
+  ]);
+
+  function normalizeDinasDocUrl(rawUrl: unknown): string | null {
+    const val = String(rawUrl || '').trim();
+    if (!val) return null;
+    if (val.startsWith('/')) return val.slice(0, 500);
+    if (/^https?:\/\//i.test(val)) return val.slice(0, 500);
+    return null;
+  }
+
+  app.post('/api/dinas-documents', (req, res) => {
+    const body = req.body as Partial<DinasDocumentItem>;
+    const judul = String(body.judul || '').trim().slice(0, 220);
+    const urlPdf = normalizeDinasDocUrl(body.urlPdf);
+    if (!judul) {
+      return res.status(400).json({ message: 'Judul dokumen PDF wajib diisi.' });
+    }
+    if (!urlPdf) {
+      return res.status(400).json({ message: 'Tautan dokumen resmi harus diawali https:// atau /.' });
+    }
+    const current = state.dinasDocuments || [];
+    const kategori: DinasDocCategory = VALID_DINAS_DOC_CATEGORIES.has(
+      body.kategori as DinasDocCategory
+    )
+      ? (body.kategori as DinasDocCategory)
+      : 'Kurikulum SMA';
+
+    const created: DinasDocumentItem = {
+      id: makeId('ddoc'),
+      kode:
+        String(body.kode || '').trim().slice(0, 40) ||
+        `DOC-${String(current.length + 1).padStart(2, '0')}`,
+      judul,
+      kategori,
+      penerbit: String(body.penerbit || 'Kemendikdasmen RI').trim().slice(0, 120),
+      jenjang: String(body.jenjang || 'SMA / MA').trim().slice(0, 80),
+      tahunAtauPembaruan: String(body.tahunAtauPembaruan || 'Terbaru').trim().slice(0, 60),
+      tanggalUpdate:
+        String(body.tanggalUpdate || '').slice(0, 10) ||
+        new Date().toISOString().slice(0, 10),
+      urlPdf,
+      keterangan: body.keterangan ? String(body.keterangan).trim().slice(0, 320) : '',
+      createdAt: new Date().toISOString(),
+    };
+
+    state.dinasDocuments = [created, ...current];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(created);
+  });
+
+  app.patch('/api/dinas-documents/:id', (req, res) => {
+    const list = state.dinasDocuments || [];
+    const idx = list.findIndex((d) => d.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Dokumen dinas tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<DinasDocumentItem>;
+    let nextUrl = prev.urlPdf;
+    if (body.urlPdf !== undefined) {
+      const normalized = normalizeDinasDocUrl(body.urlPdf);
+      if (!normalized) {
+        return res
+          .status(400)
+          .json({ message: 'Tautan dokumen resmi harus diawali https:// atau /.' });
+      }
+      nextUrl = normalized;
+    }
+
+    const updated: DinasDocumentItem = {
+      ...prev,
+      kode:
+        body.kode !== undefined ? String(body.kode).trim().slice(0, 40) || prev.kode : prev.kode,
+      judul:
+        body.judul !== undefined ? String(body.judul).trim().slice(0, 220) || prev.judul : prev.judul,
+      kategori:
+        body.kategori && VALID_DINAS_DOC_CATEGORIES.has(body.kategori)
+          ? body.kategori
+          : prev.kategori,
+      penerbit:
+        body.penerbit !== undefined
+          ? String(body.penerbit).trim().slice(0, 120) || prev.penerbit
+          : prev.penerbit,
+      jenjang:
+        body.jenjang !== undefined
+          ? String(body.jenjang).trim().slice(0, 80) || prev.jenjang
+          : prev.jenjang,
+      tahunAtauPembaruan:
+        body.tahunAtauPembaruan !== undefined
+          ? String(body.tahunAtauPembaruan).trim().slice(0, 60) || prev.tahunAtauPembaruan
+          : prev.tahunAtauPembaruan,
+      tanggalUpdate:
+        body.tanggalUpdate !== undefined
+          ? String(body.tanggalUpdate).slice(0, 10) || prev.tanggalUpdate
+          : prev.tanggalUpdate,
+      urlPdf: nextUrl,
+      keterangan:
+        body.keterangan !== undefined
+          ? String(body.keterangan).trim().slice(0, 320)
+          : prev.keterangan,
+    };
+
+    list[idx] = updated;
+    state.dinasDocuments = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/dinas-documents/:id', (req, res) => {
+    state.dinasDocuments = (state.dinasDocuments || []).filter((d) => d.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
   // Notion-style Modular Blocks CRUD
   app.post('/api/blocks', (req, res) => {
     const body = req.body as Partial<NotionModuleBlock>;
@@ -4038,6 +4988,370 @@ async function startServer() {
       penting: Boolean(body.penting),
     });
     res.status(201).json(created);
+  });
+
+  // Real-Time Info Dinas Pendidikan (Kemendikdasmen & Disdik Kota Depok)
+  const DINAS_CACHE_TTL_MS = 5 * 60 * 1000;
+  let dinasFeedCache: { expiresAt: number; payload: DinasInfoFeedResponse } | null = null;
+
+  function decodeHtmlEntities(input: string): string {
+    if (!input) return '';
+    const named: Record<string, string> = {
+      amp: '&',
+      lt: '<',
+      gt: '>',
+      quot: '"',
+      apos: "'",
+      nbsp: ' ',
+      rsquo: '’',
+      lsquo: '‘',
+      rdquo: '”',
+      ldquo: '“',
+      ndash: '–',
+      mdash: '—',
+      hellip: '…',
+    };
+    return input
+      .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(Number(dec)))
+      .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+      .replace(/&([a-zA-Z]+);/g, (full, key) => named[key] ?? full);
+  }
+
+  function stripHtmlTags(input: string): string {
+    return decodeHtmlEntities(input.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'))
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function inferDinasType(title: string, defaultType: DinasInfoType): DinasInfoType {
+    const lower = title.toLowerCase();
+    if (lower.startsWith('press release:') || lower.includes('siaran pers')) {
+      return 'Siaran Pers';
+    }
+    if (
+      /(materi|kurikulum|pembelajaran|asesmen|tka|anbk|akm|modul|buku|ruang guru|ruang murid|ruang gtk|praktik baik|studio guru|pedoman)/.test(
+        lower
+      )
+    ) {
+      return 'Materi & Kebijakan';
+    }
+    return defaultType;
+  }
+
+  function parseIndoDateToIso(text: string): string | null {
+    const months: Record<string, string> = {
+      januari: '01',
+      februari: '02',
+      maret: '03',
+      april: '04',
+      mei: '05',
+      juni: '06',
+      juli: '07',
+      agustus: '08',
+      september: '09',
+      oktober: '10',
+      november: '11',
+      desember: '12',
+    };
+    const m = text.match(/(\d{1,2})\s+([A-Za-z]+)\s+(20\d{2})/);
+    if (!m) return null;
+    const monthNum = months[m[2].toLowerCase()];
+    if (!monthNum) return null;
+    const day = m[1].padStart(2, '0');
+    return new Date(`${m[3]}-${monthNum}-${day}T07:00:00Z`).toISOString();
+  }
+
+  async function fetchKemendikdasmenOfficialReleases(): Promise<DinasInfoItem[]> {
+    const homeRes = await fetch('https://kemendikdasmen.go.id/', {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PortalSekolah/1.0)' },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!homeRes.ok) {
+      throw new Error(`Kemendikdasmen HTTP ${homeRes.status}`);
+    }
+    const homeHtml = await homeRes.text();
+    const relPaths = Array.from(
+      new Set(
+        [...homeHtml.matchAll(/href="(\/siaran-pers\/[^"#?]+)"/gi)].map((m) => m[1])
+      )
+    ).slice(0, 6);
+
+    const pages = await Promise.allSettled(
+      relPaths.map(async (relPath, idx) => {
+        const fullUrl = `https://kemendikdasmen.go.id${relPath}`;
+        const pageRes = await fetch(fullUrl, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PortalSekolah/1.0)' },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!pageRes.ok) throw new Error(`Status ${pageRes.status}`);
+        const html = await pageRes.text();
+        const ogTitleMatch = html.match(
+          /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i
+        );
+        const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+        const titleTagMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        const rawTitle = ogTitleMatch?.[1] || h1Match?.[1] || titleTagMatch?.[1] || relPath;
+        const judul = stripHtmlTags(rawTitle)
+          .replace(/\s*\|\s*Kemendikdasmen.*$/i, '')
+          .replace(/\s*-\s*Kementerian Pendidikan.*$/i, '')
+          .trim();
+
+        const descMatch = html.match(
+          /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i
+        );
+        const ogDescMatch = html.match(
+          /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i
+        );
+        const pMatches = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
+          .map((pm) => stripHtmlTags(pm[1]))
+          .filter((txt) => txt.length > 70 && !/cookie|hak cipta|kemendikdasmen\.go\.id/i.test(txt));
+
+        const ringkasan =
+          stripHtmlTags(descMatch?.[1] || ogDescMatch?.[1] || '') ||
+          pMatches[0] ||
+          `Siaran pers resmi Kemendikdasmen RI: ${judul}.`;
+
+        const timeMatch = html.match(/datetime=["']([^"']+)["']/i);
+        const publishedIso =
+          (timeMatch?.[1] && !Number.isNaN(Date.parse(timeMatch[1]))
+            ? new Date(timeMatch[1]).toISOString()
+            : null) ||
+          parseIndoDateToIso(stripHtmlTags(html.slice(0, 25000))) ||
+          new Date(Date.now() - idx * 3600 * 1000).toISOString();
+
+        const item: DinasInfoItem = {
+          id: `kmd-off-${Buffer.from(relPath).toString('base64url').slice(0, 14)}`,
+          judul,
+          ringkasan: ringkasan.slice(0, 320),
+          sumber: 'Portal Resmi Kemendikdasmen',
+          sourceUrl: 'https://kemendikdasmen.go.id',
+          kategori: 'Kemendikdasmen',
+          tipe: inferDinasType(judul, 'Siaran Pers'),
+          tanggalTerbit: publishedIso,
+          url: fullUrl,
+        };
+        return item;
+      })
+    );
+
+    return pages
+      .filter((p): p is PromiseFulfilledResult<DinasInfoItem> => p.status === 'fulfilled')
+      .map((p) => p.value)
+      .filter((item) => item.judul.length > 10);
+  }
+
+  async function fetchGoogleNewsRss(
+    rssUrl: string,
+    kategori: DinasInfoCategory,
+    defaultTipe: DinasInfoType,
+    maxItems = 15
+  ): Promise<DinasInfoItem[]> {
+    const res = await fetch(rssUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PortalSekolah/1.0)' },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) {
+      throw new Error(`RSS HTTP ${res.status}`);
+    }
+    const xml = await res.text();
+    const rawItems = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, maxItems);
+    const results: DinasInfoItem[] = [];
+
+    for (const match of rawItems) {
+      const block = match[1];
+      const pick = (tag: string) => {
+        const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+        return m ? m[1] : '';
+      };
+      const sourceMatch = block.match(/<source(?:\s+url=["']([^"']+)["'])?[^>]*>([\s\S]*?)<\/source>/i);
+      const sumber = stripHtmlTags(sourceMatch?.[2] || 'Portal Pendidikan') || 'Portal Pendidikan';
+      const sourceUrl = sourceMatch?.[1] || undefined;
+
+      let judul = stripHtmlTags(pick('title'));
+      if (sumber && judul.endsWith(` - ${sumber}`)) {
+        judul = judul.slice(0, -(` - ${sumber}`.length)).trim();
+      } else {
+        judul = judul.replace(/\s+-\s+[^-]+$/, (tail) => (tail.length < 48 ? '' : tail)).trim();
+      }
+      judul = judul.replace(/^(Press Release|News):\s*/i, '').trim();
+
+      const link = stripHtmlTags(pick('link'));
+      const pubDateRaw = stripHtmlTags(pick('pubDate'));
+      const parsedTime = Date.parse(pubDateRaw);
+      const tanggalTerbit = !Number.isNaN(parsedTime)
+        ? new Date(parsedTime).toISOString()
+        : new Date().toISOString();
+
+      const rawDesc = stripHtmlTags(pick('description'));
+      const cleanDesc =
+        rawDesc && rawDesc.length > judul.length + 35
+          ? rawDesc
+          : `${sumber} menerbitkan pembaruan terkait ${judul}. Klik untuk membaca naskah lengkap dari sumber resmi.`;
+
+      if (!judul || !link) continue;
+
+      results.push({
+        id: `rss-${Buffer.from(`${kategori}-${link}`).toString('base64url').slice(0, 16)}`,
+        judul,
+        ringkasan: cleanDesc.slice(0, 320),
+        sumber,
+        sourceUrl,
+        kategori,
+        tipe: inferDinasType(judul, defaultTipe),
+        tanggalTerbit,
+        url: link,
+      });
+    }
+
+    return results;
+  }
+
+  app.get('/api/dinas-info', async (req, res) => {
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+    const now = Date.now();
+    if (!forceRefresh && dinasFeedCache && dinasFeedCache.expiresAt > now) {
+      return res.json({
+        ...dinasFeedCache.payload,
+        cached: true,
+      });
+    }
+
+    const warnings: string[] = [];
+    const results = await Promise.allSettled([
+      fetchKemendikdasmenOfficialReleases(),
+      fetchGoogleNewsRss(
+        'https://news.google.com/rss/search?q=site:kemendikdasmen.go.id&hl=id&gl=ID&ceid=ID:id',
+        'Kemendikdasmen',
+        'Siaran Pers',
+        14
+      ),
+      fetchGoogleNewsRss(
+        'https://news.google.com/rss/search?q=Kemendikdasmen+(materi+OR+kurikulum+OR+pembelajaran+OR+asesmen+OR+TKA+OR+ANBK+OR+guru+OR+modul)&hl=id&gl=ID&ceid=ID:id',
+        'Materi & Kurikulum',
+        'Materi & Kebijakan',
+        14
+      ),
+      fetchGoogleNewsRss(
+        'https://news.google.com/rss/search?q=%22Dinas+Pendidikan+Kota+Depok%22+OR+%22Disdik+Depok%22&hl=id&gl=ID&ceid=ID:id',
+        'Disdik Kota Depok',
+        'Berita',
+        12
+      ),
+      fetchGoogleNewsRss(
+        'https://news.google.com/rss/search?q=%22Cabang+Dinas+Pendidikan+Wilayah+II%22+Depok&hl=id&gl=ID&ceid=ID:id',
+        'Disdik Kota Depok',
+        'Berita',
+        6
+      ),
+    ]);
+
+    const collect = (idx: number, label: string): DinasInfoItem[] => {
+      const r = results[idx];
+      if (r.status === 'fulfilled') return r.value;
+      warnings.push(`Sumber ${label} sementara tidak merespons.`);
+      return [];
+    };
+
+    const rawAll = [
+      ...collect(0, 'Portal Resmi Kemendikdasmen'),
+      ...collect(1, 'Berita Kemendikdasmen'),
+      ...collect(2, 'Materi & Kurikulum Kemendikdasmen'),
+      ...collect(3, 'Disdik Kota Depok'),
+      ...collect(4, 'KCD Wilayah II Depok'),
+    ];
+
+    // Deduplicate by normalized title, preserving highest-priority source first
+    const seenKeys = new Set<string>();
+    const deduped: DinasInfoItem[] = [];
+    for (const item of rawAll) {
+      const normKey = item.judul
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .slice(0, 64);
+      if (!normKey || seenKeys.has(normKey)) continue;
+      seenKeys.add(normKey);
+      deduped.push(item);
+    }
+
+    const sorted = deduped.sort(
+      (a, b) => new Date(b.tanggalTerbit).getTime() - new Date(a.tanggalTerbit).getTime()
+    );
+
+    if (sorted.length === 0 && dinasFeedCache) {
+      return res.json({
+        ...dinasFeedCache.payload,
+        cached: true,
+        warnings: [
+          ...warnings,
+          'Menampilkan salinan pembaruan terakhir karena koneksi sumber sedang padat.',
+        ],
+      });
+    }
+
+    if (sorted.length === 0) {
+      return res.status(502).json({
+        message: 'Gagal mengambil pembaruan langsung dari Kemendikdasmen dan Disdik Depok.',
+        warnings,
+      });
+    }
+
+    const payload: DinasInfoFeedResponse = {
+      fetchedAt: new Date().toISOString(),
+      cached: false,
+      items: sorted.slice(0, 48),
+      sourceHealth: {
+        kemendikdasmen: sorted.filter((i) => i.kategori === 'Kemendikdasmen').length,
+        materiKurikulum: sorted.filter((i) => i.kategori === 'Materi & Kurikulum').length,
+        disdikDepok: sorted.filter((i) => i.kategori === 'Disdik Kota Depok').length,
+      },
+      ...(warnings.length > 0 ? { warnings } : {}),
+    };
+
+    dinasFeedCache = {
+      expiresAt: now + DINAS_CACHE_TTL_MS,
+      payload,
+    };
+
+    res.json(payload);
+  });
+
+  app.get('/api/dinas-info/article', async (req, res) => {
+    const rawUrl = String(req.query.url || '').trim();
+    try {
+      const parsed = new URL(rawUrl);
+      if (
+        parsed.protocol !== 'https:' ||
+        (parsed.hostname !== 'kemendikdasmen.go.id' &&
+          parsed.hostname !== 'www.kemendikdasmen.go.id')
+      ) {
+        return res.status(400).json({ message: 'Hanya URL resmi kemendikdasmen.go.id yang dapat dibaca langsung.' });
+      }
+      const articleRes = await fetch(parsed.toString(), {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PortalSekolah/1.0)' },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!articleRes.ok) {
+        return res.status(502).json({ message: `Gagal memuat artikel (${articleRes.status}).` });
+      }
+      const html = await articleRes.text();
+      const paragraphs = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
+        .map((m) => stripHtmlTags(m[1]))
+        .filter(
+          (p) =>
+            p.length > 45 &&
+            !/hak cipta|cookie|komentar|kebijakan privasi|iklan|bagikan/i.test(p)
+        )
+        .slice(0, 12);
+
+      res.json({
+        url: parsed.toString(),
+        paragraphs,
+      });
+    } catch {
+      res.status(400).json({ message: 'URL artikel tidak valid atau gagal dimuat.' });
+    }
   });
 
   if (process.env.NODE_ENV !== 'production') {

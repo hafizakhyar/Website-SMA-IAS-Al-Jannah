@@ -30,6 +30,8 @@ type CodeModuleKey =
   | 'Rapat Guru'
   | 'Data MGMP'
   | 'Bimbingan Konseling'
+  | 'Data Ujian'
+  | 'Data PM'
   | 'Unduh Arsip'
   | 'Legalitas Profil';
 
@@ -69,6 +71,8 @@ const MODULE_OPTIONS: CodeModuleKey[] = [
   'Rapat Guru',
   'Data MGMP',
   'Bimbingan Konseling',
+  'Data Ujian',
+  'Data PM',
   'Unduh Arsip',
   'Legalitas Profil',
 ];
@@ -326,6 +330,42 @@ export function CodeRegistryView({
       });
     }
 
+    // 8d. Data Ujian (Ujian Sekolah & Ujian Dinas)
+    for (const ex of portal.exams || []) {
+      items.push({
+        id: `exm-${ex.id}`,
+        kode: ex.kode?.trim() || '',
+        jenisKode: `Kode ${ex.kelompok}`,
+        modulSumber: 'Data Ujian',
+        sourcePage: 'data-ujian',
+        namaItem: ex.namaUjian,
+        detail: `${ex.jenisUjian} · ${ex.sasaranPeserta} · ${ex.penyelenggara}`,
+        periodeLabel: `TA ${ex.tahunAjaran} · ${ex.semester}`,
+        tahunAjaran: ex.tahunAjaran,
+        semester: ex.semester,
+        status: ex.status,
+        tanggalUrut: ex.tanggalMulai || '',
+      });
+    }
+
+    // 8e. Data PM (Jadwal Pemantapan Materi — Bimbel Ruangguru)
+    for (const pms of portal.pmSessions || []) {
+      items.push({
+        id: `pms-${pms.id}`,
+        kode: pms.kode?.trim() || '',
+        jenisKode: 'Kode Jadwal PM',
+        modulSumber: 'Data PM',
+        sourcePage: 'data-pm',
+        namaItem: pms.mataPelajaran || pms.judulSesi,
+        detail: `${pms.mitraLuar} · ${pms.fasilitatorMitra} · ${pms.sasaranKelas}`,
+        periodeLabel: `TA ${pms.tahunAjaran} · ${pms.semester}`,
+        tahunAjaran: pms.tahunAjaran,
+        semester: pms.semester,
+        status: pms.status,
+        tanggalUrut: pms.tanggal || '',
+      });
+    }
+
     // 9. Unduh Arsip & Surat Resmi
     for (const ar of portal.archives || []) {
       items.push({
@@ -540,6 +580,18 @@ export function CodeRegistryView({
         fallback: `BK-${new Date().getFullYear()}-01`,
       },
       {
+        modul: 'Data Ujian',
+        sourcePage: 'data-ujian',
+        prefixLabel: 'Kode Ujian',
+        fallback: `UJN-${new Date().getFullYear().toString().slice(-2)}01`,
+      },
+      {
+        modul: 'Data PM',
+        sourcePage: 'data-pm',
+        prefixLabel: 'Kode Jadwal PM',
+        fallback: `PM-${new Date().getFullYear().toString().slice(-2)}01`,
+      },
+      {
         modul: 'Data Ekskul',
         sourcePage: 'data-ekskul',
         prefixLabel: 'Kode Ekskul',
@@ -558,7 +610,9 @@ export function CodeRegistryView({
       const codes =
         def.modul === 'Bimbingan Konseling'
           ? rawCodes.filter((c) => /^BK-/i.test(c))
-          : rawCodes;
+          : def.modul === 'Data PM'
+            ? rawCodes.filter((c) => /^PM-/i.test(c))
+            : rawCodes;
       const { last, next } = computeNextSequentialCode(codes, def.fallback);
       return {
         modul: def.modul,
@@ -672,7 +726,7 @@ export function CodeRegistryView({
           <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
             {summaryStats.total}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Dari 11 sumber modul &amp; SK</p>
+          <p className="mt-1 text-[11px] text-[#6B675F]">Dari 13 sumber modul &amp; SK</p>
         </div>
 
         <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">

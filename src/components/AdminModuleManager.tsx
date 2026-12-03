@@ -8,7 +8,9 @@ import {
   Copy,
   Eye,
   EyeOff,
+  GripVertical,
   Plus,
+  RotateCcw,
   Send,
   Trash2,
 } from 'lucide-react';
@@ -18,10 +20,12 @@ import type {
   BlockType,
   NotificationType,
   NotionModuleBlock,
+  PageId,
   PeriodStatus,
   PortalSettings,
 } from '../types/portal';
 import { formatRentangTanggal, shiftDateByMonths } from '../utils/formatters';
+import { CATEGORY_LABEL_MAP, NAV_ITEMS, sortNavItemsByOrder } from './NotionSidebar';
 
 interface AdminModuleManagerProps {
   settings: PortalSettings;
@@ -123,7 +127,26 @@ export function AdminModuleManager({
   const [notifTarget, setNotifTarget] = useState('Semua Siswa');
   const [notifSent, setNotifSent] = useState(false);
 
+  // Student Menu Ordering
+  const [draggedStudentMenuId, setDraggedStudentMenuId] = useState<PageId | null>(null);
+  const [studentOrderSavedFlag, setStudentOrderSavedFlag] = useState(false);
+
   const sortedBlocks = [...blocks].sort((a, b) => a.order - b.order);
+
+  const orderedStudentMenus = useMemo(() => {
+    const baseStudentMenus = NAV_ITEMS.filter(
+      (item) => !item.adminOnly && !item.guruOrAdminOnly
+    );
+    const activeOrder =
+      settings.studentMenuOrder && settings.studentMenuOrder.length > 0
+        ? settings.studentMenuOrder
+        : settings.menuOrder;
+    return sortNavItemsByOrder(baseStudentMenus, activeOrder);
+  }, [settings.studentMenuOrder, settings.menuOrder]);
+
+  const hasCustomStudentOrder = Boolean(
+    settings.studentMenuOrder && settings.studentMenuOrder.length > 0
+  );
 
   const sourcePeriod = academicPeriods.find((p) => p.id === sourcePeriodId);
   const targetPeriod = academicPeriods.find((p) => p.id === targetPeriodId);
@@ -231,6 +254,39 @@ export function AdminModuleManager({
     setNotifMsg('');
     setNotifSent(true);
     setTimeout(() => setNotifSent(false), 2500);
+  }
+
+  async function commitStudentMenuOrder(nextIds: PageId[]) {
+    await onSaveSettings({ studentMenuOrder: nextIds });
+    setStudentOrderSavedFlag(true);
+    setTimeout(() => setStudentOrderSavedFlag(false), 2500);
+  }
+
+  async function moveStudentMenu(index: number, delta: -1 | 1) {
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= orderedStudentMenus.length) return;
+    const copy = orderedStudentMenus.map((item) => item.id);
+    const [moved] = copy.splice(index, 1);
+    copy.splice(targetIdx, 0, moved);
+    await commitStudentMenuOrder(copy);
+  }
+
+  async function dropStudentMenu(targetId: PageId) {
+    if (!draggedStudentMenuId || draggedStudentMenuId === targetId) {
+      setDraggedStudentMenuId(null);
+      return;
+    }
+    const copy = orderedStudentMenus.map((item) => item.id);
+    const fromIdx = copy.indexOf(draggedStudentMenuId);
+    const toIdx = copy.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) {
+      setDraggedStudentMenuId(null);
+      return;
+    }
+    const [moved] = copy.splice(fromIdx, 1);
+    copy.splice(toIdx, 0, moved);
+    setDraggedStudentMenuId(null);
+    await commitStudentMenuOrder(copy);
   }
 
   return (
@@ -680,11 +736,101 @@ export function AdminModuleManager({
         </div>
       </form>
 
-      {/* Section 4: Modular Blocks Structure */}
+      {/* Section 4: Student Sidebar Menu Ordering */}
+      <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] pb-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#1C1B18]">
+              4. Pengaturan Urutan Menu Akun Siswa
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6B675F]">
+              Seret baris atau gunakan panah naik/turun untuk menentukan urutan daftar menu yang
+              tampil saat siswa membuka portal.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {studentOrderSavedFlag && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                <Check className="h-3.5 w-3.5" />
+                Urutan siswa tersimpan
+              </span>
+            )}
+            {hasCustomStudentOrder && (
+              <button
+                type="button"
+                onClick={() => void commitStudentMenuOrder([])}
+                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4740] hover:bg-[#FAF9F7] hover:text-[#1C1B18] whitespace-nowrap"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset Urutan Bawaan
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {orderedStudentMenus.map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.id}
+                draggable
+                onDragStart={() => setDraggedStudentMenuId(item.id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => void dropStudentMenu(item.id)}
+                onDragEnd={() => setDraggedStudentMenuId(null)}
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                  draggedStudentMenuId === item.id
+                    ? 'border-[#1C1B18] bg-[#FAF9F7] opacity-70'
+                    : 'border-[#E7E5E0] bg-white hover:bg-[#FAF9F7]'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2.5 cursor-grab">
+                  <GripVertical className="h-4 w-4 shrink-0 text-[#9E9A90]" />
+                  <span className="w-6 shrink-0 font-mono text-xs font-semibold text-[#6B675F] tabular-nums">
+                    {String(index + 1).padStart(2, '0')}.
+                  </span>
+                  <Icon className="h-4 w-4 shrink-0 text-[#4A4740]" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-[#1C1B18]">{item.label}</p>
+                    <p className="truncate text-[11px] text-[#6B675F]">
+                      {CATEGORY_LABEL_MAP[item.category]}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={() => void moveStudentMenu(index, -1)}
+                    className="rounded border border-[#E7E5E0] p-1 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                    title="Naikkan posisi di akun siswa"
+                    aria-label={`Naikkan ${item.label}`}
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === orderedStudentMenus.length - 1}
+                    onClick={() => void moveStudentMenu(index, 1)}
+                    className="rounded border border-[#E7E5E0] p-1 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                    title="Turunkan posisi di akun siswa"
+                    aria-label={`Turunkan ${item.label}`}
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Section 5: Modular Blocks Structure */}
       <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4">
         <div className="border-b border-[#E7E5E0] pb-3">
           <h2 className="text-base font-semibold text-[#1C1B18]">
-            4. Susunan Blok Modul Halaman Beranda
+            5. Susunan Blok Modul Halaman Beranda
           </h2>
           <p className="mt-0.5 text-xs text-[#6B675F]">
             Atur urutan tampil, sembunyikan sementara, atau tambahkan blok informasi baru.
@@ -806,7 +952,7 @@ export function AdminModuleManager({
         </form>
       </div>
 
-      {/* Section 5: Direct Real-Time Schedule Broadcast */}
+      {/* Section 6: Direct Real-Time Schedule Broadcast */}
       <form
         onSubmit={handleSendNotif}
         className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-3"
@@ -814,7 +960,7 @@ export function AdminModuleManager({
         <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
           <div>
             <h2 className="text-base font-semibold text-[#1C1B18]">
-              5. Siaran Notifikasi Jadwal Real-Time
+              6. Siaran Notifikasi Jadwal Real-Time
             </h2>
             <p className="mt-0.5 text-xs text-[#6B675F]">
               Notifikasi langsung muncul di layar seluruh siswa yang sedang membuka portal.

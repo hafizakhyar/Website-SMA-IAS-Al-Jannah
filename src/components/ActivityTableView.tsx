@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpDown,
+  ArrowUpRight,
   Download,
   HardDrive,
   Plus,
@@ -14,6 +15,7 @@ import type {
   ActivityCategory,
   ActivityItem,
   ActivityStatus,
+  ExamItem,
   KaldikItem,
 } from '../types/portal';
 import { ActivityDriveFolderPanel } from './ActivityDriveFolderPanel';
@@ -30,12 +32,14 @@ interface ActivityTableViewProps {
   selectedPeriod: AcademicPeriod;
   activities: ActivityItem[];
   allKaldik: KaldikItem[];
+  exams?: ExamItem[];
   isAdmin: boolean;
   canUseFormats?: boolean;
   onQuickRegister: (activityId: string) => void;
   onAddActivity: (payload: Partial<ActivityItem>) => Promise<void>;
   onUpdateActivity: (id: string, patch: Partial<ActivityItem>) => Promise<void>;
   onDeleteActivity: (id: string) => Promise<void>;
+  onNavigateToExams?: () => void;
   initialSelectedId?: string | null;
   onClearInitialSelected?: () => void;
 }
@@ -63,12 +67,14 @@ export function ActivityTableView({
   selectedPeriod,
   activities,
   allKaldik,
+  exams = [],
   isAdmin,
   canUseFormats,
   onQuickRegister,
   onAddActivity,
   onUpdateActivity,
   onDeleteActivity,
+  onNavigateToExams,
   initialSelectedId,
   onClearInitialSelected,
 }: ActivityTableViewProps) {
@@ -155,6 +161,16 @@ export function ActivityTableView({
       allKaldik
     );
   }, [peekActivity, editStartDate, editEndDate, allKaldik]);
+
+  const linkedExamByActivityId = useMemo(() => {
+    const map = new Map<string, ExamItem>();
+    for (const ex of exams) {
+      if (ex.syncToActivities && ex.linkedActivityId) {
+        map.set(ex.linkedActivityId, ex);
+      }
+    }
+    return map;
+  }, [exams]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -721,6 +737,19 @@ export function ActivityTableView({
                 <h2 className="mt-1.5 font-serif text-2xl font-bold text-[#1C1B18]">
                   {peekActivity.nama}
                 </h2>
+                {linkedExamByActivityId.get(peekActivity.id) && onNavigateToExams && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closePeek();
+                      onNavigateToExams();
+                    }}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
+                  >
+                    Buka di Data Ujian ({linkedExamByActivityId.get(peekActivity.id)?.kelompok})
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               <div className="divide-y divide-[#E7E5E0] rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] px-4 text-sm">
