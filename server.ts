@@ -535,6 +535,22 @@ function ensureDb(): PortalState {
       }
     }
 
+    let campusesMigrated = false;
+    if (hasCampusDirectory) {
+      const currentCampuses = migrated.campusDirectory || [];
+      if (
+        !currentCampuses.some((c) => c.kode === 'PTN-127') ||
+        !currentCampuses.some((c) => Boolean(c.statusPtn))
+      ) {
+        const customCampuses = currentCampuses.filter((c) => !/^cmp-(\d+|ptn-\d+)$/.test(c.id));
+        migrated.campusDirectory = [
+          ...customCampuses,
+          ...structuredClone(INITIAL_PORTAL_DATA.campusDirectory || []),
+        ];
+        campusesMigrated = true;
+      }
+    }
+
     const blk5Migrated = Array.isArray(parsed.blocks)
       ? parsed.blocks.some(
           (blk) =>
@@ -581,6 +597,7 @@ function ensureDb(): PortalState {
       !hasPmSessions ||
       !hasDinasDocuments ||
       dinasDocsMigrated ||
+      campusesMigrated ||
       pmMigrated ||
       blk5Migrated
     ) {
@@ -4117,12 +4134,20 @@ async function startServer() {
       safeWebsite = raw.slice(0, 300);
     }
     const nextNum = String((state.campusDirectory || []).length + 1).padStart(2, '0');
+    const resolvedJenis = body.jenis || 'PTN';
+    const validStatusPtn =
+      body.statusPtn === 'PTN Badan Hukum' ||
+      body.statusPtn === 'PTN BLU' ||
+      body.statusPtn === 'PTN Satker'
+        ? body.statusPtn
+        : undefined;
     const item: CampusInfoItem = {
       id: makeId('cmp'),
       kode: String(body.kode || `PT-${nextNum}`).trim().slice(0, 32),
       namaKampus: String(body.namaKampus).trim().slice(0, 180),
       singkatan: String(body.singkatan || body.namaKampus.slice(0, 12)).trim().slice(0, 30),
-      jenis: body.jenis || 'PTN',
+      jenis: resolvedJenis,
+      ...(resolvedJenis === 'PTN' && validStatusPtn ? { statusPtn: validStatusPtn } : {}),
       kotaProvinsi: String(body.kotaProvinsi || 'Indonesia').trim().slice(0, 120),
       akreditasi: String(body.akreditasi || 'Unggul').trim().slice(0, 60),
       jalurMasuk: String(body.jalurMasuk || 'SNBP, SNBT, Mandiri').trim().slice(0, 200),
@@ -4158,6 +4183,17 @@ async function startServer() {
       }
       nextWebsite = raw.slice(0, 300);
     }
+    const resolvedJenis = body.jenis || prev.jenis;
+    const resolvedStatusPtn =
+      resolvedJenis !== 'PTN'
+        ? undefined
+        : body.statusPtn !== undefined
+          ? body.statusPtn === 'PTN Badan Hukum' ||
+            body.statusPtn === 'PTN BLU' ||
+            body.statusPtn === 'PTN Satker'
+            ? body.statusPtn
+            : undefined
+          : prev.statusPtn;
     const updated: CampusInfoItem = {
       ...prev,
       kode: body.kode !== undefined ? String(body.kode).trim().slice(0, 32) || prev.kode : prev.kode,
@@ -4169,7 +4205,7 @@ async function startServer() {
         body.singkatan !== undefined
           ? String(body.singkatan).trim().slice(0, 30) || prev.singkatan
           : prev.singkatan,
-      jenis: body.jenis || prev.jenis,
+      jenis: resolvedJenis,
       kotaProvinsi:
         body.kotaProvinsi !== undefined
           ? String(body.kotaProvinsi).trim().slice(0, 120) || prev.kotaProvinsi
@@ -4194,6 +4230,11 @@ async function startServer() {
       websiteUrl: nextWebsite,
       catatanBk: body.catatanBk !== undefined ? String(body.catatanBk).trim().slice(0, 500) : prev.catatanBk,
     };
+    if (resolvedStatusPtn) {
+      updated.statusPtn = resolvedStatusPtn;
+    } else {
+      delete updated.statusPtn;
+    }
     list[idx] = updated;
     state.campusDirectory = list;
     saveDb();

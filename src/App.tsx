@@ -8,6 +8,7 @@ import { BimbinganKonselingView } from './components/BimbinganKonselingView';
 import { ClassesView } from './components/ClassesView';
 import { CodeRegistryView } from './components/CodeRegistryView';
 import { CompetitionsView } from './components/CompetitionsView';
+import { DataKampusView } from './components/DataKampusView';
 import { DataPmView } from './components/DataPmView';
 import { DataUjianView } from './components/DataUjianView';
 import { DiknasCalendarView } from './components/DiknasCalendarView';
@@ -90,6 +91,7 @@ const PAGE_LABELS: Record<PageId, string> = {
   'jadwal-pelajaran': 'Jadwal Pelajaran',
   'data-ujian': 'Data Ujian',
   'data-pm': 'Data PM',
+  'data-kampus': 'Data Kampus',
   'tahsin-tahfiz': 'Data Tahfiz',
   'data-alumni': 'Data Alumni',
   'data-siswa': 'Data Siswa',
@@ -1717,6 +1719,18 @@ export default function App() {
                   onAddSession={addPmSession}
                   onUpdateSession={updatePmSession}
                   onDeleteSession={deletePmSession}
+                  onNavigate={setActivePage}
+                />
+              )}
+
+              {activePage === 'data-kampus' && (
+                <DataKampusView
+                  schoolName={portal.settings.schoolName}
+                  campuses={portal.campusDirectory || []}
+                  canManage={canAccessStaffMenus}
+                  onAddCampus={addBkCampus}
+                  onUpdateCampus={updateBkCampus}
+                  onDeleteCampus={deleteBkCampus}
                   onNavigate={setActivePage}
                 />
               )}

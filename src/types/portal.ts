@@ -6,6 +6,7 @@ export type PageId =
   | 'jadwal-pelajaran'
   | 'data-ujian'
   | 'data-pm'
+  | 'data-kampus'
   | 'tahsin-tahfiz'
   | 'data-alumni'
   | 'data-siswa'
@@ -931,12 +932,15 @@ export interface CounselingNoteItem {
 
 export type CampusType = 'PTN' | 'PTS' | 'Kedinasan' | 'PTKIN / UIN' | 'Luar Negeri';
 
+export type PtnGovernanceType = 'PTN Badan Hukum' | 'PTN BLU' | 'PTN Satker';
+
 export interface CampusInfoItem {
   id: string;
   kode: string;
   namaKampus: string;
   singkatan: string;
   jenis: CampusType;
+  statusPtn?: PtnGovernanceType;
   kotaProvinsi: string;
   akreditasi: string;
   jalurMasuk: string;

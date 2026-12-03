@@ -41,6 +41,7 @@ import {
   SlidersHorizontal,
   Table2,
   Trophy,
+  University,
   UserCheck,
   UserCog,
   Users,
@@ -137,6 +138,7 @@ export const NAV_ITEMS: {
   { id: 'jadwal-pelajaran', label: 'Jadwal Pelajaran', icon: BookOpen, category: 'kurikulum' },
   { id: 'data-ujian', label: 'Data Ujian', icon: FileCheck2, category: 'kurikulum' },
   { id: 'data-pm', label: 'Data PM', icon: BookOpenCheck, category: 'kurikulum' },
+  { id: 'data-kampus', label: 'Data Kampus', icon: University, category: 'kurikulum' },
   {
     id: 'data-pelajaran',
     label: 'Data Pelajaran',

@@ -36,6 +36,7 @@ import type {
   CounselingRequestStatus,
   CounselingServiceType,
   CounselingUrgency,
+  PtnGovernanceType,
   StudentItem,
   TeacherStaffItem,
   UserRole,
@@ -86,6 +87,12 @@ const SERVICE_TYPES: CounselingServiceType[] = [
 ];
 
 const CAMPUS_TYPES: CampusType[] = ['PTN', 'PTS', 'Kedinasan', 'PTKIN / UIN', 'Luar Negeri'];
+
+const PTN_GOVERNANCE_OPTIONS: PtnGovernanceType[] = [
+  'PTN Badan Hukum',
+  'PTN BLU',
+  'PTN Satker',
+];
 
 const BK_PROGRAM_TYPES: BkProgramType[] = [
   'Layanan Karier & SNBP',
@@ -252,6 +259,7 @@ export function BimbinganKonselingView({
     namaKampus: '',
     singkatan: '',
     jenis: 'PTN' as CampusType,
+    statusPtn: 'PTN Satker' as '' | PtnGovernanceType,
     kotaProvinsi: '',
     akreditasi: 'Unggul',
     jalurMasuk: 'SNBP, SNBT, Mandiri',
@@ -354,6 +362,7 @@ export function BimbinganKonselingView({
         return (
           c.namaKampus.toLowerCase().includes(q) ||
           c.singkatan.toLowerCase().includes(q) ||
+          (c.statusPtn || '').toLowerCase().includes(q) ||
           c.kotaProvinsi.toLowerCase().includes(q) ||
           c.prodiUnggulan.toLowerCase().includes(q) ||
           c.jalurMasuk.toLowerCase().includes(q) ||
@@ -623,6 +632,7 @@ export function BimbinganKonselingView({
       namaKampus: '',
       singkatan: '',
       jenis: 'PTN',
+      statusPtn: 'PTN Satker',
       kotaProvinsi: '',
       akreditasi: 'Unggul',
       jalurMasuk: 'SNBP, SNBT, Mandiri',
@@ -643,6 +653,7 @@ export function BimbinganKonselingView({
       namaKampus: campus.namaKampus,
       singkatan: campus.singkatan,
       jenis: campus.jenis,
+      statusPtn: campus.jenis === 'PTN' ? campus.statusPtn || '' : '',
       kotaProvinsi: campus.kotaProvinsi,
       akreditasi: campus.akreditasi,
       jalurMasuk: campus.jalurMasuk,
@@ -667,6 +678,7 @@ export function BimbinganKonselingView({
         namaKampus: campusForm.namaKampus.trim(),
         singkatan: campusForm.singkatan.trim() || campusForm.namaKampus.trim().slice(0, 10),
         jenis: campusForm.jenis,
+        statusPtn: campusForm.jenis === 'PTN' ? campusForm.statusPtn || undefined : undefined,
         kotaProvinsi: campusForm.kotaProvinsi.trim() || 'Indonesia',
         akreditasi: campusForm.akreditasi.trim() || 'Unggul',
         jalurMasuk: campusForm.jalurMasuk.trim() || 'SNBP, SNBT, Mandiri',
@@ -1622,9 +1634,14 @@ export function BimbinganKonselingView({
                   <label className="block text-xs font-medium text-[#4A4740]">Jenis Kampus</label>
                   <select
                     value={campusForm.jenis}
-                    onChange={(e) =>
-                      setCampusForm((p) => ({ ...p, jenis: e.target.value as CampusType }))
-                    }
+                    onChange={(e) => {
+                      const nextJenis = e.target.value as CampusType;
+                      setCampusForm((p) => ({
+                        ...p,
+                        jenis: nextJenis,
+                        statusPtn: nextJenis === 'PTN' ? p.statusPtn || 'PTN Satker' : '',
+                      }));
+                    }}
                     className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
                   >
                     {CAMPUS_TYPES.map((t) => (
@@ -1634,6 +1651,29 @@ export function BimbinganKonselingView({
                     ))}
                   </select>
                 </div>
+
+                {campusForm.jenis === 'PTN' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#4A4740]">Jenis PTN</label>
+                    <select
+                      value={campusForm.statusPtn}
+                      onChange={(e) =>
+                        setCampusForm((p) => ({
+                          ...p,
+                          statusPtn: e.target.value as '' | PtnGovernanceType,
+                        }))
+                      }
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    >
+                      <option value="">- Pilih Jenis PTN -</option>
+                      {PTN_GOVERNANCE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-medium text-[#4A4740]">Kota / Provinsi</label>
@@ -1790,6 +1830,7 @@ export function BimbinganKonselingView({
                           <td className="px-4 py-3 align-top min-w-[210px]">
                             <p className="font-mono text-[11px] text-[#6B675F] tabular-nums">
                               {c.kode} · {c.jenis}
+                              {c.jenis === 'PTN' && c.statusPtn ? ` (${c.statusPtn})` : ''}
                             </p>
                             <p className="mt-0.5 font-semibold text-[#1C1B18]">
                               {c.namaKampus} ({c.singkatan})

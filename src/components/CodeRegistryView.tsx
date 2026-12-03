@@ -32,6 +32,7 @@ type CodeModuleKey =
   | 'Bimbingan Konseling'
   | 'Data Ujian'
   | 'Data PM'
+  | 'Data Kampus'
   | 'Unduh Arsip'
   | 'Legalitas Profil';
 
@@ -73,6 +74,7 @@ const MODULE_OPTIONS: CodeModuleKey[] = [
   'Bimbingan Konseling',
   'Data Ujian',
   'Data PM',
+  'Data Kampus',
   'Unduh Arsip',
   'Legalitas Profil',
 ];
@@ -305,8 +307,8 @@ export function CodeRegistryView({
         id: `bkcamp-${camp.id}`,
         kode: camp.kode?.trim() || '',
         jenisKode: 'Kode Direktori Kampus',
-        modulSumber: 'Bimbingan Konseling',
-        sourcePage: 'bimbingan-konseling',
+        modulSumber: 'Data Kampus',
+        sourcePage: 'data-kampus',
         namaItem: `${camp.singkatan} · ${camp.namaKampus}`,
         detail: `${camp.jenis} · ${camp.kotaProvinsi} · Akreditasi ${camp.akreditasi}`,
         periodeLabel: camp.jalurMasuk || 'PMB Kampus',
@@ -590,6 +592,12 @@ export function CodeRegistryView({
         sourcePage: 'data-pm',
         prefixLabel: 'Kode Jadwal PM',
         fallback: `PM-${new Date().getFullYear().toString().slice(-2)}01`,
+      },
+      {
+        modul: 'Data Kampus',
+        sourcePage: 'data-kampus',
+        prefixLabel: 'Kode Kampus',
+        fallback: 'PT-01',
       },
       {
         modul: 'Data Ekskul',
