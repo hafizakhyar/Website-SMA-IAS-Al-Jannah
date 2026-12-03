@@ -11,6 +11,7 @@ export type PageId =
   | 'data-alumni'
   | 'data-siswa'
   | 'profil-siswa'
+  | 'data-opd'
   | 'data-guru'
   | 'data-kelas'
   | 'data-pelajaran'
@@ -1148,6 +1149,35 @@ export interface DinasDocumentItem {
   createdAt?: string;
 }
 
+export type OpdOriginCategory =
+  | 'SMP Al-Jannah'
+  | 'SMP Negeri Sekitar'
+  | 'SMP Swasta / IT Sekitar';
+
+export type OpdAdmissionPath = 'Internal Al-Jannah' | 'Reguler' | 'Prestasi' | 'Tahfiz';
+
+export type OpdDecisionStatus = 'Masuk' | 'Cancel' | 'Menunggu';
+
+export interface OpdApplicantItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  namaCalonSiswa: string;
+  jenisKelamin: 'Laki-laki' | 'Perempuan';
+  asalSmp: string;
+  kategoriAsal: OpdOriginCategory;
+  jalurPendaftaran: OpdAdmissionPath;
+  tanggalOpd: string;
+  sesiGelombang: string;
+  hasilOpd: string;
+  minatJurusan: string;
+  namaOrangTua: string;
+  noWaOrangTua: string;
+  statusKeputusan: OpdDecisionStatus;
+  catatan?: string;
+  createdAt?: string;
+}
+
 export interface PortalState {
   settings: PortalSettings;
   academicPeriods: AcademicPeriod[];
@@ -1186,6 +1216,7 @@ export interface PortalState {
   pmPrograms?: PmProgramItem[];
   pmSessions?: PmSessionItem[];
   dinasDocuments?: DinasDocumentItem[];
+  opdApplicants?: OpdApplicantItem[];
   notifications: NotificationItem[];
   blocks: NotionModuleBlock[];
 }

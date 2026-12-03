@@ -9,6 +9,7 @@ import { ClassesView } from './components/ClassesView';
 import { CodeRegistryView } from './components/CodeRegistryView';
 import { CompetitionsView } from './components/CompetitionsView';
 import { DataKampusView } from './components/DataKampusView';
+import { DataOpdView } from './components/DataOpdView';
 import { DataPmView } from './components/DataPmView';
 import { DataUjianView } from './components/DataUjianView';
 import { DiknasCalendarView } from './components/DiknasCalendarView';
@@ -63,6 +64,7 @@ import type {
   NotificationItem,
   NotificationType,
   NotionModuleBlock,
+  OpdApplicantItem,
   OsisMemberItem,
   PageId,
   PartnershipItem,
@@ -94,6 +96,7 @@ const PAGE_LABELS: Record<PageId, string> = {
   'data-kampus': 'Data Kampus',
   'tahsin-tahfiz': 'Data Tahfiz',
   'data-alumni': 'Data Alumni',
+  'data-opd': 'Data OPD',
   'data-siswa': 'Data Siswa',
   'profil-siswa': 'Profil Siswa',
   'data-guru': 'Data Guru & Staf',
@@ -359,7 +362,8 @@ export default function App() {
     } else if (
       nextRole !== 'admin' &&
       nextRole !== 'guru' &&
-      (activePage === 'data-siswa' ||
+      (activePage === 'data-opd' ||
+        activePage === 'data-siswa' ||
         activePage === 'profil-siswa' ||
         activePage === 'data-guru' ||
         activePage === 'data-pelatihan-guru' ||
@@ -1392,6 +1396,38 @@ export default function App() {
     if (res.ok) await fetchPortal();
   }
 
+  async function addOpdApplicant(payload: Omit<OpdApplicantItem, 'id' | 'createdAt'>) {
+    const res = await fetch('/api/opd', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menambahkan data pendaftar OPD.'));
+    }
+    await fetchPortal();
+  }
+
+  async function updateOpdApplicant(id: string, patch: Partial<OpdApplicantItem>) {
+    const res = await fetch(`/api/opd/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui data OPD.'));
+    }
+    await fetchPortal();
+  }
+
+  async function deleteOpdApplicant(id: string) {
+    const res = await fetch(`/api/opd/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      throw new Error(await extractErrorMessage(res, 'Gagal menghapus data OPD.'));
+    }
+    await fetchPortal();
+  }
+
   async function addBlock(payload: Partial<NotionModuleBlock>) {
     const res = await fetch('/api/blocks', {
       method: 'POST',
@@ -1760,6 +1796,18 @@ export default function App() {
                   onAddAlumni={addAlumni}
                   onUpdateAlumni={updateAlumni}
                   onDeleteAlumni={deleteAlumni}
+                />
+              )}
+
+              {activePage === 'data-opd' && canAccessStaffMenus && (
+                <DataOpdView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  applicants={portal.opdApplicants || []}
+                  canManage={canAccessStaffMenus}
+                  onAddApplicant={addOpdApplicant}
+                  onUpdateApplicant={updateOpdApplicant}
+                  onDeleteApplicant={deleteOpdApplicant}
                 />
               )}
 

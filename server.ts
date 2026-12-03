@@ -33,6 +33,10 @@ import type {
   MgmpRegistrationItem,
   NotificationItem,
   NotionModuleBlock,
+  OpdAdmissionPath,
+  OpdApplicantItem,
+  OpdDecisionStatus,
+  OpdOriginCategory,
   OsisMemberItem,
   PageId,
   PartnershipItem,
@@ -242,6 +246,8 @@ function ensureDb(): PortalState {
     const hasPmSessions = Array.isArray(parsed.pmSessions) && parsed.pmSessions.length > 0;
     const hasDinasDocuments =
       Array.isArray(parsed.dinasDocuments) && parsed.dinasDocuments.length > 0;
+    const hasOpdApplicants =
+      Array.isArray(parsed.opdApplicants) && parsed.opdApplicants.length > 0;
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -420,6 +426,9 @@ function ensureDb(): PortalState {
       dinasDocuments: hasDinasDocuments
         ? parsed.dinasDocuments!
         : structuredClone(INITIAL_PORTAL_DATA.dinasDocuments),
+      opdApplicants: hasOpdApplicants
+        ? parsed.opdApplicants!
+        : structuredClone(INITIAL_PORTAL_DATA.opdApplicants),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
@@ -596,6 +605,7 @@ function ensureDb(): PortalState {
       !hasPmPrograms ||
       !hasPmSessions ||
       !hasDinasDocuments ||
+      !hasOpdApplicants ||
       dinasDocsMigrated ||
       campusesMigrated ||
       pmMigrated ||
@@ -4940,6 +4950,170 @@ async function startServer() {
 
   app.delete('/api/dinas-documents/:id', (req, res) => {
     state.dinasDocuments = (state.dinasDocuments || []).filter((d) => d.id !== req.params.id);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Data OPD (Observasi Potensi Diri) Calon Siswa Baru CRUD
+  const VALID_OPD_ORIGINS = new Set<OpdOriginCategory>([
+    'SMP Al-Jannah',
+    'SMP Negeri Sekitar',
+    'SMP Swasta / IT Sekitar',
+  ]);
+  const VALID_OPD_PATHS = new Set<OpdAdmissionPath>([
+    'Internal Al-Jannah',
+    'Reguler',
+    'Prestasi',
+    'Tahfiz',
+  ]);
+  const VALID_OPD_DECISIONS = new Set<OpdDecisionStatus>(['Masuk', 'Cancel', 'Menunggu']);
+
+  app.post('/api/opd', (req, res) => {
+    const body = req.body as Partial<OpdApplicantItem>;
+    const namaCalonSiswa = String(body.namaCalonSiswa || '').trim().slice(0, 140);
+    const asalSmp = String(body.asalSmp || '').trim().slice(0, 160);
+    if (!namaCalonSiswa || !asalSmp) {
+      return res
+        .status(400)
+        .json({ message: 'Nama calon siswa dan asal SMP wajib diisi.' });
+    }
+    const list = state.opdApplicants || [];
+    const kategoriAsal: OpdOriginCategory = VALID_OPD_ORIGINS.has(
+      body.kategoriAsal as OpdOriginCategory
+    )
+      ? (body.kategoriAsal as OpdOriginCategory)
+      : /al[-\s]?jannah/i.test(asalSmp)
+        ? 'SMP Al-Jannah'
+        : /^smp\s*n\b|^smpn\b|^mtsn\b|negeri/i.test(asalSmp)
+          ? 'SMP Negeri Sekitar'
+          : 'SMP Swasta / IT Sekitar';
+    const jalurPendaftaran: OpdAdmissionPath = VALID_OPD_PATHS.has(
+      body.jalurPendaftaran as OpdAdmissionPath
+    )
+      ? (body.jalurPendaftaran as OpdAdmissionPath)
+      : kategoriAsal === 'SMP Al-Jannah'
+        ? 'Internal Al-Jannah'
+        : 'Reguler';
+    const statusKeputusan: OpdDecisionStatus = VALID_OPD_DECISIONS.has(
+      body.statusKeputusan as OpdDecisionStatus
+    )
+      ? (body.statusKeputusan as OpdDecisionStatus)
+      : 'Menunggu';
+
+    const item: OpdApplicantItem = {
+      id: makeId('opd'),
+      kode:
+        String(body.kode || '').trim().slice(0, 32) ||
+        `OPD-26${String(list.length + 1).padStart(2, '0')}`,
+      tahunAjaran:
+        String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20) ||
+        state.settings.academicYear,
+      namaCalonSiswa,
+      jenisKelamin: body.jenisKelamin === 'Perempuan' ? 'Perempuan' : 'Laki-laki',
+      asalSmp,
+      kategoriAsal,
+      jalurPendaftaran,
+      tanggalOpd:
+        String(body.tanggalOpd || '').slice(0, 10) ||
+        new Date().toISOString().slice(0, 10),
+      sesiGelombang: String(body.sesiGelombang || 'Gelombang 1').trim().slice(0, 40),
+      hasilOpd: String(body.hasilOpd || 'Direkomendasikan').trim().slice(0, 180),
+      minatJurusan: String(body.minatJurusan || 'IPA / Sains Terapan').trim().slice(0, 80),
+      namaOrangTua: String(body.namaOrangTua || '-').trim().slice(0, 120),
+      noWaOrangTua: String(body.noWaOrangTua || '-').trim().slice(0, 40),
+      statusKeputusan,
+      catatan: body.catatan ? String(body.catatan).trim().slice(0, 400) : '',
+      createdAt: new Date().toISOString(),
+    };
+    state.opdApplicants = [item, ...list];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/opd/:id', (req, res) => {
+    const list = state.opdApplicants || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data calon siswa OPD tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<OpdApplicantItem>;
+    const updated: OpdApplicantItem = {
+      ...prev,
+      kode:
+        body.kode !== undefined
+          ? String(body.kode).trim().slice(0, 32) || prev.kode
+          : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      namaCalonSiswa:
+        body.namaCalonSiswa !== undefined
+          ? String(body.namaCalonSiswa).trim().slice(0, 140) || prev.namaCalonSiswa
+          : prev.namaCalonSiswa,
+      jenisKelamin:
+        body.jenisKelamin === 'Perempuan' || body.jenisKelamin === 'Laki-laki'
+          ? body.jenisKelamin
+          : prev.jenisKelamin,
+      asalSmp:
+        body.asalSmp !== undefined
+          ? String(body.asalSmp).trim().slice(0, 160) || prev.asalSmp
+          : prev.asalSmp,
+      kategoriAsal:
+        body.kategoriAsal && VALID_OPD_ORIGINS.has(body.kategoriAsal)
+          ? body.kategoriAsal
+          : prev.kategoriAsal,
+      jalurPendaftaran:
+        body.jalurPendaftaran && VALID_OPD_PATHS.has(body.jalurPendaftaran)
+          ? body.jalurPendaftaran
+          : prev.jalurPendaftaran,
+      tanggalOpd:
+        body.tanggalOpd !== undefined
+          ? String(body.tanggalOpd).slice(0, 10) || prev.tanggalOpd
+          : prev.tanggalOpd,
+      sesiGelombang:
+        body.sesiGelombang !== undefined
+          ? String(body.sesiGelombang).trim().slice(0, 40) || prev.sesiGelombang
+          : prev.sesiGelombang,
+      hasilOpd:
+        body.hasilOpd !== undefined
+          ? String(body.hasilOpd).trim().slice(0, 180) || prev.hasilOpd
+          : prev.hasilOpd,
+      minatJurusan:
+        body.minatJurusan !== undefined
+          ? String(body.minatJurusan).trim().slice(0, 80) || prev.minatJurusan
+          : prev.minatJurusan,
+      namaOrangTua:
+        body.namaOrangTua !== undefined
+          ? String(body.namaOrangTua).trim().slice(0, 120) || prev.namaOrangTua
+          : prev.namaOrangTua,
+      noWaOrangTua:
+        body.noWaOrangTua !== undefined
+          ? String(body.noWaOrangTua).trim().slice(0, 40) || prev.noWaOrangTua
+          : prev.noWaOrangTua,
+      statusKeputusan:
+        body.statusKeputusan && VALID_OPD_DECISIONS.has(body.statusKeputusan)
+          ? body.statusKeputusan
+          : prev.statusKeputusan,
+      catatan:
+        body.catatan !== undefined
+          ? String(body.catatan).trim().slice(0, 400)
+          : prev.catatan,
+    };
+    list[idx] = updated;
+    state.opdApplicants = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/opd/:id', (req, res) => {
+    state.opdApplicants = (state.opdApplicants || []).filter(
+      (item) => item.id !== req.params.id
+    );
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });

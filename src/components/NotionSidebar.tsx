@@ -44,6 +44,7 @@ import {
   University,
   UserCheck,
   UserCog,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -162,6 +163,13 @@ export const NAV_ITEMS: {
   },
 
   // 2. Kesiswaan
+  {
+    id: 'data-opd',
+    label: 'Data OPD',
+    icon: UserPlus,
+    category: 'kesiswaan',
+    guruOrAdminOnly: true,
+  },
   {
     id: 'data-siswa',
     label: 'Data Siswa',

@@ -33,6 +33,7 @@ type CodeModuleKey =
   | 'Data Ujian'
   | 'Data PM'
   | 'Data Kampus'
+  | 'Data OPD'
   | 'Unduh Arsip'
   | 'Legalitas Profil';
 
@@ -75,6 +76,7 @@ const MODULE_OPTIONS: CodeModuleKey[] = [
   'Data Ujian',
   'Data PM',
   'Data Kampus',
+  'Data OPD',
   'Unduh Arsip',
   'Legalitas Profil',
 ];
@@ -368,6 +370,23 @@ export function CodeRegistryView({
       });
     }
 
+    // 8f. Data OPD (Calon Siswa SMA IAS Al-Jannah)
+    for (const opd of portal.opdApplicants || []) {
+      items.push({
+        id: `opd-${opd.id}`,
+        kode: opd.kode?.trim() || '',
+        jenisKode: 'Kode Pendaftar OPD',
+        modulSumber: 'Data OPD',
+        sourcePage: 'data-opd',
+        namaItem: opd.namaCalonSiswa,
+        detail: `${opd.asalSmp} · ${opd.jalurPendaftaran}`,
+        periodeLabel: `TA ${opd.tahunAjaran}`,
+        tahunAjaran: opd.tahunAjaran,
+        status: opd.statusKeputusan,
+        tanggalUrut: opd.tanggalOpd || '',
+      });
+    }
+
     // 9. Unduh Arsip & Surat Resmi
     for (const ar of portal.archives || []) {
       items.push({
@@ -598,6 +617,12 @@ export function CodeRegistryView({
         sourcePage: 'data-kampus',
         prefixLabel: 'Kode Kampus',
         fallback: 'PT-01',
+      },
+      {
+        modul: 'Data OPD',
+        sourcePage: 'data-opd',
+        prefixLabel: 'Kode Pendaftar OPD',
+        fallback: 'OPD-2601',
       },
       {
         modul: 'Data Ekskul',
