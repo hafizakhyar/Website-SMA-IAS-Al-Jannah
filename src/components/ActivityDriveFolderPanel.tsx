@@ -291,17 +291,17 @@ export function ActivityDriveFolderPanel({
   const savedFiles = activity.driveFiles || [];
 
   return (
-    <div className="rounded-xl border border-[#D6D3CB] bg-[#FAF9F7] p-4 space-y-3.5">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E7E5E0] pb-3">
+    <div className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
         <div className="flex items-start gap-2">
-          <div className="mt-0.5 rounded-md border border-[#E7E5E0] bg-white p-1.5 text-[#1C1B18]">
+          <div className="mt-0.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-1.5 text-[#1C1B18] dark:text-[#F3F2EE]">
             <HardDrive className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-xs font-semibold text-[#1C1B18]">
+            <h3 className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Folder Penyimpanan Google Drive (Admin &amp; Guru)
             </h3>
-            <p className="mt-0.5 text-[11px] text-[#6B675F]">
+            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
               Pilih atau buat folder kegiatan di Google Drive untuk menyimpan proposal, surat,
               daftar hadir, dan dokumentasi.
             </p>
@@ -312,7 +312,7 @@ export function ActivityDriveFolderPanel({
           <button
             type="button"
             onClick={handleDisconnect}
-            className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2 py-1 text-[11px] font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <LogOut className="h-3 w-3" />
             Keluar Drive
@@ -322,11 +322,11 @@ export function ActivityDriveFolderPanel({
 
       {/* Linked Folder Summary */}
       {activity.driveFolderId && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-3 py-2 text-xs">
           <div className="flex min-w-0 items-center gap-2">
-            <Folder className="h-4 w-4 shrink-0 text-teal-800" />
+            <Folder className="h-4 w-4 shrink-0 text-teal-800 dark:text-teal-300" />
             <div className="min-w-0">
-              <p className="truncate font-semibold text-teal-950">
+              <p className="truncate font-semibold text-teal-950 dark:text-teal-200">
                 Folder Kegiatan: {activity.driveFolderName || activity.driveFolderId}
               </p>
             </div>
@@ -337,7 +337,7 @@ export function ActivityDriveFolderPanel({
                 href={activity.driveFolderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-teal-800 hover:underline whitespace-nowrap"
+                className="inline-flex items-center gap-1 font-medium text-teal-800 dark:text-teal-300 hover:underline whitespace-nowrap"
               >
                 Buka Folder
                 <ExternalLink className="h-3 w-3" />
@@ -346,7 +346,7 @@ export function ActivityDriveFolderPanel({
             <button
               type="button"
               onClick={() => setConfirmUnlink(true)}
-              className="text-[11px] font-medium text-[#6B675F] hover:text-rose-700"
+              className="text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92] hover:text-rose-700 dark:hover:text-rose-300"
             >
               Lepas
             </button>
@@ -355,7 +355,7 @@ export function ActivityDriveFolderPanel({
       )}
 
       {confirmUnlink && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-2">
+        <div className="rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/45 p-3 text-xs text-amber-950 dark:text-amber-200 space-y-2">
           <p className="font-medium">
             Lepaskan tautan folder &ldquo;{activity.driveFolderName}&rdquo; dari jadwal kegiatan
             ini? Berkas di Google Drive tidak akan terhapus.
@@ -364,14 +364,14 @@ export function ActivityDriveFolderPanel({
             <button
               type="button"
               onClick={() => setConfirmUnlink(false)}
-              className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4A4740]"
+              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA]"
             >
               Batal
             </button>
             <button
               type="button"
               onClick={handleConfirmUnlink}
-              className="rounded bg-[#1C1B18] px-2.5 py-1 text-[11px] font-medium text-white"
+              className="rounded bg-[#1C1B18] dark:bg-[#F3F2EE] px-2.5 py-1 text-[11px] font-medium text-white dark:text-[#181715]"
             >
               Konfirmasi Lepas
             </button>
@@ -381,8 +381,8 @@ export function ActivityDriveFolderPanel({
 
       {/* Auth Gate or Connected Folder Browser */}
       {needsAuth || !driveToken ? (
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-3.5 space-y-2.5">
-          <p className="text-xs text-[#4A4740]">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-3.5 space-y-2.5">
+          <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">
             Hubungkan akun Google Anda untuk menelusuri folder Drive, membuat folder kegiatan baru,
             dan mengunggah berkas langsung.
           </p>
@@ -393,16 +393,16 @@ export function ActivityDriveFolderPanel({
           />
         </div>
       ) : (
-        <div className="space-y-3 rounded-lg border border-[#E7E5E0] bg-white p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B675F]">
-            <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+        <div className="space-y-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
+            <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Terhubung: {firebaseUser?.email}
             </span>
             <button
               type="button"
               onClick={() => refreshFolderView(driveToken, currentNode.id, folderSearch)}
-              className="inline-flex items-center gap-1 text-[#4A4740] hover:text-[#1C1B18]"
+              className="inline-flex items-center gap-1 text-[#4A4740] dark:text-[#D5D2CA] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               <RefreshCw className="h-3 w-3" />
               Muat Ulang
@@ -410,17 +410,17 @@ export function ActivityDriveFolderPanel({
           </div>
 
           {/* Breadcrumb Path */}
-          <div className="flex flex-wrap items-center gap-1 rounded-md border border-[#E7E5E0] bg-[#FAF9F7] px-2.5 py-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1.5 text-xs">
             {breadcrumbs.map((node, idx) => (
               <span key={node.id} className="inline-flex items-center gap-1">
-                {idx > 0 && <ChevronRight className="h-3 w-3 text-[#8C877D]" />}
+                {idx > 0 && <ChevronRight className="h-3 w-3 text-[#8C877D] dark:text-[#A09C92]" />}
                 <button
                   type="button"
                   onClick={() => handleJumpBreadcrumb(idx)}
                   className={`hover:underline ${
                     idx === breadcrumbs.length - 1
-                      ? 'font-semibold text-[#1C1B18]'
-                      : 'text-[#6B675F]'
+                      ? 'font-semibold text-[#1C1B18] dark:text-[#F3F2EE]'
+                      : 'text-[#6B675F] dark:text-[#A09C92]'
                   }`}
                 >
                   {node.name}
@@ -436,7 +436,7 @@ export function ActivityDriveFolderPanel({
                 <button
                   type="button"
                   onClick={handleLinkCurrentFolder}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#BFE0DA] bg-[#F2F9F7] px-2.5 py-1.5 text-[11px] font-medium text-teal-900 hover:bg-[#E4F4EF] whitespace-nowrap"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#BFE0DA] dark:border-teal-800/80 bg-[#F2F9F7] dark:bg-teal-950/45 px-2.5 py-1.5 text-[11px] font-medium text-teal-900 dark:text-teal-200 hover:bg-[#E4F4EF] dark:hover:bg-teal-950/75 whitespace-nowrap"
                 >
                   <Folder className="h-3 w-3" />
                   Tautkan Folder Ini
@@ -457,20 +457,20 @@ export function ActivityDriveFolderPanel({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-1.5 text-[11px] font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap"
               >
                 <Upload className="h-3 w-3" />
                 Simpan Berkas ke Folder Ini
               </button>
             </div>
-            <span className="text-[11px] text-[#6B675F]">
-              Tujuan: <strong className="text-[#1C1B18]">{activeFolderName}</strong>
+            <span className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
+              Tujuan: <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">{activeFolderName}</strong>
             </span>
           </div>
 
           {/* Explicit Confirmation Dialog before uploading to Drive */}
           {pendingUploadFile && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-2">
+            <div className="rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/45 p-3 text-xs text-amber-950 dark:text-amber-200 space-y-2">
               <p className="font-semibold">Konfirmasi Simpan Berkas ke Google Drive</p>
               <p className="text-[11px] leading-relaxed">
                 Unggah berkas <strong className="font-mono">{pendingUploadFile.name}</strong> ke
@@ -481,7 +481,7 @@ export function ActivityDriveFolderPanel({
                   type="button"
                   disabled={uploading}
                   onClick={() => setPendingUploadFile(null)}
-                  className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4A4740]"
+                  className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA]"
                 >
                   Batal
                 </button>
@@ -489,7 +489,7 @@ export function ActivityDriveFolderPanel({
                   type="button"
                   disabled={uploading}
                   onClick={handleConfirmUploadToDrive}
-                  className="inline-flex items-center gap-1 rounded bg-[#1C1B18] px-3 py-1 text-[11px] font-medium text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-1 text-[11px] font-medium text-white dark:text-[#181715] disabled:opacity-50"
                 >
                   {uploading && <Loader2 className="h-3 w-3 animate-spin" />}
                   {uploading ? 'Mengunggah...' : 'Simpan Sekarang'}
@@ -506,12 +506,12 @@ export function ActivityDriveFolderPanel({
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder={`Folder baru (${activity.kode})...`}
-                className="min-w-0 flex-1 rounded-md border border-[#D6D3CB] px-2.5 py-1.5 text-xs focus:border-[#1C1B18] focus:outline-none"
+                className="min-w-0 flex-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-2.5 py-1.5 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={creatingFolder || !newFolderName.trim()}
-                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-45 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-45 whitespace-nowrap shrink-0"
               >
                 <FolderPlus className="h-3.5 w-3.5" />
                 Buat
@@ -520,7 +520,7 @@ export function ActivityDriveFolderPanel({
 
             <div className="relative flex gap-1.5">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[#6B675F]" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
                 <input
                   type="text"
                   value={folderSearch}
@@ -532,13 +532,13 @@ export function ActivityDriveFolderPanel({
                     }
                   }}
                   placeholder="Cari folder Drive..."
-                  className="w-full rounded-md border border-[#D6D3CB] py-1.5 pl-7 pr-2.5 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] py-1.5 pl-7 pr-2.5 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => refreshFolderView(driveToken, currentNode.id, folderSearch)}
-                className="rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 Cari
               </button>
@@ -546,40 +546,40 @@ export function ActivityDriveFolderPanel({
           </div>
 
           {driveError && (
-            <p className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700">
+            <p className="rounded border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-2.5 py-1.5 text-[11px] font-medium text-rose-700 dark:text-rose-400">
               {driveError}
             </p>
           )}
           {driveStatus && (
-            <p className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800">
+            <p className="rounded border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
               {driveStatus}
             </p>
           )}
 
           {/* Subfolders List */}
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold text-[#6B675F]">
+            <p className="mb-1.5 text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
               Daftar Folder ({folders.length})
             </p>
             {loadingFolders ? (
-              <p className="py-3 text-center text-xs text-[#6B675F]">Memuat folder Drive...</p>
+              <p className="py-3 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">Memuat folder Drive...</p>
             ) : folders.length === 0 ? (
-              <p className="rounded border border-dashed border-[#E7E5E0] py-3 text-center text-[11px] text-[#6B675F]">
+              <p className="rounded border border-dashed border-[#E7E5E0] dark:border-[#2C2B27] py-3 text-center text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                 Tidak ada subfolder di lokasi ini. Anda dapat membuat folder baru di atas.
               </p>
             ) : (
-              <div className="max-h-40 divide-y divide-[#E7E5E0] overflow-y-auto rounded-md border border-[#E7E5E0]">
+              <div className="max-h-40 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] overflow-y-auto rounded-md border border-[#E7E5E0] dark:border-[#2C2B27]">
                 {folders.map((folder) => (
                   <div
                     key={folder.id}
-                    className="flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-[#FAF9F7]"
+                    className="flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
                   >
                     <button
                       type="button"
                       onClick={() => handleOpenFolder(folder)}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-medium text-[#1C1B18]"
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
                     >
-                      <Folder className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                      <Folder className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
                       <span className="truncate">{folder.name}</span>
                     </button>
                     <button
@@ -595,7 +595,7 @@ export function ActivityDriveFolderPanel({
                             )}`,
                         })
                       }
-                      className="text-[11px] font-medium text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                      className="text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                     >
                       {activity.driveFolderId === folder.id ? 'Terpilih' : 'Pilih Folder'}
                     </button>
@@ -608,28 +608,28 @@ export function ActivityDriveFolderPanel({
           {/* Files Inside Selected Folder */}
           {currentNode.id !== 'root' && (
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold text-[#6B675F]">
+              <p className="mb-1.5 text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                 Berkas di Dalam Folder ({folderItems.length})
               </p>
               {loadingItems ? (
-                <p className="py-2 text-center text-xs text-[#6B675F]">Memuat berkas...</p>
+                <p className="py-2 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">Memuat berkas...</p>
               ) : folderItems.length === 0 ? (
-                <p className="rounded border border-dashed border-[#E7E5E0] py-2.5 text-center text-[11px] text-[#6B675F]">
+                <p className="rounded border border-dashed border-[#E7E5E0] dark:border-[#2C2B27] py-2.5 text-center text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                   Folder ini masih kosong. Klik &ldquo;Simpan Berkas ke Folder Ini&rdquo; untuk
                   mengunggah.
                 </p>
               ) : (
-                <div className="max-h-40 divide-y divide-[#E7E5E0] overflow-y-auto rounded-md border border-[#E7E5E0]">
+                <div className="max-h-40 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] overflow-y-auto rounded-md border border-[#E7E5E0] dark:border-[#2C2B27]">
                   {folderItems.map((file) => (
                     <div
                       key={file.id}
                       className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs"
                     >
                       <div className="flex min-w-0 items-center gap-2">
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-[#4A4740]" />
+                        <FileText className="h-3.5 w-3.5 shrink-0 text-[#4A4740] dark:text-[#D5D2CA]" />
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-[#1C1B18]">{file.name}</p>
-                          <p className="text-[10px] text-[#6B675F]">
+                          <p className="truncate font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{file.name}</p>
+                          <p className="text-[10px] text-[#6B675F] dark:text-[#A09C92]">
                             {formatDriveMimeLabel(file.mimeType)}
                           </p>
                         </div>
@@ -639,7 +639,7 @@ export function ActivityDriveFolderPanel({
                           href={file.webViewLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                         >
                           Buka
                           <ExternalLink className="h-3 w-3" />
@@ -657,18 +657,18 @@ export function ActivityDriveFolderPanel({
       {/* Activity Saved Drive File References (Persisted in Portal) */}
       {savedFiles.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold text-[#6B675F]">
+          <p className="text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
             Riwayat Berkas Tersimpan untuk Kegiatan Ini ({savedFiles.length})
           </p>
-          <div className="divide-y divide-[#E7E5E0] rounded-lg border border-[#E7E5E0] bg-white">
+          <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
             {savedFiles.map((f) => (
               <div
                 key={f.id}
                 className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-[#1C1B18]">{f.name}</p>
-                  <p className="text-[10px] text-[#6B675F]">
+                  <p className="truncate font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{f.name}</p>
+                  <p className="text-[10px] text-[#6B675F] dark:text-[#A09C92]">
                     {formatDriveMimeLabel(f.mimeType)}
                     {f.uploadedBy ? ` · ${f.uploadedBy}` : ''}
                   </p>
@@ -678,7 +678,7 @@ export function ActivityDriveFolderPanel({
                     href={f.webViewLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                   >
                     Buka di Drive
                     <ExternalLink className="h-3 w-3" />

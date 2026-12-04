@@ -175,21 +175,21 @@ export function NotionBlocksCanvas({
   function getCalloutBg(tone: NotionModuleBlock['tone']): string {
     switch (tone) {
       case 'amber':
-        return 'border-[#E9D8B4] bg-[#FCF8EE]';
+        return 'border-[#E9D8B4] dark:border-amber-800/80 bg-[#FCF8EE] dark:bg-amber-950/40';
       case 'teal':
-        return 'border-[#BFE0DA] bg-[#F2F9F7]';
+        return 'border-[#BFE0DA] dark:border-teal-800/80 bg-[#F2F9F7] dark:bg-teal-950/45';
       case 'slate':
-        return 'border-[#D6D9DF] bg-[#F5F6F8]';
+        return 'border-[#D6D9DF] dark:border-[#3A3833] bg-[#F5F6F8] dark:bg-[#252420]';
       case 'neutral':
       default:
-        return 'border-[#E7E5E0] bg-[#F6F5F2]';
+        return 'border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F6F5F2] dark:bg-[#252420]';
     }
   }
 
   return (
     <div className="mx-auto max-w-5xl pb-16">
       {/* Notion Page Cover Banner */}
-      <div className="relative h-48 w-full overflow-hidden rounded-xl border border-[#E7E5E0] bg-[#EAE7DF] sm:h-60">
+      <div className="relative h-48 w-full overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#EAE7DF] dark:bg-[#252420] sm:h-60">
         {!coverFailed ? (
           <img
             src={settings.coverImage}
@@ -199,7 +199,7 @@ export function NotionBlocksCanvas({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#EDEAE2] to-[#DCD7CC] text-[#4A4740]">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#EDEAE2] to-[#DCD7CC] text-[#4A4740] dark:text-[#D5D2CA]">
             <div className="text-center">
               <ImageIcon className="mx-auto h-8 w-8 opacity-60" />
               <p className="mt-2 text-sm font-medium">{settings.schoolName}</p>
@@ -224,14 +224,14 @@ export function NotionBlocksCanvas({
 
       {/* Archive Read-Only Notice */}
       {isArchived && (
-        <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-amber-950">
-          <Archive className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-700/80 bg-amber-50/70 dark:bg-amber-950/45 p-4 text-amber-950 dark:text-amber-200">
+          <Archive className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-amber-300" />
           <div className="text-xs leading-relaxed">
             <p className="font-semibold">
               Mode Arsip: Tahun Ajaran {selectedPeriod.tahunAjaran} - Semester{' '}
               {selectedPeriod.semester}
             </p>
-            <p className="mt-0.5 text-amber-900">
+            <p className="mt-0.5 text-amber-900 dark:text-amber-200">
               Periode ini berstatus Arsip. Jadwal Kaldik, daftar kegiatan, rekap pendaftar,
               dan galeri kegiatan tetap dapat diakses oleh siswa, orang tua, dan staf,
               sedangkan formulir pendaftaran daring dikunci (hanya-baca).
@@ -248,21 +248,21 @@ export function NotionBlocksCanvas({
           )} ${!heroAnnouncement.visible ? 'opacity-60' : ''}`}
         >
           {editingBlockId === heroAnnouncement.id ? (
-            <div className="rounded-lg border border-[#1C1B18] bg-white p-4 space-y-3">
+            <div className="rounded-lg border border-[#1C1B18] dark:border-[#E8E6DF] bg-white dark:bg-[#1B1B18] p-4 space-y-3">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-[#6B675F]">
+                  <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                     Judul Pengumuman Utama
                   </label>
                   <input
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#6B675F]">
+                  <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                     Nuansa Latar
                   </label>
                   <select
@@ -270,7 +270,7 @@ export function NotionBlocksCanvas({
                     onChange={(e) =>
                       setEditTone(e.target.value as NotionModuleBlock['tone'])
                     }
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                   >
                     <option value="amber">Hangat (Sorotan)</option>
                     <option value="teal">Hijau Akademik</option>
@@ -280,28 +280,28 @@ export function NotionBlocksCanvas({
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#6B675F]">
+                <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                   Isi Pengumuman
                 </label>
                 <textarea
                   rows={3}
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingBlockId(null)}
-                  className="rounded-md border border-[#D6D3CB] px-3.5 py-1.5 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                  className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3.5 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={() => saveEdit(heroAnnouncement.id)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                 >
                   <Check className="h-3.5 w-3.5" />
                   Simpan Pengumuman
@@ -313,8 +313,8 @@ export function NotionBlocksCanvas({
               <div className="flex flex-col justify-between lg:col-span-7">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#4A4740]">
-                      <Megaphone className="h-4 w-4 shrink-0 text-[#1C1B18]" />
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
+                      <Megaphone className="h-4 w-4 shrink-0 text-[#1C1B18] dark:text-[#F3F2EE]" />
                       <span>
                         Pengumuman Resmi · {settings.schoolName}
                         {!heroAnnouncement.visible && ' (Tersembunyi)'}
@@ -329,14 +329,14 @@ export function NotionBlocksCanvas({
                               visible: !heroAnnouncement.visible,
                             })
                           }
-                          className="rounded border border-[#D6D3CB] bg-white/80 px-2 py-1 text-[11px] font-medium text-[#4A4740] hover:bg-white"
+                          className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white/80 dark:bg-[#1B1B18]/80 px-2 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-white dark:hover:bg-[#1B1B18]"
                         >
                           {heroAnnouncement.visible ? 'Sembunyikan' : 'Tampilkan'}
                         </button>
                         <button
                           type="button"
                           onClick={() => startEdit(heroAnnouncement)}
-                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white/80 px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-white"
+                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white/80 dark:bg-[#1B1B18]/80 px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-white dark:hover:bg-[#1B1B18]"
                         >
                           <Edit3 className="h-3 w-3" />
                           Sunting
@@ -345,19 +345,19 @@ export function NotionBlocksCanvas({
                     )}
                   </div>
 
-                  <h2 className="mt-2.5 font-serif text-xl font-bold tracking-tight text-[#1C1B18] sm:text-2xl">
+                  <h2 className="mt-2.5 font-serif text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F3F2EE] sm:text-2xl">
                     {heroAnnouncement.title}
                   </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#3F3C36]">
+                  <p className="mt-2 text-sm leading-relaxed text-[#3F3C36] dark:text-[#D5D2CA]">
                     {heroAnnouncement.content}
                   </p>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-black/10 pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-black/10 dark:border-white/10 pt-3">
                   <button
                     type="button"
                     onClick={onOpenNotifications}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1C1B18] hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:underline whitespace-nowrap"
                   >
                     Buka Semua Pengumuman
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -365,7 +365,7 @@ export function NotionBlocksCanvas({
                   <button
                     type="button"
                     onClick={() => onNavigate('tabel-kegiatan')}
-                    className="text-xs font-semibold text-teal-800 hover:underline whitespace-nowrap"
+                    className="text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline whitespace-nowrap"
                   >
                     Lihat Jadwal Kegiatan →
                   </button>
@@ -373,21 +373,21 @@ export function NotionBlocksCanvas({
               </div>
 
               {/* Latest Real-Time Notice Feed */}
-              <div className="rounded-lg border border-black/10 bg-white/80 p-4 lg:col-span-5">
-                <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-2">
-                  <p className="text-xs font-semibold text-[#1C1B18]">
+              <div className="rounded-lg border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#1B1B18]/80 p-4 lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2">
+                  <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Siaran &amp; Info Terkini
                   </p>
-                  <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     {latestNotices.length} terbaru
                   </span>
                 </div>
                 {latestNotices.length === 0 ? (
-                  <p className="py-4 text-xs text-[#6B675F]">
+                  <p className="py-4 text-xs text-[#6B675F] dark:text-[#A09C92]">
                     Belum ada pengumuman terbaru pada periode ini.
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#E7E5E0]">
+                  <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                     {latestNotices.map((notice) => (
                       <button
                         key={notice.id}
@@ -395,18 +395,18 @@ export function NotionBlocksCanvas({
                         onClick={onOpenNotifications}
                         className="block w-full py-2.5 text-left transition-colors hover:bg-[#FAF9F7]/80"
                       >
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B675F]">
-                          <span className="truncate font-medium text-teal-800">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
+                          <span className="truncate font-medium text-teal-800 dark:text-teal-300">
                             {notice.targetAudience}
                           </span>
                           <span className="font-mono tabular-nums shrink-0">
                             {formatWaktuRelatif(notice.createdAt)}
                           </span>
                         </div>
-                        <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#1C1B18]">
+                        <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                           {notice.judul}
                         </p>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-[#4A4740]">
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
                           {notice.pesan}
                         </p>
                       </button>
@@ -424,29 +424,29 @@ export function NotionBlocksCanvas({
         <button
           type="button"
           onClick={() => onNavigate('tabel-kegiatan')}
-          className="rounded-lg border border-[#E7E5E0] bg-white p-4 text-left transition-colors hover:border-[#C9C5BA]"
+          className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 text-left transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
         >
-          <p className="text-xs text-[#6B675F]">Program Periode Ini</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Program Periode Ini</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {activities.length}
           </p>
-          <p className="mt-1 text-xs font-medium text-teal-700">Buka Tabel Kegiatan →</p>
+          <p className="mt-1 text-xs font-medium text-teal-700 dark:text-teal-400">Buka Tabel Kegiatan →</p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('pendaftaran')}
-          className="rounded-lg border border-[#E7E5E0] bg-white p-4 text-left transition-colors hover:border-[#C9C5BA]"
+          className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 text-left transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
         >
-          <p className="text-xs text-[#6B675F]">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
             {isArchived ? 'Pendaftaran Ditutup' : 'Pendaftaran Dibuka'}
           </p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {isArchived
               ? 0
               : activities.filter((a) => a.status === 'Pendaftaran Dibuka').length}
           </p>
-          <p className="mt-1 text-xs font-medium text-teal-700">
+          <p className="mt-1 text-xs font-medium text-teal-700 dark:text-teal-400">
             {isArchived ? 'Lihat Rekap Arsip →' : 'Daftar Daring →'}
           </p>
         </button>
@@ -454,25 +454,25 @@ export function NotionBlocksCanvas({
         <button
           type="button"
           onClick={() => onNavigate('kaldik')}
-          className="rounded-lg border border-[#E7E5E0] bg-white p-4 text-left transition-colors hover:border-[#C9C5BA]"
+          className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 text-left transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
         >
-          <p className="text-xs text-[#6B675F]">Agenda Kaldik</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Agenda Kaldik</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {kaldik.length}
           </p>
-          <p className="mt-1 text-xs font-medium text-teal-700">Lihat Kalender →</p>
+          <p className="mt-1 text-xs font-medium text-teal-700 dark:text-teal-400">Lihat Kalender →</p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('galeri')}
-          className="rounded-lg border border-[#E7E5E0] bg-white p-4 text-left transition-colors hover:border-[#C9C5BA]"
+          className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 text-left transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
         >
-          <p className="text-xs text-[#6B675F]">Album Galeri Kegiatan</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Album Galeri Kegiatan</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {gallery.length}
           </p>
-          <p className="mt-1 text-xs font-medium text-teal-700">Akses Orang Tua & Staf →</p>
+          <p className="mt-1 text-xs font-medium text-teal-700 dark:text-teal-400">Akses Orang Tua & Staf →</p>
         </button>
       </div>
 
@@ -500,8 +500,8 @@ export function NotionBlocksCanvas({
               }`}
             >
               {isAdmin && (
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-[#D6D3CB] bg-[#F4F3F0] px-3 py-1.5 text-xs">
-                  <span className="font-medium text-[#4A4740]">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-[#D6D3CB] dark:border-[#3A3833] bg-[#F4F3F0] dark:bg-[#252420] px-3 py-1.5 text-xs">
+                  <span className="font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Modul: {block.title || block.type}
                     {!block.visible && ' (Disembunyikan dari siswa)'}
                   </span>
@@ -510,7 +510,7 @@ export function NotionBlocksCanvas({
                       type="button"
                       onClick={() => moveBlock(globalIndex, -1)}
                       disabled={globalIndex === 0}
-                      className="rounded p-1.5 text-[#4A4740] hover:bg-white disabled:opacity-30"
+                      className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-white dark:hover:bg-[#1B1B18] disabled:opacity-30"
                       title="Geser ke atas"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
@@ -519,7 +519,7 @@ export function NotionBlocksCanvas({
                       type="button"
                       onClick={() => moveBlock(globalIndex, 1)}
                       disabled={globalIndex === sortedBlocks.length - 1}
-                      className="rounded p-1.5 text-[#4A4740] hover:bg-white disabled:opacity-30"
+                      className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-white dark:hover:bg-[#1B1B18] disabled:opacity-30"
                       title="Geser ke bawah"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
@@ -527,7 +527,7 @@ export function NotionBlocksCanvas({
                     <button
                       type="button"
                       onClick={() => onUpdateBlock(block.id, { visible: !block.visible })}
-                      className="rounded p-1.5 text-[#4A4740] hover:bg-white"
+                      className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-white dark:hover:bg-[#1B1B18]"
                       title={block.visible ? 'Sembunyikan modul' : 'Tampilkan modul'}
                     >
                       {block.visible ? (
@@ -540,7 +540,7 @@ export function NotionBlocksCanvas({
                       <button
                         type="button"
                         onClick={() => (isEditing ? setEditingBlockId(null) : startEdit(block))}
-                        className="rounded p-1.5 text-[#4A4740] hover:bg-white"
+                        className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-white dark:hover:bg-[#1B1B18]"
                         title="Sunting teks modul"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
@@ -549,7 +549,7 @@ export function NotionBlocksCanvas({
                     <button
                       type="button"
                       onClick={() => onDeleteBlock(block.id)}
-                      className="rounded p-1.5 text-rose-700 hover:bg-white"
+                      className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-white dark:hover:bg-[#1B1B18]"
                       title="Hapus blok modul"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -559,21 +559,21 @@ export function NotionBlocksCanvas({
               )}
 
               {isEditing ? (
-                <div className="rounded-xl border border-[#1C1B18] bg-white p-5 space-y-3">
+                <div className="rounded-xl border border-[#1C1B18] dark:border-[#E8E6DF] bg-white dark:bg-[#1B1B18] p-5 space-y-3">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-[#6B675F]">
+                      <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                         Judul Blok Modul
                       </label>
                       <input
                         type="text"
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#6B675F]">
+                      <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                         Nuansa Latar
                       </label>
                       <select
@@ -581,7 +581,7 @@ export function NotionBlocksCanvas({
                         onChange={(e) =>
                           setEditTone(e.target.value as NotionModuleBlock['tone'])
                         }
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                       >
                         <option value="neutral">Netral Kertas</option>
                         <option value="amber">Hangat (Sorotan)</option>
@@ -591,28 +591,28 @@ export function NotionBlocksCanvas({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Isi Konten / Deskripsi
                     </label>
                     <textarea
                       rows={3}
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                     />
                   </div>
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setEditingBlockId(null)}
-                      className="rounded-md border border-[#D6D3CB] px-3.5 py-1.5 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                      className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3.5 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                     >
                       Batal
                     </button>
                     <button
                       type="button"
                       onClick={() => saveEdit(block.id)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Simpan Blok
@@ -624,12 +624,12 @@ export function NotionBlocksCanvas({
                   {block.type === 'callout' && (
                     <div className={`rounded-xl border p-5 ${getCalloutBg(block.tone)}`}>
                       <div className="flex items-start gap-3">
-                        <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-[#4A4740]" />
+                        <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-[#4A4740] dark:text-[#D5D2CA]" />
                         <div>
-                          <h2 className="text-base font-semibold text-[#1C1B18]">
+                          <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {block.title}
                           </h2>
-                          <p className="mt-1.5 text-sm leading-relaxed text-[#3F3C36]">
+                          <p className="mt-1.5 text-sm leading-relaxed text-[#3F3C36] dark:text-[#D5D2CA]">
                             {block.content}
                           </p>
                         </div>
@@ -639,24 +639,24 @@ export function NotionBlocksCanvas({
 
                   {block.type === 'heading' && (
                     <div className="pt-2">
-                      <h2 className="font-serif text-xl font-bold text-[#1C1B18]">
+                      <h2 className="font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                         {block.title}
                       </h2>
                       {block.content && (
-                        <p className="mt-1 text-sm text-[#6B675F]">{block.content}</p>
+                        <p className="mt-1 text-sm text-[#6B675F] dark:text-[#A09C92]">{block.content}</p>
                       )}
                     </div>
                   )}
 
                   {block.type === 'text' && (
-                    <div className="rounded-xl border border-[#E7E5E0] bg-white p-5">
+                    <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5">
                       <div className="flex items-start gap-3">
-                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#6B675F]" />
+                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#6B675F] dark:text-[#A09C92]" />
                         <div>
-                          <h3 className="text-sm font-semibold text-[#1C1B18]">
+                          <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {block.title}
                           </h3>
-                          <p className="mt-1.5 text-sm leading-relaxed text-[#4A4740]">
+                          <p className="mt-1.5 text-sm leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                             {block.content}
                           </p>
                         </div>
@@ -666,22 +666,22 @@ export function NotionBlocksCanvas({
 
                   {block.type === 'divider' && (
                     <div className="py-2">
-                      <hr className="border-[#E7E5E0]" />
+                      <hr className="border-[#E7E5E0] dark:border-[#2C2B27]" />
                     </div>
                   )}
 
                   {block.type === 'registration_cta' && (
-                    <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E7E5E0] bg-white p-6 sm:flex-row sm:items-center">
+                    <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-6 sm:flex-row sm:items-center">
                       <div>
-                        <h3 className="text-base font-semibold text-[#1C1B18]">
+                        <h3 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                           {block.title}
                         </h3>
-                        <p className="mt-1 text-sm text-[#4A4740]">{block.content}</p>
+                        <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">{block.content}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => onNavigate('pendaftaran')}
-                        className="inline-flex items-center gap-2 rounded-md bg-[#1C1B18] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-2 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2.5 text-sm font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
                       >
                         {isArchived ? 'Lihat Rekap Pendaftaran' : 'Buka Formulir Pendaftaran'}
                         <ArrowRight className="h-4 w-4" />
@@ -690,47 +690,47 @@ export function NotionBlocksCanvas({
                   )}
 
                   {block.type === 'kaldik_summary' && (
-                    <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 sm:p-6">
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] pb-4">
+                    <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 sm:p-6">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
                         <div>
-                          <h2 className="text-lg font-semibold text-[#1C1B18]">
+                          <h2 className="text-lg font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {block.title}
                           </h2>
-                          <p className="mt-0.5 text-xs text-[#6B675F]">
+                          <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                             {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester}
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => onNavigate('kaldik')}
-                          className="text-xs font-semibold text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                          className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                         >
                           Buka Kalender Lengkap →
                         </button>
                       </div>
                       {upcomingKaldik.length === 0 ? (
-                        <p className="py-6 text-center text-xs text-[#6B675F]">
+                        <p className="py-6 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">
                           Belum ada agenda Kaldik yang dicatat untuk periode{' '}
                           {selectedPeriod.tahunAjaran} - {selectedPeriod.semester}.
                         </p>
                       ) : (
-                        <div className="divide-y divide-[#E7E5E0]">
+                        <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                           {upcomingKaldik.map((item) => (
                             <div
                               key={item.id}
                               className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
                             >
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-[#1C1B18]">
+                                <p className="text-sm font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                                   {item.judul}
                                 </p>
-                                <p className="mt-0.5 text-xs text-[#6B675F]">
+                                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                                   {item.kategori}
                                   <span className="mx-1.5" aria-hidden="true">·</span>
                                   {item.untukSiapa}
                                 </p>
                               </div>
-                              <span className="font-mono text-xs font-medium text-[#4A4740] tabular-nums whitespace-nowrap shrink-0">
+                              <span className="font-mono text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] tabular-nums whitespace-nowrap shrink-0">
                                 {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
                               </span>
                             </div>
@@ -741,13 +741,13 @@ export function NotionBlocksCanvas({
                   )}
 
                   {block.type === 'schedule_highlight' && (
-                    <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 sm:p-6">
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] pb-4">
+                    <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 sm:p-6">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
                         <div>
-                          <h2 className="text-lg font-semibold text-[#1C1B18]">
+                          <h2 className="text-lg font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {block.title}
                           </h2>
-                          <p className="mt-0.5 text-xs text-[#6B675F]">
+                          <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                             {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} (
                             {selectedPeriod.status})
                           </p>
@@ -755,13 +755,13 @@ export function NotionBlocksCanvas({
                         <button
                           type="button"
                           onClick={() => onNavigate('tabel-kegiatan')}
-                          className="text-xs font-semibold text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                          className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                         >
                           Lihat Semua Tabel Kegiatan →
                         </button>
                       </div>
                       {highlightedActivities.length === 0 ? (
-                        <p className="py-8 text-center text-xs text-[#6B675F]">
+                        <p className="py-8 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">
                           Belum ada kegiatan terjadwal pada periode {selectedPeriod.tahunAjaran}{' '}
                           - {selectedPeriod.semester}. Admin dapat menyalin agenda rutin melalui
                           menu Kelola Modul & TA.
@@ -780,10 +780,10 @@ export function NotionBlocksCanvas({
                             return (
                               <div
                                 key={act.id}
-                                className="flex flex-col justify-between rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4"
+                                className="flex flex-col justify-between rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4"
                               >
                                 <div>
-                                  <div className="flex items-center justify-between gap-2 text-xs text-[#6B675F]">
+                                  <div className="flex items-center justify-between gap-2 text-xs text-[#6B675F] dark:text-[#A09C92]">
                                     <span>{act.kategori}</span>
                                     <span className="font-mono tabular-nums">
                                       {formatRentangTanggal(
@@ -792,21 +792,21 @@ export function NotionBlocksCanvas({
                                       )}
                                     </span>
                                   </div>
-                                  <h3 className="mt-1.5 text-sm font-semibold text-[#1C1B18]">
+                                  <h3 className="mt-1.5 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                                     {act.nama}
                                   </h3>
-                                  <p className="mt-1 text-xs text-[#4A4740]">
+                                  <p className="mt-1 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                                     {act.lokasi} · {act.waktu}
                                   </p>
                                 </div>
                                 <div className="mt-4">
-                                  <div className="flex items-center justify-between text-xs text-[#6B675F]">
+                                  <div className="flex items-center justify-between text-xs text-[#6B675F] dark:text-[#A09C92]">
                                     <span>Kuota Peserta</span>
-                                    <span className="font-mono tabular-nums text-[#1C1B18]">
+                                    <span className="font-mono tabular-nums text-[#1C1B18] dark:text-[#F3F2EE]">
                                       {act.terdaftar}/{act.kuota} terisi
                                     </span>
                                   </div>
-                                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E7E5E0]">
+                                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E7E5E0] dark:bg-[#2C2B27]">
                                     <div
                                       className="h-full bg-teal-700 transition-all"
                                       style={{ width: `${pct}%` }}
@@ -815,7 +815,7 @@ export function NotionBlocksCanvas({
                                   <div className="mt-3 flex items-center justify-between gap-2">
                                     <span
                                       className={`text-xs font-medium ${
-                                        isArchived ? 'text-stone-500' : 'text-emerald-700'
+                                        isArchived ? 'text-stone-500 dark:text-[#A09C92]' : 'text-emerald-700 dark:text-emerald-400'
                                       }`}
                                     >
                                       {isArchived ? 'Arsip (Selesai)' : act.status}
@@ -824,7 +824,7 @@ export function NotionBlocksCanvas({
                                       type="button"
                                       onClick={() => onQuickRegister(act.id)}
                                       disabled={!canRegister}
-                                      className="rounded-md bg-[#1C1B18] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-40 whitespace-nowrap shrink-0"
+                                      className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-40 whitespace-nowrap shrink-0"
                                     >
                                       {isArchived ? 'Terkunci' : 'Daftar Daring'}
                                     </button>
@@ -839,30 +839,30 @@ export function NotionBlocksCanvas({
                   )}
 
                   {block.type === 'checklist' && (
-                    <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 sm:p-6">
-                      <h2 className="text-base font-semibold text-[#1C1B18]">
+                    <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 sm:p-6">
+                      <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                         {block.title}
                       </h2>
                       {block.content && (
-                        <p className="mt-0.5 text-xs text-[#6B675F]">{block.content}</p>
+                        <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">{block.content}</p>
                       )}
                       <div className="mt-3 space-y-2">
                         {(block.items || []).map((item) => (
                           <label
                             key={item.id}
-                            className="flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-[#FAF9F7]"
+                            className="flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
                           >
                             <input
                               type="checkbox"
                               checked={item.checked}
                               onChange={() => toggleChecklistItem(block, item.id)}
-                              className="mt-0.5 h-4 w-4 rounded border-[#C9C5BA] text-teal-700 focus:ring-teal-700"
+                              className="mt-0.5 h-4 w-4 rounded border-[#C9C5BA] dark:border-[#3A3833] text-teal-700 dark:text-teal-400 focus:ring-teal-700"
                             />
                             <span
                               className={`text-sm ${
                                 item.checked
-                                  ? 'text-[#8C877D] line-through'
-                                  : 'text-[#1C1B18]'
+                                  ? 'text-[#8C877D] dark:text-[#A09C92] line-through'
+                                  : 'text-[#1C1B18] dark:text-[#F3F2EE]'
                               }`}
                             >
                               {item.text}
@@ -871,7 +871,7 @@ export function NotionBlocksCanvas({
                         ))}
                       </div>
                       {isAdmin && (
-                        <div className="mt-3 flex gap-2 border-t border-[#E7E5E0] pt-3">
+                        <div className="mt-3 flex gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
                           <input
                             type="text"
                             value={newChecklistText[block.id] || ''}
@@ -882,12 +882,12 @@ export function NotionBlocksCanvas({
                               }))
                             }
                             placeholder="Tambah poin daftar periksa..."
-                            className="flex-1 rounded-md border border-[#D6D3CB] px-3 py-1.5 text-xs text-[#1C1B18]"
+                            className="flex-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 text-xs text-[#1C1B18] dark:text-[#F3F2EE]"
                           />
                           <button
                             type="button"
                             onClick={() => addChecklistItem(block)}
-                            className="rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#E7E5E0]"
+                            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#E7E5E0] dark:hover:bg-[#32302B]"
                           >
                             Tambah
                           </button>
@@ -897,13 +897,13 @@ export function NotionBlocksCanvas({
                   )}
 
                   {block.type === 'gallery_preview' && (
-                    <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 sm:p-6">
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] pb-4">
+                    <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 sm:p-6">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
                         <div>
-                          <h2 className="text-lg font-semibold text-[#1C1B18]">
+                          <h2 className="text-lg font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {block.title}
                           </h2>
-                          <p className="mt-0.5 text-xs text-[#6B675F]">
+                          <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                             Dokumentasi periode {selectedPeriod.tahunAjaran} · Semester{' '}
                             {selectedPeriod.semester}
                           </p>
@@ -911,13 +911,13 @@ export function NotionBlocksCanvas({
                         <button
                           type="button"
                           onClick={() => onNavigate('galeri')}
-                          className="text-xs font-semibold text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                          className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                         >
                           Buka Semua Galeri →
                         </button>
                       </div>
                       {previewGallery.length === 0 ? (
-                        <p className="py-6 text-center text-xs text-[#6B675F]">
+                        <p className="py-6 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">
                           Belum ada album foto untuk periode {selectedPeriod.tahunAjaran} -{' '}
                           {selectedPeriod.semester}.
                         </p>
@@ -928,9 +928,9 @@ export function NotionBlocksCanvas({
                               key={gal.id}
                               type="button"
                               onClick={() => onSelectGalleryItem(gal)}
-                              className="group/card overflow-hidden rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] text-left transition-colors hover:border-[#C9C5BA]"
+                              className="group/card overflow-hidden rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-left transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
                             >
-                              <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE7DF]">
+                              <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE7DF] dark:bg-[#252420]">
                                 <img
                                   src={gal.imageUrl}
                                   alt={gal.judul}
@@ -939,12 +939,12 @@ export function NotionBlocksCanvas({
                                 />
                               </div>
                               <div className="p-3.5">
-                                <p className="text-xs text-[#6B675F]">
+                                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                                   {formatTanggal(gal.tanggal, true)}
                                   <span className="mx-1.5" aria-hidden="true">·</span>
                                   {gal.akses}
                                 </p>
-                                <p className="mt-1 line-clamp-2 text-sm font-semibold text-[#1C1B18]">
+                                <p className="mt-1 line-clamp-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                                   {gal.judul}
                                 </p>
                               </div>
@@ -963,26 +963,26 @@ export function NotionBlocksCanvas({
 
       {/* Notion Slash-Menu Block Adder for Admin */}
       {isAdmin && (
-        <div className="mt-8 border-t border-[#E7E5E0] pt-6">
+        <div className="mt-8 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-6">
           {!showSlashMenu ? (
             <button
               type="button"
               onClick={() => setShowSlashMenu(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[#C9C5BA] bg-white px-4 py-2.5 text-sm font-medium text-[#4A4740] hover:border-[#1C1B18] hover:text-[#1C1B18]"
+              className="inline-flex items-center gap-2 rounded-lg border border-dashed border-[#C9C5BA] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-4 py-2.5 text-sm font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:border-[#1C1B18] dark:hover:border-[#E8E6DF] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               <Plus className="h-4 w-4" />
               Tambah Blok Modul Baru (Gaya Notion)
             </button>
           ) : (
-            <div className="rounded-xl border border-[#D6D3CB] bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-                <p className="text-sm font-semibold text-[#1C1B18]">
+            <div className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-4 shadow-sm">
+              <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+                <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Pilih Jenis Blok Modul
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowSlashMenu(false)}
-                  className="text-xs font-medium text-[#6B675F] hover:text-[#1C1B18]"
+                  className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                 >
                   Tutup
                 </button>
@@ -1001,10 +1001,10 @@ export function NotionBlocksCanvas({
                       });
                       setShowSlashMenu(false);
                     }}
-                    className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3 text-left transition-colors hover:border-[#1C1B18] hover:bg-white"
+                    className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 text-left transition-colors hover:border-[#1C1B18] dark:hover:border-[#E8E6DF] hover:bg-white dark:hover:bg-[#1B1B18]"
                   >
-                    <p className="text-xs font-semibold text-[#1C1B18]">{opt.label}</p>
-                    <p className="mt-0.5 text-[11px] text-[#6B675F]">{opt.desc}</p>
+                    <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{opt.label}</p>
+                    <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{opt.desc}</p>
                   </button>
                 ))}
               </div>

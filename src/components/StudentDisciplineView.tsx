@@ -326,9 +326,9 @@ export function StudentDisciplineView({
   }
 
   function getTypeAccent(jenis: DisciplineType): string {
-    if (jenis === 'Apresiasi / Poin Positif') return 'text-emerald-700';
-    if (jenis === 'Pembinaan Ringan') return 'text-amber-700';
-    return 'text-rose-700';
+    if (jenis === 'Apresiasi / Poin Positif') return 'text-emerald-700 dark:text-emerald-400';
+    if (jenis === 'Pembinaan Ringan') return 'text-amber-700 dark:text-amber-400';
+    return 'text-rose-700 dark:text-rose-400';
   }
 
   const headingMeta = isAdmin
@@ -352,18 +352,18 @@ export function StudentDisciplineView({
       </datalist>
 
       {/* Dedicated Print Header */}
-      <div className="hidden border-b-2 border-[#1C1B18] pb-3 print:block">
+      <div className="hidden border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 print:block">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
               {settings.schoolName}
             </p>
-            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
               REKAP CATATAN KEDISIPLINAN SISWA
             </h1>
           </div>
-          <div className="text-right text-[11px] text-[#4A4740]">
-            <p className="font-semibold text-[#1C1B18]">
+          <div className="text-right text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               TA {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester}
             </p>
             <p className="mt-0.5 font-mono tabular-nums">
@@ -372,36 +372,36 @@ export function StudentDisciplineView({
             </p>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] pt-2 text-[11px] text-[#4A4740]">
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-2 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
           <span>
-            <strong className="text-[#1C1B18]">Kelas:</strong> {classFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Kelas:</strong> {classFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Jenis:</strong> {typeFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Jenis:</strong> {typeFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Status:</strong> {statusFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Status:</strong> {statusFilter}
           </span>
         </div>
       </div>
 
       {/* Screen Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             {headingMeta.eyebrow} · TA {selectedPeriod.tahunAjaran} ({selectedPeriod.semester})
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             {headingMeta.title}
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-[#4A4740]">{headingMeta.desc}</p>
+          <p className="mt-1 max-w-3xl text-sm text-[#4A4740] dark:text-[#D5D2CA]">{headingMeta.desc}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleBroadcastDisciplineReminder}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#BFE0DA] bg-[#F2F9F7] px-3.5 py-2 text-xs font-medium text-teal-900 hover:bg-[#E4F4EF] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#BFE0DA] dark:border-teal-800/80 bg-[#F2F9F7] dark:bg-teal-950/45 px-3.5 py-2 text-xs font-medium text-teal-900 dark:text-teal-200 hover:bg-[#E4F4EF] dark:hover:bg-teal-950/75 whitespace-nowrap shrink-0"
           >
             <Bell className="h-3.5 w-3.5" />
             {reminderSentFeedback ? 'Pengingat Terkirim' : 'Kirim Pengingat Kedisiplinan'}
@@ -410,7 +410,7 @@ export function StudentDisciplineView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak Rekap
@@ -424,7 +424,7 @@ export function StudentDisciplineView({
                 `catatan-kedisiplinan-${selectedPeriod.tahunAjaran.replace('/', '-')}`
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
@@ -444,7 +444,7 @@ export function StudentDisciplineView({
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Catat Kedisiplinan
@@ -455,32 +455,32 @@ export function StudentDisciplineView({
       {/* KPI Summary Cards + Admin Governance Panel */}
       <section className="space-y-4 print:hidden">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Total Catatan Kedisiplinan</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Total Catatan Kedisiplinan</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {summary.total}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Apresiasi / Poin Positif</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Apresiasi / Poin Positif</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
               {summary.positiveCount}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Pembinaan / Pemantauan</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-amber-700 tabular-nums">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Pembinaan / Pemantauan</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
               {summary.coachingCount}{' '}
-              <span className="text-xs font-normal text-[#6B675F]">
+              <span className="text-xs font-normal text-[#6B675F] dark:text-[#A09C92]">
                 ({summary.monitoringCount} dipantau)
               </span>
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Akumulasi Poin Bersih</p>
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Akumulasi Poin Bersih</p>
             <p
               className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-                summary.netPoints >= 0 ? 'text-teal-700' : 'text-rose-700'
+                summary.netPoints >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-700 dark:text-rose-400'
               }`}
             >
               {summary.netPoints > 0 ? `+${summary.netPoints}` : summary.netPoints}
@@ -490,8 +490,8 @@ export function StudentDisciplineView({
 
         {/* Guru quick guideline */}
         {!isAdmin && (
-          <div className="rounded-xl border border-[#E9D8B4] bg-[#FCF8EE] p-4 text-xs leading-relaxed text-[#4A4740]">
-            <span className="font-semibold text-[#1C1B18]">Pedoman Kedisiplinan Sekolah: </span>
+          <div className="rounded-xl border border-[#E9D8B4] dark:border-amber-800/80 bg-[#FCF8EE] dark:bg-amber-950/40 p-4 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
+            <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Pedoman Kedisiplinan Sekolah: </span>
             {adminPolicyNote}
           </div>
         )}
@@ -501,48 +501,48 @@ export function StudentDisciplineView({
           <div className="grid gap-4 lg:grid-cols-12">
             <form
               onSubmit={handleSavePolicy}
-              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-3 lg:col-span-6"
+              className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-3 lg:col-span-6"
             >
-              <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-2.5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
-                  <Target className="h-4 w-4 text-teal-700" />
+              <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  <Target className="h-4 w-4 text-teal-700 dark:text-teal-400" />
                   Pedoman Kedisiplinan Sekolah (Admin)
                 </h2>
                 {policySaved && (
-                  <span className="text-xs font-semibold text-emerald-700">Tersimpan</span>
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Tersimpan</span>
                 )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#6B675F]">
+                <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                   Catatan Kebijakan Tata Tertib &amp; Poin Kedisiplinan
                 </label>
                 <textarea
                   rows={3}
                   value={adminPolicyNote}
                   onChange={(e) => setAdminPolicyNote(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs text-[#1C1B18]"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs text-[#1C1B18] dark:text-[#F3F2EE]"
                 />
               </div>
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={savingPolicy}
-                  className="rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                  className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                 >
                   {savingPolicy ? 'Menyimpan...' : 'Simpan Pedoman Kedisiplinan'}
                 </button>
               </div>
             </form>
 
-            <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 lg:col-span-6">
-              <div className="border-b border-[#E7E5E0] pb-2.5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
-                  <ShieldAlert className="h-4 w-4 text-[#4A4740]" />
+            <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 lg:col-span-6">
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  <ShieldAlert className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
                   Rekap Kedisiplinan per Kelas (Admin)
                 </h2>
               </div>
               {classBreakdown.length === 0 ? (
-                <p className="py-6 text-center text-xs text-[#6B675F]">
+                <p className="py-6 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Belum ada catatan kedisiplinan pada periode ini.
                 </p>
               ) : (
@@ -550,21 +550,21 @@ export function StudentDisciplineView({
                   {classBreakdown.map((item) => (
                     <div
                       key={item.kelas}
-                      className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-2.5"
+                      className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-2.5"
                     >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono font-semibold text-[#1C1B18]">
+                        <span className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                           {item.kelas}
                         </span>
                         <span
                           className={`font-mono text-[11px] font-semibold tabular-nums ${
-                            item.net >= 0 ? 'text-teal-800' : 'text-rose-700'
+                            item.net >= 0 ? 'text-teal-800 dark:text-teal-300' : 'text-rose-700 dark:text-rose-400'
                           }`}
                         >
                           {item.net > 0 ? `+${item.net}` : item.net} poin
                         </span>
                       </div>
-                      <p className="mt-1 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                      <p className="mt-1 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                         {item.total} catatan · {item.monitoring} dipantau
                       </p>
                     </div>
@@ -580,34 +580,34 @@ export function StudentDisciplineView({
       {showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
-              <ShieldAlert className="h-4 w-4 text-teal-700" />
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+              <ShieldAlert className="h-4 w-4 text-teal-700 dark:text-teal-400" />
               Input Catatan Kedisiplinan ({selectedPeriod.tahunAjaran} - {selectedPeriod.semester})
             </h2>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal</label>
               <input
                 type="date"
                 required
                 value={formState.tanggal}
                 onChange={(e) => setFormState({ ...formState, tanggal: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Nama Siswa (Tersinkron ke Data &amp; Profil Siswa)
               </label>
               <input
@@ -617,15 +617,15 @@ export function StudentDisciplineView({
                 value={formState.namaSiswa}
                 onChange={(e) => handleStudentNameChange(e.target.value, 'add')}
                 placeholder="Ketik atau pilih nama siswa..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kelas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelas</label>
               <select
                 value={formState.kelas}
                 onChange={(e) => setFormState({ ...formState, kelas: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {classOptions
                   .filter((c) => c !== 'Semua')
@@ -638,7 +638,7 @@ export function StudentDisciplineView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Kategori Kedisiplinan
               </label>
               <input
@@ -647,17 +647,17 @@ export function StudentDisciplineView({
                 value={formState.kategori}
                 onChange={(e) => setFormState({ ...formState, kategori: e.target.value })}
                 placeholder="Misal: Adab & Ibadah Pagi"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Jenis Catatan</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Jenis Catatan</label>
               <select
                 value={formState.jenis}
                 onChange={(e) =>
                   setFormState({ ...formState, jenis: e.target.value as DisciplineType })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {DISCIPLINE_TYPES.filter((t) => t !== 'Semua').map((t) => (
                   <option key={t} value={t}>
@@ -667,7 +667,7 @@ export function StudentDisciplineView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Besar Poin ({formState.jenis === 'Apresiasi / Poin Positif' ? '+' : '−'})
               </label>
               <input
@@ -676,17 +676,17 @@ export function StudentDisciplineView({
                 max={100}
                 value={formState.poin}
                 onChange={(e) => setFormState({ ...formState, poin: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
               <select
                 value={formState.status}
                 onChange={(e) =>
                   setFormState({ ...formState, status: e.target.value as DisciplineStatus })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {DISCIPLINE_STATUSES.filter((s) => s !== 'Semua').map((s) => (
                   <option key={s} value={s}>
@@ -697,7 +697,7 @@ export function StudentDisciplineView({
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Deskripsi Kejadian / Apresiasi
               </label>
               <input
@@ -705,27 +705,27 @@ export function StudentDisciplineView({
                 value={formState.deskripsi}
                 onChange={(e) => setFormState({ ...formState, deskripsi: e.target.value })}
                 placeholder="Uraian singkat perilaku atau apresiasi"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tindak Lanjut</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tindak Lanjut</label>
               <input
                 type="text"
                 value={formState.tindakLanjut}
                 onChange={(e) => setFormState({ ...formState, tindakLanjut: e.target.value })}
                 placeholder="Langkah pembinaan / catatan wali"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Pelapor</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Pelapor</label>
               <input
                 type="text"
                 value={formState.pelapor}
                 onChange={(e) => setFormState({ ...formState, pelapor: e.target.value })}
                 placeholder="Wali Kelas / Guru Piket"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -733,7 +733,7 @@ export function StudentDisciplineView({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Catatan Kedisiplinan'}
             </button>
@@ -742,15 +742,15 @@ export function StudentDisciplineView({
       )}
 
       {/* Filter Bar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-[#E7E5E0] bg-white p-4 lg:flex-row lg:items-center lg:justify-between print:hidden">
+      <div className="flex flex-col gap-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 lg:flex-row lg:items-center lg:justify-between print:hidden">
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari siswa, kategori, deskripsi, atau pelapor..."
-            className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+            className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
           />
         </div>
 
@@ -759,7 +759,7 @@ export function StudentDisciplineView({
             aria-label="Filter Kelas Kedisiplinan"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
           >
             {classOptions.map((c) => (
               <option key={c} value={c}>
@@ -772,7 +772,7 @@ export function StudentDisciplineView({
             aria-label="Filter Jenis Kedisiplinan"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'Semua' | DisciplineType)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
           >
             {DISCIPLINE_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -785,7 +785,7 @@ export function StudentDisciplineView({
             aria-label="Filter Status Kedisiplinan"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'Semua' | DisciplineStatus)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
           >
             {DISCIPLINE_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -801,7 +801,7 @@ export function StudentDisciplineView({
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-md border border-[#E7E5E0] px-3 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-3 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Reset Filter
             </button>
@@ -810,10 +810,10 @@ export function StudentDisciplineView({
       </div>
 
       {/* Discipline Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
+      <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
         <table className="w-full min-w-[940px] border-collapse text-left text-sm print:min-w-0 print:text-xs">
           <thead>
-            <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+            <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
               <th className="px-4 py-3 print:px-2.5 print:py-2">Tanggal &amp; Pelapor</th>
               <th className="px-4 py-3 print:px-2.5 print:py-2">Siswa &amp; Kelas</th>
               <th className="px-4 py-3 print:px-2.5 print:py-2">Kategori &amp; Jenis</th>
@@ -823,10 +823,10 @@ export function StudentDisciplineView({
               <th className="px-4 py-3 text-right print:hidden">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E7E5E0]">
+          <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-sm text-[#6B675F]">
+                <td colSpan={7} className="px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
                   Belum ada catatan kedisiplinan siswa yang sesuai dengan filter saat ini.
                 </td>
               </tr>
@@ -834,7 +834,7 @@ export function StudentDisciplineView({
               filtered.map((item) => {
                 const isEditing = editingId === item.id;
                 return (
-                  <tr key={item.id} className="hover:bg-[#FAF9F7] break-inside-avoid">
+                  <tr key={item.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] break-inside-avoid">
                     {isEditing ? (
                       <>
                         <td className="px-3 py-2 space-y-1">
@@ -844,7 +844,7 @@ export function StudentDisciplineView({
                             onChange={(e) =>
                               setEditState({ ...editState, tanggal: e.target.value })
                             }
-                            className="w-full rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs"
                           />
                           <input
                             type="text"
@@ -852,7 +852,7 @@ export function StudentDisciplineView({
                             onChange={(e) =>
                               setEditState({ ...editState, pelapor: e.target.value })
                             }
-                            className="w-full rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                         </td>
                         <td className="px-3 py-2 space-y-1">
@@ -861,14 +861,14 @@ export function StudentDisciplineView({
                             list="discipline-students-list"
                             value={editState.namaSiswa}
                             onChange={(e) => handleStudentNameChange(e.target.value, 'edit')}
-                            className="w-full min-w-[140px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full min-w-[140px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                           <select
                             value={editState.kelas}
                             onChange={(e) =>
                               setEditState({ ...editState, kelas: e.target.value })
                             }
-                            className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                           >
                             {classOptions
                               .filter((c) => c !== 'Semua')
@@ -886,7 +886,7 @@ export function StudentDisciplineView({
                             onChange={(e) =>
                               setEditState({ ...editState, kategori: e.target.value })
                             }
-                            className="w-full min-w-[140px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full min-w-[140px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                           <select
                             value={editState.jenis}
@@ -896,7 +896,7 @@ export function StudentDisciplineView({
                                 jenis: e.target.value as DisciplineType,
                               })
                             }
-                            className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                           >
                             {DISCIPLINE_TYPES.filter((t) => t !== 'Semua').map((t) => (
                               <option key={t} value={t}>
@@ -914,7 +914,7 @@ export function StudentDisciplineView({
                             onChange={(e) =>
                               setEditState({ ...editState, poin: e.target.value })
                             }
-                            className="w-16 rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs"
+                            className="w-16 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs"
                           />
                         </td>
                         <td className="px-3 py-2 space-y-1">
@@ -925,7 +925,7 @@ export function StudentDisciplineView({
                               setEditState({ ...editState, deskripsi: e.target.value })
                             }
                             placeholder="Deskripsi"
-                            className="w-full min-w-[180px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full min-w-[180px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                           <input
                             type="text"
@@ -934,7 +934,7 @@ export function StudentDisciplineView({
                               setEditState({ ...editState, tindakLanjut: e.target.value })
                             }
                             placeholder="Tindak lanjut"
-                            className="w-full rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -946,7 +946,7 @@ export function StudentDisciplineView({
                                 status: e.target.value as DisciplineStatus,
                               })
                             }
-                            className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                            className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                           >
                             {DISCIPLINE_STATUSES.filter((s) => s !== 'Semua').map((s) => (
                               <option key={s} value={s}>
@@ -959,7 +959,7 @@ export function StudentDisciplineView({
                           <button
                             type="button"
                             onClick={() => saveEdit(item.id)}
-                            className="mr-1 rounded p-1.5 text-emerald-700 hover:bg-emerald-50"
+                            className="mr-1 rounded p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/65"
                             title="Simpan perubahan"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -967,7 +967,7 @@ export function StudentDisciplineView({
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="rounded p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                            className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                             title="Batal"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -977,34 +977,34 @@ export function StudentDisciplineView({
                     ) : (
                       <>
                         <td className="px-4 py-3 whitespace-nowrap print:px-2.5 print:py-2">
-                          <p className="font-mono text-xs font-semibold text-[#1C1B18] tabular-nums">
+                          <p className="font-mono text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                             {formatTanggal(item.tanggal)}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-[#6B675F]">{item.pelapor}</p>
+                          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{item.pelapor}</p>
                         </td>
                         <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <p className="font-medium text-[#1C1B18]">{item.namaSiswa}</p>
-                          <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#6B675F]">
+                          <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{item.namaSiswa}</p>
+                          <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                             {item.kelas}
                           </p>
                         </td>
                         <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <p className="text-xs font-semibold text-[#1C1B18]">{item.kategori}</p>
+                          <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{item.kategori}</p>
                           <p className={`mt-0.5 text-[11px] font-semibold ${getTypeAccent(item.jenis)}`}>
                             {item.jenis}
                           </p>
                         </td>
                         <td
                           className={`px-4 py-3 font-mono text-xs font-bold whitespace-nowrap tabular-nums print:px-2.5 print:py-2 ${
-                            item.poin >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                            item.poin >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                           }`}
                         >
                           {item.poin > 0 ? `+${item.poin}` : item.poin}
                         </td>
                         <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <p className="text-xs text-[#4A4740]">{item.deskripsi || '—'}</p>
+                          <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">{item.deskripsi || '—'}</p>
                           {item.tindakLanjut && (
-                            <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                               Tindak lanjut: {item.tindakLanjut}
                             </p>
                           )}
@@ -1018,7 +1018,7 @@ export function StudentDisciplineView({
                                 status: e.target.value as DisciplineStatus,
                               })
                             }
-                            className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs font-medium text-[#1C1B18] print:hidden"
+                            className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] print:hidden"
                           >
                             {DISCIPLINE_STATUSES.filter((s) => s !== 'Semua').map((s) => (
                               <option key={s} value={s}>
@@ -1026,7 +1026,7 @@ export function StudentDisciplineView({
                               </option>
                             ))}
                           </select>
-                          <span className="hidden print:inline text-xs font-medium text-[#1C1B18]">
+                          <span className="hidden print:inline text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                             {item.status}
                           </span>
                         </td>
@@ -1035,7 +1035,7 @@ export function StudentDisciplineView({
                             <button
                               type="button"
                               onClick={() => onOpenStudentProfile(item.namaSiswa)}
-                              className="mr-1.5 inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                              className="mr-1.5 inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                               title="Buka Profil Siswa terpadu"
                             >
                               <ContactRound className="h-3 w-3" />
@@ -1045,7 +1045,7 @@ export function StudentDisciplineView({
                           <button
                             type="button"
                             onClick={() => startEdit(item)}
-                            className="mr-1 rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                            className="mr-1 rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                             title="Sunting catatan kedisiplinan"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1053,7 +1053,7 @@ export function StudentDisciplineView({
                           <button
                             type="button"
                             onClick={() => onDeleteRecord(item.id)}
-                            className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                            className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                             title="Hapus catatan kedisiplinan"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

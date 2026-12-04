@@ -10,6 +10,7 @@ export type PageId =
   | 'tahsin-tahfiz'
   | 'data-alumni'
   | 'data-siswa'
+  | 'data-pindahan'
   | 'profil-siswa'
   | 'data-opd'
   | 'data-guru'
@@ -205,6 +206,37 @@ export interface StudentItem {
   noHpOrangTua?: string;
   emailSiswa?: string;
   catatanWaliKelas?: string;
+  keterangan?: string;
+  isPindahan?: boolean;
+  pindahanId?: string;
+  jenisPindahan?: TransferDirection;
+  asalAtauTujuanSekolah?: string;
+  createdAt?: string;
+}
+
+export type TransferDirection = 'Masuk' | 'Keluar';
+
+export type TransferStatus = 'Terverifikasi' | 'Proses Administrasi' | 'Dibatalkan';
+
+export interface StudentTransferItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  jenis: TransferDirection;
+  studentId?: string;
+  nis: string;
+  nisn?: string;
+  namaSiswa: string;
+  jenisKelamin: 'Laki-laki' | 'Perempuan';
+  asalSekolah: string;
+  tujuanSekolah: string;
+  masukKeKelas: string;
+  tahunMasuk: string;
+  tanggalPindah: string; // YYYY-MM-DD
+  nomorSuratMutasi?: string;
+  alasanPindah: string;
+  status: TransferStatus;
+  catatan?: string;
   createdAt?: string;
 }
 
@@ -1217,6 +1249,7 @@ export interface PortalState {
   pmSessions?: PmSessionItem[];
   dinasDocuments?: DinasDocumentItem[];
   opdApplicants?: OpdApplicantItem[];
+  studentTransfers?: StudentTransferItem[];
   notifications: NotificationItem[];
   blocks: NotionModuleBlock[];
 }

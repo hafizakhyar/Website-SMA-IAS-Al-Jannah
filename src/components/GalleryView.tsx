@@ -510,16 +510,16 @@ export function GalleryView({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} ·
             Akses Orang Tua &amp; Staf
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Galeri Kegiatan
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Kumpulan dokumentasi kegiatan akademik, prestasi siswa, dan acara sekolah yang
             dikurasi oleh staf humas.
           </p>
@@ -527,7 +527,7 @@ export function GalleryView({
 
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+            <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
               {(['Semua', 'Orang Tua & Staf', 'Publik'] as const).map((tab) => (
                 <button
                   key={tab}
@@ -535,8 +535,8 @@ export function GalleryView({
                   onClick={() => setAccessFilter(tab)}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     accessFilter === tab
-                      ? 'bg-white text-[#1C1B18] shadow-sm'
-                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                      ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                      : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                   }`}
                 >
                   {tab}
@@ -557,7 +557,7 @@ export function GalleryView({
             <button
               type="button"
               onClick={() => openNewForm('Dokumen & Berkas')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
             >
               <FileText className="h-3.5 w-3.5" />
               Unggah Galeri Dokumen
@@ -565,7 +565,7 @@ export function GalleryView({
             <button
               type="button"
               onClick={() => openNewForm('Foto Dokumentasi')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               Unggah Dokumentasi
@@ -576,25 +576,25 @@ export function GalleryView({
 
       {/* Firebase Online Cloud Sync Bar (Staff / Guru / Admin only) */}
       {canManage && (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 space-y-3">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 rounded-md bg-[#F4F3F0] p-2 text-[#1C1B18]">
+              <div className="mt-0.5 rounded-md bg-[#F4F3F0] dark:bg-[#252420] p-2 text-[#1C1B18] dark:text-[#F3F2EE]">
                 <Cloud className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-[#1C1B18]">
+                <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Penyimpanan Online Galeri Dokumen &amp; Foto (Firebase Firestore)
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Proyek <span className="font-mono">{firebaseProjectId}</span> · Status:{' '}
                   <span
                     className={`font-semibold ${
                       firestoreConn === 'connected'
-                        ? 'text-emerald-700'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : firestoreConn === 'checking'
-                        ? 'text-[#6B675F]'
-                        : 'text-amber-700'
+                        ? 'text-[#6B675F] dark:text-[#A09C92]'
+                        : 'text-amber-700 dark:text-amber-400'
                     }`}
                   >
                     {firestoreConn === 'connected'
@@ -616,12 +616,12 @@ export function GalleryView({
                     type="button"
                     onClick={handleSyncAllToFirebase}
                     disabled={syncingFirebase}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715] disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     {syncingFirebase ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-teal-700" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
                     )}
                     Sinkronkan Galeri ke Firebase
                   </button>
@@ -629,7 +629,7 @@ export function GalleryView({
                     type="button"
                     onClick={() => pullFromFirebase()}
                     disabled={syncingFirebase}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${syncingFirebase ? 'animate-spin' : ''}`} />
                     Muat dari Firebase
@@ -637,7 +637,7 @@ export function GalleryView({
                   <button
                     type="button"
                     onClick={handleFirebaseLogout}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] px-2.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     Keluar
@@ -654,10 +654,10 @@ export function GalleryView({
           </div>
 
           {firebaseMsg && (
-            <p className="rounded-md bg-teal-50 px-3 py-2 text-xs text-teal-800">{firebaseMsg}</p>
+            <p className="rounded-md bg-teal-50 dark:bg-teal-950/45 px-3 py-2 text-xs text-teal-800 dark:text-teal-300">{firebaseMsg}</p>
           )}
           {firebaseError && (
-            <p className="rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700">{firebaseError}</p>
+            <p className="rounded-md bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">{firebaseError}</p>
           )}
         </div>
       )}
@@ -666,16 +666,16 @@ export function GalleryView({
       {canManage && showAddForm && (
         <form
           onSubmit={handleSubmitForm}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {editingId
                   ? 'Sunting Item Galeri & Dokumen'
                   : `Unggah ke Galeri (${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester})`}
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Unggah foto kegiatan, pindai dokumen (PNG/JPG/WEBP), atau lampirkan berkas PDF/Word/Teks.
               </p>
             </div>
@@ -685,7 +685,7 @@ export function GalleryView({
                 setShowAddForm(false);
                 setEditingId(null);
               }}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
@@ -693,13 +693,13 @@ export function GalleryView({
 
           {/* Upload Visual Image & Document File Dropzones */}
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-3.5 space-y-2.5">
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-[#1C1B18]">
+                  <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Unggah Foto / Gambar Pratinjau
                   </p>
-                  <p className="text-[11px] text-[#6B675F]">
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                     PNG, JPG, WEBP — dikompresi otomatis agar tersimpan online di Firebase.
                   </p>
                 </div>
@@ -714,7 +714,7 @@ export function GalleryView({
                   type="button"
                   disabled={uploadingImage}
                   onClick={() => imageInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   {uploadingImage ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -725,32 +725,32 @@ export function GalleryView({
                 </button>
               </div>
               {formState.imageUrl && (
-                <div className="flex items-center gap-3 rounded-md border border-[#E7E5E0] bg-white p-2">
+                <div className="flex items-center gap-3 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-2">
                   <img
                     src={formState.imageUrl}
                     alt="Pratinjau sampul"
                     referrerPolicy="no-referrer"
-                    className="h-12 w-16 rounded object-cover border border-[#E7E5E0]"
+                    className="h-12 w-16 rounded object-cover border border-[#E7E5E0] dark:border-[#2C2B27]"
                   />
-                  <div className="min-w-0 flex-1 text-[11px] text-[#4A4740]">
-                    <p className="truncate font-medium text-[#1C1B18]">
+                  <div className="min-w-0 flex-1 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+                    <p className="truncate font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {formState.imageUrl.startsWith('data:image/')
                         ? 'Gambar terkompresi siap simpan cloud'
                         : 'Sampul galeri terpilih'}
                     </p>
-                    <p className="text-[#6B675F]">Digunakan sebagai tampilan kartu galeri.</p>
+                    <p className="text-[#6B675F] dark:text-[#A09C92]">Digunakan sebagai tampilan kartu galeri.</p>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-3.5 space-y-2.5">
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-[#1C1B18]">
+                  <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Unggah Berkas Dokumen (Opsional)
                   </p>
-                  <p className="text-[11px] text-[#6B675F]">
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                     PDF, DOC/DOCX, TXT, CSV, atau gambar pindai surat (maks. 10 MB).
                   </p>
                 </div>
@@ -765,7 +765,7 @@ export function GalleryView({
                   type="button"
                   disabled={uploadingDocFile}
                   onClick={() => docFileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   {uploadingDocFile ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -776,7 +776,7 @@ export function GalleryView({
                 </button>
               </div>
               {formState.fileName ? (
-                <div className="flex items-center justify-between gap-2 rounded-md border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-teal-800">
+                <div className="flex items-center justify-between gap-2 rounded-md border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-3 py-2 text-xs text-teal-800 dark:text-teal-300">
                   <span className="truncate font-mono">
                     {formState.fileName} ({formState.ukuranLabel || 'siap'})
                   </span>
@@ -791,13 +791,13 @@ export function GalleryView({
                         fileDownloadUrl: '',
                       }))
                     }
-                    className="text-[11px] font-medium text-rose-700 hover:underline whitespace-nowrap shrink-0"
+                    className="text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:underline whitespace-nowrap shrink-0"
                   >
                     Hapus Lampiran
                   </button>
                 </div>
               ) : (
-                <p className="text-[11px] text-[#6B675F]">
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                   Lampiran dokumen memungkinkan warga sekolah mengunduh atau membaca surat di galeri.
                 </p>
               )}
@@ -805,14 +805,14 @@ export function GalleryView({
           </div>
 
           {uploadError && (
-            <p className="rounded-md bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+            <p className="rounded-md bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-400">
               {uploadError}
             </p>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Jenis Item Galeri</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Jenis Item Galeri</label>
               <select
                 value={formState.jenisItem}
                 onChange={(e) =>
@@ -821,14 +821,14 @@ export function GalleryView({
                     jenisItem: e.target.value as GalleryItemKind,
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               >
                 <option value="Foto Dokumentasi">Foto Dokumentasi</option>
                 <option value="Dokumen & Berkas">Dokumen &amp; Berkas</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Judul Album / Dokumen
               </label>
               <input
@@ -837,11 +837,11 @@ export function GalleryView({
                 value={formState.judul}
                 onChange={(e) => setFormState({ ...formState, judul: e.target.value })}
                 placeholder="Contoh: Dokumentasi Tasmi Akbar & Galeri Kegiatan"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Nama Acara / Unit Sumber
               </label>
               <input
@@ -850,26 +850,26 @@ export function GalleryView({
                 value={formState.acara}
                 onChange={(e) => setFormState({ ...formState, acara: e.target.value })}
                 placeholder="Contoh: Rapat Komite Semester Ganjil"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal</label>
               <input
                 type="date"
                 value={formState.tanggal}
                 onChange={(e) => setFormState({ ...formState, tanggal: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kategori</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kategori</label>
               <select
                 value={formState.kategori}
                 onChange={(e) =>
                   setFormState({ ...formState, kategori: e.target.value as ActivityCategory })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               >
                 <option value="Akademik">Akademik</option>
                 <option value="Ekstrakurikuler">Ekstrakurikuler</option>
@@ -880,7 +880,7 @@ export function GalleryView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Akses Galeri</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Akses Galeri</label>
               <select
                 value={formState.akses}
                 onChange={(e) =>
@@ -889,14 +889,14 @@ export function GalleryView({
                     akses: e.target.value as 'Orang Tua & Staf' | 'Publik',
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               >
                 <option value="Orang Tua & Staf">Orang Tua &amp; Staf</option>
                 <option value="Publik">Publik</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Sampul Alternatif Kampus
               </label>
               <select
@@ -910,7 +910,7 @@ export function GalleryView({
                     setFormState({ ...formState, imageUrl: e.target.value });
                   }
                 }}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               >
                 {!PRESET_CAMPUS_IMAGES.some((p) => p.url === formState.imageUrl) && (
                   <option value="">(Menggunakan Gambar Unggahan Sendiri)</option>
@@ -923,18 +923,18 @@ export function GalleryView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Fotografer / Pengunggah
               </label>
               <input
                 type="text"
                 value={formState.fotografer}
                 onChange={(e) => setFormState({ ...formState, fotografer: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Jumlah Foto / Halaman
               </label>
               <input
@@ -945,36 +945,36 @@ export function GalleryView({
                 onChange={(e) =>
                   setFormState({ ...formState, jumlahFoto: Number(e.target.value) || 1 })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-medium text-[#6B675F]">Deskripsi</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Deskripsi</label>
               <textarea
                 rows={2}
                 value={formState.deskripsi}
                 onChange={(e) => setFormState({ ...formState, deskripsi: e.target.value })}
                 placeholder="Ringkasan momen acara atau isi dokumen untuk orang tua dan staf..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E0] pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
             {firebaseUser ? (
-              <label className="inline-flex items-center gap-2 text-xs text-[#4A4740]">
+              <label className="inline-flex items-center gap-2 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                 <input
                   type="checkbox"
                   checked={formState.syncToFirebase}
                   onChange={(e) =>
                     setFormState({ ...formState, syncToFirebase: e.target.checked })
                   }
-                  className="rounded border-[#D6D3CB]"
+                  className="rounded border-[#D6D3CB] dark:border-[#3A3833]"
                 />
                 Simpan otomatis ke Firebase Firestore ({firebaseProjectId})
               </label>
             ) : (
-              <span className="text-xs text-[#6B675F]">
+              <span className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Masuk Google (Firebase) di atas agar unggahan tersimpan otomatis secara online.
               </span>
             )}
@@ -985,14 +985,14 @@ export function GalleryView({
                   setShowAddForm(false);
                   setEditingId(null);
                 }}
-                className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingItem}
-                className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
               >
                 {savingItem
                   ? 'Menyimpan...'
@@ -1007,13 +1007,13 @@ export function GalleryView({
 
       {/* Editorial Grid or Empty State */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white px-6 py-16 text-center">
-          <ImageIcon className="mx-auto h-8 w-8 text-[#9E9A90]" />
-          <p className="mt-3 text-sm font-semibold text-[#1C1B18]">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-6 py-16 text-center">
+          <ImageIcon className="mx-auto h-8 w-8 text-[#9E9A90] dark:text-[#A09C92]" />
+          <p className="mt-3 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
             Belum ada item galeri untuk filter ini pada periode {selectedPeriod.tahunAjaran} -{' '}
             {selectedPeriod.semester}
           </p>
-          <p className="mt-1 text-xs text-[#6B675F]">
+          <p className="mt-1 text-xs text-[#6B675F] dark:text-[#A09C92]">
             Pilih periode atau filter lain, atau unggah dokumentasi foto dan dokumen baru.
           </p>
         </div>
@@ -1027,12 +1027,12 @@ export function GalleryView({
             return (
               <article
                 key={item.id}
-                className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] bg-white transition-colors hover:border-[#C9C5BA]"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
               >
                 <button
                   type="button"
                   onClick={() => onSelectItem(item)}
-                  className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE7DF] text-left"
+                  className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE7DF] dark:bg-[#252420] text-left"
                 >
                   {!isFailed && isSafeGalleryUrl(item.imageUrl) ? (
                     <img
@@ -1045,7 +1045,7 @@ export function GalleryView({
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F3F0] to-[#E7E5E0] p-4 text-center text-[#6B675F]">
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F3F0] to-[#E7E5E0] p-4 text-center text-[#6B675F] dark:text-[#A09C92]">
                       {isDocument ? (
                         <FileText className="h-8 w-8 opacity-70" />
                       ) : (
@@ -1058,7 +1058,7 @@ export function GalleryView({
 
                 <div className="flex flex-1 flex-col justify-between p-4">
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675F]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675F] dark:text-[#A09C92]">
                       <span>
                         <span className="font-mono tabular-nums">
                           {formatTanggal(item.tanggal, true)}
@@ -1066,10 +1066,10 @@ export function GalleryView({
                         <span className="mx-1.5" aria-hidden="true">·</span>
                         <span>{isDocument ? 'Dokumen' : item.kategori}</span>
                         <span className="mx-1.5" aria-hidden="true">·</span>
-                        <span className="font-medium text-teal-700">{item.akses}</span>
+                        <span className="font-medium text-teal-700 dark:text-teal-400">{item.akses}</span>
                       </span>
                       {isCloudSynced && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                           <Cloud className="h-3 w-3" />
                           Firebase
                         </span>
@@ -1078,22 +1078,22 @@ export function GalleryView({
                     <button
                       type="button"
                       onClick={() => onSelectItem(item)}
-                      className="mt-1.5 text-left text-base font-semibold text-[#1C1B18] hover:underline"
+                      className="mt-1.5 text-left text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:underline"
                     >
                       {item.judul}
                     </button>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4740]">
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                       {item.deskripsi || item.acara}
                     </p>
                     {item.fileName && (
-                      <p className="mt-1.5 truncate font-mono text-[11px] text-[#6B675F]">
+                      <p className="mt-1.5 truncate font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                         Berkas: {item.fileName}
                         {item.ukuranLabel ? ` (${item.ukuranLabel})` : ''}
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[#E7E5E0] pt-3 text-xs text-[#6B675F]">
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3 text-xs text-[#6B675F] dark:text-[#A09C92]">
                     <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
                       {isDocument ? (
                         <FileText className="h-3.5 w-3.5" />
@@ -1109,7 +1109,7 @@ export function GalleryView({
                         <a
                           href={item.fileDownloadUrl}
                           download={item.fileName || true}
-                          className="inline-flex items-center gap-1 font-medium text-teal-700 hover:underline whitespace-nowrap"
+                          className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
                           title="Unduh berkas"
                         >
                           <Download className="h-3.5 w-3.5" />
@@ -1119,7 +1119,7 @@ export function GalleryView({
                       <button
                         type="button"
                         onClick={() => onSelectItem(item)}
-                        className="font-medium text-[#1C1B18] hover:underline whitespace-nowrap"
+                        className="font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:underline whitespace-nowrap"
                       >
                         Lihat Rincian
                       </button>
@@ -1128,7 +1128,7 @@ export function GalleryView({
                           <button
                             type="button"
                             onClick={() => openEditForm(item)}
-                            className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                            className="rounded p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                             title="Sunting item galeri"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1136,7 +1136,7 @@ export function GalleryView({
                           <button
                             type="button"
                             onClick={() => handleDelete(item)}
-                            className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                            className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                             title="Hapus item galeri"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1160,16 +1160,16 @@ export function GalleryView({
             onClick={() => onSelectItem(null)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-full max-w-3xl overflow-hidden rounded-xl border border-[#E7E5E0] bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#E7E5E0] px-5 py-3.5">
-              <p className="text-xs font-medium text-[#6B675F]">
+          <div className="relative z-10 w-full max-w-3xl overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] px-5 py-3.5">
+              <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 {selectedItem.acara} · TA {selectedItem.tahunAjaran} ({selectedItem.semester}) ·{' '}
                 {selectedItem.akses}
               </p>
               <button
                 type="button"
                 onClick={() => onSelectItem(null)}
-                className="rounded-md p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                className="rounded-md p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 aria-label="Tutup lightbox"
               >
                 <X className="h-4 w-4" />
@@ -1177,14 +1177,14 @@ export function GalleryView({
             </div>
 
             {isSafeDownloadUrl(selectedItem.fileDownloadUrl) && (
-              <div className="flex items-center gap-2 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-2">
+              <div className="flex items-center gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-2">
                 <button
                   type="button"
                   onClick={() => setLightboxTab('gambar')}
                   className={`rounded-md px-3 py-1 text-xs font-medium ${
                     lightboxTab === 'gambar'
-                      ? 'bg-[#1C1B18] text-white'
-                      : 'bg-white text-[#4A4740] border border-[#E7E5E0]'
+                      ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                      : 'bg-white dark:bg-[#1B1B18] text-[#4A4740] dark:text-[#D5D2CA] border border-[#E7E5E0] dark:border-[#2C2B27]'
                   }`}
                 >
                   Gambar / Pindai Sampul
@@ -1194,8 +1194,8 @@ export function GalleryView({
                   onClick={() => setLightboxTab('berkas')}
                   className={`rounded-md px-3 py-1 text-xs font-medium ${
                     lightboxTab === 'berkas'
-                      ? 'bg-[#1C1B18] text-white'
-                      : 'bg-white text-[#4A4740] border border-[#E7E5E0]'
+                      ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                      : 'bg-white dark:bg-[#1B1B18] text-[#4A4740] dark:text-[#D5D2CA] border border-[#E7E5E0] dark:border-[#2C2B27]'
                   }`}
                 >
                   Pratinjau Dokumen ({selectedItem.fileName || 'Berkas'})
@@ -1203,7 +1203,7 @@ export function GalleryView({
               </div>
             )}
 
-            <div className="aspect-[16/10] w-full bg-[#1C1B18]">
+            <div className="aspect-[16/10] w-full bg-[#1C1B18] dark:bg-[#252420]">
               {lightboxTab === 'berkas' && isSafeDownloadUrl(selectedItem.fileDownloadUrl) ? (
                 selectedItem.mimeType?.startsWith('image/') ? (
                   <img
@@ -1217,15 +1217,15 @@ export function GalleryView({
                   <iframe
                     title={selectedItem.fileName || selectedItem.judul}
                     src={selectedItem.fileDownloadUrl}
-                    className="h-full w-full bg-white"
+                    className="h-full w-full bg-white dark:bg-[#1B1B18]"
                   />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center bg-[#FAF9F7] p-6 text-center">
-                    <FileText className="h-10 w-10 text-[#6B675F]" />
-                    <p className="mt-3 text-sm font-medium text-[#1C1B18]">
+                  <div className="flex h-full flex-col items-center justify-center bg-[#FAF9F7] dark:bg-[#171714] p-6 text-center">
+                    <FileText className="h-10 w-10 text-[#6B675F] dark:text-[#A09C92]" />
+                    <p className="mt-3 text-sm font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {selectedItem.fileName || selectedItem.judul}
                     </p>
-                    <p className="mt-1 text-xs text-[#6B675F]">
+                    <p className="mt-1 text-xs text-[#6B675F] dark:text-[#A09C92]">
                       Klik tombol Unduh Berkas di bawah untuk membuka dokumen.
                     </p>
                   </div>
@@ -1242,13 +1242,13 @@ export function GalleryView({
 
             <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-end">
               <div>
-                <h2 className="font-serif text-xl font-bold text-[#1C1B18]">
+                <h2 className="font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {selectedItem.judul}
                 </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#4A4740]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                   {selectedItem.deskripsi}
                 </p>
-                <p className="mt-3 text-xs text-[#6B675F]">
+                <p className="mt-3 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Tanggal: {formatTanggal(selectedItem.tanggal, false)}
                   <span className="mx-2" aria-hidden="true">·</span>
                   Oleh {selectedItem.fotografer}
@@ -1263,7 +1263,7 @@ export function GalleryView({
                 <a
                   href={selectedItem.fileDownloadUrl}
                   download={selectedItem.fileName || true}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Unduh Berkas

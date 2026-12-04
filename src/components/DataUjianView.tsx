@@ -74,14 +74,14 @@ const EXAM_STATUSES: ('Semua' | ExamStatus)[] = [
 function getStatusAccent(status: ExamStatus): string {
   switch (status) {
     case 'Berlangsung':
-      return 'text-teal-700';
+      return 'text-teal-700 dark:text-teal-400';
     case 'Persiapan':
-      return 'text-amber-700';
+      return 'text-amber-700 dark:text-amber-400';
     case 'Selesai':
-      return 'text-emerald-700';
+      return 'text-emerald-700 dark:text-emerald-400';
     case 'Terjadwal':
     default:
-      return 'text-[#4A4740]';
+      return 'text-[#4A4740] dark:text-[#D5D2CA]';
   }
 }
 
@@ -414,16 +414,16 @@ export function DataUjianView({
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 lg:flex-row lg:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 lg:flex-row lg:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} · Sinkron
             Otomatis Kaldik &amp; Jadwal Kegiatan
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Data Ujian Sekolah &amp; Ujian Dinas
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Kelola jadwal STS, ASAS, Ujian Sekolah (USP), Ujian Praktik, serta ujian dinas (AKM
             Kelas XI, ANBK, TKA Kelas XII, UTBK-SNBT) yang otomatis tampil di Kaldik dan Jadwal
             Kegiatan.
@@ -436,7 +436,7 @@ export function DataUjianView({
               type="button"
               disabled={syncingAll}
               onClick={handleSyncAll}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
               title="Pastikan seluruh jadwal ujian sinkron di Kaldik dan Jadwal Kegiatan"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncingAll ? 'animate-spin' : ''}`} />
@@ -446,7 +446,7 @@ export function DataUjianView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
@@ -454,7 +454,7 @@ export function DataUjianView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak
@@ -463,7 +463,7 @@ export function DataUjianView({
             <button
               type="button"
               onClick={() => (showForm && !editingId ? setShowForm(false) : openCreateForm())}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
             >
               {showForm && !editingId ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               {showForm && !editingId ? 'Tutup Form' : 'Tambah Data Ujian'}
@@ -473,12 +473,12 @@ export function DataUjianView({
       </div>
 
       {/* Print Header */}
-      <div className="hidden print:block border-b-2 border-[#1C1B18] pb-3 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740]">
+      <div className="hidden print:block border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 text-center">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
           YAYASAN MASDALIFAH · KALENDER ASESMEN &amp; EVALUASI
         </p>
-        <h1 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18]">{schoolName}</h1>
-        <p className="mt-1 text-xs font-semibold text-[#1C1B18]">
+        <h1 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18] dark:text-[#F3F2EE]">{schoolName}</h1>
+        <p className="mt-1 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
           Daftar Jadwal Ujian Sekolah &amp; Ujian Dinas (TA {selectedPeriod.tahunAjaran})
         </p>
       </div>
@@ -488,8 +488,8 @@ export function DataUjianView({
         <div
           className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs print:hidden ${
             feedback.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
+              ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-900 dark:text-emerald-200'
+              : 'border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200'
           }`}
         >
           <span>{feedback.text}</span>
@@ -506,12 +506,12 @@ export function DataUjianView({
 
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Total Agenda Ujian</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Total Agenda Ujian</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {summary.total}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             {periodScope === 'ta'
               ? `TA ${selectedPeriod.tahunAjaran}`
               : periodScope === 'semester'
@@ -519,28 +519,28 @@ export function DataUjianView({
                 : 'Seluruh Tahun Ajaran'}
           </p>
         </div>
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Ujian Sekolah</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Ujian Sekolah</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {summary.sekolah}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">STS, ASAS, USP &amp; Praktik</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">STS, ASAS, USP &amp; Praktik</p>
         </div>
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Ujian Dinas &amp; Nasional</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Ujian Dinas &amp; Nasional</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
             {summary.dinas}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             AKM Kelas XI, ANBK, TKA Kelas XII &amp; OSN
           </p>
         </div>
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Tersinkron Otomatis</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tersinkron Otomatis</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {summary.synced}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Terhubung ke Kaldik / Kegiatan</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Terhubung ke Kaldik / Kegiatan</p>
         </div>
       </div>
 
@@ -548,14 +548,14 @@ export function DataUjianView({
       {showForm && canManage && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex flex-col gap-2 border-b border-[#E7E5E0] pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-[#1C1B18]">
+              <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {editingId ? 'Sunting Data Ujian' : 'Tambah Jadwal Ujian Sekolah / Dinas'}
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Otomatis menerbitkan agenda ke Kalender Pendidikan dan Jadwal Kegiatan beserta
                 notifikasi real-time.
               </p>
@@ -566,7 +566,7 @@ export function DataUjianView({
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="self-start rounded-md border border-[#E7E5E0] px-2.5 py-1 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap"
+              className="self-start rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-1 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
             >
               Batal
             </button>
@@ -574,8 +574,8 @@ export function DataUjianView({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kelompok Ujian</label>
-              <div className="mt-1 grid grid-cols-2 gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] p-1">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelompok Ujian</label>
+              <div className="mt-1 grid grid-cols-2 gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-1">
                 {(['Ujian Sekolah', 'Ujian Dinas'] as ExamGroup[]).map((grp) => (
                   <button
                     key={grp}
@@ -583,8 +583,8 @@ export function DataUjianView({
                     onClick={() => handleGroupSwitchInForm(grp)}
                     className={`rounded px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                       form.kelompok === grp
-                        ? 'bg-[#1C1B18] text-white'
-                        : 'text-[#4A4740] hover:bg-white'
+                        ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                        : 'text-[#4A4740] dark:text-[#D5D2CA] hover:bg-white dark:hover:bg-[#1B1B18]'
                     }`}
                   >
                     {grp}
@@ -594,11 +594,11 @@ export function DataUjianView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Jenis Ujian</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Jenis Ujian</label>
               <select
                 value={form.jenisUjian}
                 onChange={(e) => setForm({ ...form, jenisUjian: e.target.value as ExamType })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {EXAM_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -609,23 +609,23 @@ export function DataUjianView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kode Ujian</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kode Ujian</label>
               <input
                 type="text"
                 required
                 value={form.kode}
                 onChange={(e) => setForm({ ...form, kode: e.target.value })}
                 placeholder={nextCodeSuggestion}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value as ExamStatus })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {EXAM_STATUSES.filter((s) => s !== 'Semua').map((s) => (
                   <option key={s} value={s}>
@@ -636,23 +636,23 @@ export function DataUjianView({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Ujian / Asesmen</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Ujian / Asesmen</label>
               <input
                 type="text"
                 required
                 value={form.namaUjian}
                 onChange={(e) => setForm({ ...form, namaUjian: e.target.value })}
                 placeholder="Contoh: Asesmen Nasional (ANBK) SMA atau Ujian Sekolah Kelas XII"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tahun Ajaran</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tahun Ajaran</label>
               <select
                 value={form.tahunAjaran}
                 onChange={(e) => setForm({ ...form, tahunAjaran: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {availableYears.map((yr) => (
                   <option key={yr} value={yr}>
@@ -663,13 +663,13 @@ export function DataUjianView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Semester</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Semester</label>
               <select
                 value={form.semester}
                 onChange={(e) =>
                   setForm({ ...form, semester: e.target.value as 'Ganjil' | 'Genap' })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 <option value="Ganjil">Ganjil</option>
                 <option value="Genap">Genap</option>
@@ -677,43 +677,43 @@ export function DataUjianView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Mulai</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal Mulai</label>
               <input
                 type="date"
                 required
                 value={form.tanggalMulai}
                 onChange={(e) => setForm({ ...form, tanggalMulai: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Selesai</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal Selesai</label>
               <input
                 type="date"
                 value={form.tanggalSelesai}
                 onChange={(e) => setForm({ ...form, tanggalSelesai: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Waktu Pelaksanaan</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Waktu Pelaksanaan</label>
               <input
                 type="text"
                 value={form.waktu}
                 onChange={(e) => setForm({ ...form, waktu: e.target.value })}
                 placeholder="07:15 - 12:30 WIB"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Moda Pelaksanaan</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Moda Pelaksanaan</label>
               <select
                 value={form.moda}
                 onChange={(e) => setForm({ ...form, moda: e.target.value as ExamMode })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {EXAM_MODES.map((m) => (
                   <option key={m} value={m}>
@@ -724,40 +724,40 @@ export function DataUjianView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Sasaran Peserta</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Sasaran Peserta</label>
               <input
                 type="text"
                 value={form.sasaranPeserta}
                 onChange={(e) => setForm({ ...form, sasaranPeserta: e.target.value })}
                 placeholder="Kelas X, XI, XII"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Lokasi / Ruang Ujian</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Lokasi / Ruang Ujian</label>
               <input
                 type="text"
                 value={form.lokasi}
                 onChange={(e) => setForm({ ...form, lokasi: e.target.value })}
                 placeholder="Ruang Kelas / Lab Komputer"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Penyelenggara</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Penyelenggara</label>
               <input
                 type="text"
                 value={form.penyelenggara}
                 onChange={(e) => setForm({ ...form, penyelenggara: e.target.value })}
                 placeholder="Panitia Sekolah / Kemendikdasmen"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Penanggung Jawab / Proktor
               </label>
               <input
@@ -765,12 +765,12 @@ export function DataUjianView({
                 value={form.penanggungJawab}
                 onChange={(e) => setForm({ ...form, penanggungJawab: e.target.value })}
                 placeholder="Nama ketua panitia / proktor"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Cakupan Mata Pelajaran / Materi Uji
               </label>
               <input
@@ -778,12 +778,12 @@ export function DataUjianView({
                 value={form.cakupanMapel}
                 onChange={(e) => setForm({ ...form, cakupanMapel: e.target.value })}
                 placeholder="Semua mapel wajib & peminatan / Literasi & Numerasi..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Dasar Surat / Nomor SK / POS Ujian (Opsional)
               </label>
               <input
@@ -791,40 +791,40 @@ export function DataUjianView({
                 value={form.dasarSurat}
                 onChange={(e) => setForm({ ...form, dasarSurat: e.target.value })}
                 placeholder="POS ANBK / SK Panitia Ujian Sekolah No..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2 lg:col-span-4">
-              <label className="block text-xs font-medium text-[#6B675F]">Keterangan Teknis</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Keterangan Teknis</label>
               <textarea
                 rows={2}
                 value={form.keterangan}
                 onChange={(e) => setForm({ ...form, keterangan: e.target.value })}
                 placeholder="Ketentuan kartu peserta, pembagian sesi, atau catatan persiapan siswa..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
           </div>
 
           {/* Automatic Sync Controls */}
-          <div className="flex flex-col gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-5">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1C1B18]">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                 <input
                   type="checkbox"
                   checked={form.syncToKaldik}
                   onChange={(e) => setForm({ ...form, syncToKaldik: e.target.checked })}
-                  className="h-4 w-4 rounded border-[#D6D3CB] accent-[#1C1B18]"
+                  className="h-4 w-4 rounded border-[#D6D3CB] dark:border-[#3A3833] accent-[#1C1B18]"
                 />
                 Terhubungkan otomatis ke Kalender Pendidikan (Kaldik)
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1C1B18]">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                 <input
                   type="checkbox"
                   checked={form.syncToActivities}
                   onChange={(e) => setForm({ ...form, syncToActivities: e.target.checked })}
-                  className="h-4 w-4 rounded border-[#D6D3CB] accent-[#1C1B18]"
+                  className="h-4 w-4 rounded border-[#D6D3CB] dark:border-[#3A3833] accent-[#1C1B18]"
                 />
                 Terhubungkan otomatis ke Jadwal Kegiatan
               </label>
@@ -833,7 +833,7 @@ export function DataUjianView({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1C1B18] px-5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <Check className="h-3.5 w-3.5" />
               {submitting ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan & Sinkronkan'}
@@ -843,17 +843,17 @@ export function DataUjianView({
       )}
 
       {/* Search & Filters */}
-      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Period Scope Switcher */}
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1 self-start">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1 self-start">
             <button
               type="button"
               onClick={() => setPeriodScope('ta')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 periodScope === 'ta'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               TA {selectedPeriod.tahunAjaran}
@@ -863,8 +863,8 @@ export function DataUjianView({
               onClick={() => setPeriodScope('semester')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 periodScope === 'semester'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Semester {selectedPeriod.semester}
@@ -874,8 +874,8 @@ export function DataUjianView({
               onClick={() => setPeriodScope('semua')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 periodScope === 'semua'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Semua Periode
@@ -883,7 +883,7 @@ export function DataUjianView({
           </div>
 
           {/* Group Segmented Control */}
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1 self-start">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1 self-start">
             {EXAM_GROUPS.map((grp) => (
               <button
                 key={grp}
@@ -891,8 +891,8 @@ export function DataUjianView({
                 onClick={() => setGroupFilter(grp)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   groupFilter === grp
-                    ? 'bg-white text-[#1C1B18] shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 {grp}
@@ -903,13 +903,13 @@ export function DataUjianView({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama ujian, kode, jenis (ANBK/TKA/ASAS), sasaran kelas, atau nomor surat..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
             />
           </div>
 
@@ -917,7 +917,7 @@ export function DataUjianView({
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as 'Semua' | ExamType)}
-              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               <option value="Semua">Jenis: Semua</option>
               {EXAM_TYPES.map((t) => (
@@ -930,7 +930,7 @@ export function DataUjianView({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'Semua' | ExamStatus)}
-              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               {EXAM_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -943,23 +943,23 @@ export function DataUjianView({
       </div>
 
       {/* Exam Table */}
-      <div className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] bg-[#FAF9F7] px-4 py-3 print:hidden">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#4A4740]">
-            <FileSpreadsheet className="h-3.5 w-3.5 text-[#6B675F]" />
+      <div className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-4 py-3 print:hidden">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#6B675F] dark:text-[#A09C92]" />
             <span>
               Menampilkan{' '}
-              <strong className="font-mono text-[#1C1B18] tabular-nums">
+              <strong className="font-mono text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                 {filteredExams.length}
               </strong>{' '}
               jadwal ujian
             </span>
           </div>
-          <div className="flex items-center gap-3 text-xs text-[#4A4740]">
+          <div className="flex items-center gap-3 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
             <button
               type="button"
               onClick={() => onNavigate('kaldik')}
-              className="inline-flex items-center gap-1 font-medium text-teal-700 hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
             >
               <CalendarDays className="h-3.5 w-3.5" />
               Lihat di Kaldik
@@ -970,7 +970,7 @@ export function DataUjianView({
             <button
               type="button"
               onClick={() => onNavigate('tabel-kegiatan')}
-              className="inline-flex items-center gap-1 font-medium text-teal-700 hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
             >
               <ClipboardCheck className="h-3.5 w-3.5" />
               Lihat di Jadwal Kegiatan
@@ -980,10 +980,10 @@ export function DataUjianView({
 
         {filteredExams.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-3">
-            <p className="text-sm font-semibold text-[#1C1B18]">
+            <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Belum ada jadwal ujian yang cocok dengan filter saat ini
             </p>
-            <p className="text-xs text-[#6B675F]">
+            <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
               Ubah filter periode/kelompok atau tambahkan jadwal Ujian Sekolah &amp; Ujian Dinas baru.
             </p>
             {canManage && (
@@ -991,7 +991,7 @@ export function DataUjianView({
                 <button
                   type="button"
                   onClick={() => openCreateForm('Ujian Sekolah')}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Tambah Ujian Sekolah
@@ -999,7 +999,7 @@ export function DataUjianView({
                 <button
                   type="button"
                   onClick={() => openCreateForm('Ujian Dinas')}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Tambah Ujian Dinas
@@ -1011,7 +1011,7 @@ export function DataUjianView({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                   <th className="px-2.5 py-2 whitespace-nowrap">Kode</th>
                   <th className="px-2.5 py-2 whitespace-nowrap">Nama Ujian</th>
                   <th className="px-2.5 py-2 whitespace-nowrap">Kelompok</th>
@@ -1022,19 +1022,19 @@ export function DataUjianView({
                   <th className="px-2.5 py-2 text-right whitespace-nowrap print:hidden">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E5E0]">
+              <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                 {filteredExams.map((item) => (
                   <tr
                     key={item.id}
                     onClick={() => setDetailExamId(item.id)}
-                    className="h-[39px] cursor-pointer transition-colors hover:bg-[#FAF9F7]"
+                    className="h-[39px] cursor-pointer transition-colors hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
                   >
-                    <td className="px-2.5 py-1.5 align-middle font-mono font-semibold text-[#1C1B18] tabular-nums whitespace-nowrap">
+                    <td className="px-2.5 py-1.5 align-middle font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums whitespace-nowrap">
                       {item.kode}
                     </td>
 
                     <td className="px-2.5 py-1.5 align-middle max-w-[270px]">
-                      <p className="truncate font-semibold text-[#1C1B18]" title={item.namaUjian}>
+                      <p className="truncate font-semibold text-[#1C1B18] dark:text-[#F3F2EE]" title={item.namaUjian}>
                         {item.namaUjian}
                       </p>
                     </td>
@@ -1042,19 +1042,19 @@ export function DataUjianView({
                     <td className="px-2.5 py-1.5 align-middle whitespace-nowrap">
                       <span
                         className={`font-medium ${
-                          item.kelompok === 'Ujian Dinas' ? 'text-teal-700' : 'text-[#4A4740]'
+                          item.kelompok === 'Ujian Dinas' ? 'text-teal-700 dark:text-teal-400' : 'text-[#4A4740] dark:text-[#D5D2CA]'
                         }`}
                       >
                         {item.kelompok}
                       </span>
                     </td>
 
-                    <td className="px-2.5 py-1.5 align-middle font-mono font-medium text-[#1C1B18] tabular-nums whitespace-nowrap">
+                    <td className="px-2.5 py-1.5 align-middle font-mono font-medium text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums whitespace-nowrap">
                       {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
                     </td>
 
                     <td className="px-2.5 py-1.5 align-middle max-w-[165px]">
-                      <p className="truncate text-[#4A4740]" title={item.sasaranPeserta}>
+                      <p className="truncate text-[#4A4740] dark:text-[#D5D2CA]" title={item.sasaranPeserta}>
                         {item.sasaranPeserta}
                       </p>
                     </td>
@@ -1077,12 +1077,12 @@ export function DataUjianView({
                               checked={item.syncToKaldik}
                               onChange={() => void handleToggleSync(item, 'syncToKaldik')}
                               aria-label={`Hubungkan ${item.namaUjian} ke Kaldik`}
-                              className="h-3.5 w-3.5 rounded border-[#D6D3CB] accent-[#1C1B18]"
+                              className="h-3.5 w-3.5 rounded border-[#D6D3CB] dark:border-[#3A3833] accent-[#1C1B18]"
                             />
                           ) : (
                             <Link2
                               className={`h-3 w-3 ${
-                                item.syncToKaldik ? 'text-teal-700' : 'text-[#9E9A90]'
+                                item.syncToKaldik ? 'text-teal-700 dark:text-teal-400' : 'text-[#9E9A90] dark:text-[#A09C92]'
                               }`}
                             />
                           )}
@@ -1092,8 +1092,8 @@ export function DataUjianView({
                             onClick={() => onNavigate('kaldik')}
                             className={`inline-flex items-center gap-0.5 text-[11px] font-medium whitespace-nowrap ${
                               item.syncToKaldik
-                                ? 'text-teal-700 hover:underline'
-                                : 'text-[#9E9A90] cursor-default'
+                                ? 'text-teal-700 dark:text-teal-400 hover:underline'
+                                : 'text-[#9E9A90] dark:text-[#A09C92] cursor-default'
                             }`}
                           >
                             Kaldik
@@ -1108,12 +1108,12 @@ export function DataUjianView({
                               checked={item.syncToActivities}
                               onChange={() => void handleToggleSync(item, 'syncToActivities')}
                               aria-label={`Hubungkan ${item.namaUjian} ke Jadwal Kegiatan`}
-                              className="h-3.5 w-3.5 rounded border-[#D6D3CB] accent-[#1C1B18]"
+                              className="h-3.5 w-3.5 rounded border-[#D6D3CB] dark:border-[#3A3833] accent-[#1C1B18]"
                             />
                           ) : (
                             <Link2
                               className={`h-3 w-3 ${
-                                item.syncToActivities ? 'text-teal-700' : 'text-[#9E9A90]'
+                                item.syncToActivities ? 'text-teal-700 dark:text-teal-400' : 'text-[#9E9A90] dark:text-[#A09C92]'
                               }`}
                             />
                           )}
@@ -1123,8 +1123,8 @@ export function DataUjianView({
                             onClick={() => onNavigate('tabel-kegiatan', item.linkedActivityId)}
                             className={`inline-flex items-center gap-0.5 text-[11px] font-medium whitespace-nowrap ${
                               item.syncToActivities
-                                ? 'text-teal-700 hover:underline'
-                                : 'text-[#9E9A90] cursor-default'
+                                ? 'text-teal-700 dark:text-teal-400 hover:underline'
+                                : 'text-[#9E9A90] dark:text-[#A09C92] cursor-default'
                             }`}
                           >
                             Kegiatan
@@ -1142,7 +1142,7 @@ export function DataUjianView({
                         <button
                           type="button"
                           onClick={() => setDetailExamId(item.id)}
-                          className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                          className="rounded p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                           title="Lihat rincian ujian"
                           aria-label={`Detail ${item.namaUjian}`}
                         >
@@ -1153,7 +1153,7 @@ export function DataUjianView({
                             <button
                               type="button"
                               onClick={() => openEditForm(item)}
-                              className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                              className="rounded p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                               title="Sunting jadwal ujian"
                               aria-label={`Sunting ${item.namaUjian}`}
                             >
@@ -1162,7 +1162,7 @@ export function DataUjianView({
                             <button
                               type="button"
                               onClick={() => void onDeleteExam(item.id)}
-                              className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                              className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                               title="Hapus jadwal ujian (termasuk tautan Kaldik/Kegiatan)"
                               aria-label={`Hapus ${item.namaUjian}`}
                             >
@@ -1188,20 +1188,20 @@ export function DataUjianView({
             onClick={() => setDetailExamId(null)}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[#E7E5E0] bg-white shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] px-5 py-4">
+          <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] shadow-xl">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] px-5 py-4">
               <div className="min-w-0">
-                <p className="font-mono text-xs font-semibold text-[#6B675F]">
+                <p className="font-mono text-xs font-semibold text-[#6B675F] dark:text-[#A09C92]">
                   {detailExam.kode} · TA {detailExam.tahunAjaran} ({detailExam.semester})
                 </p>
-                <h2 className="mt-1 font-serif text-lg font-bold text-[#1C1B18]">
+                <h2 className="mt-1 font-serif text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {detailExam.namaUjian}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailExamId(null)}
-                className="rounded-md p-1.5 text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                className="rounded-md p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                 aria-label="Tutup panel rincian"
               >
                 <X className="h-4 w-4" />
@@ -1209,68 +1209,68 @@ export function DataUjianView({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3">
+              <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3">
                 <div>
-                  <p className="text-[11px] text-[#6B675F]">Kelompok</p>
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">Kelompok</p>
                   <p
                     className={`mt-0.5 font-semibold ${
-                      detailExam.kelompok === 'Ujian Dinas' ? 'text-teal-700' : 'text-[#1C1B18]'
+                      detailExam.kelompok === 'Ujian Dinas' ? 'text-teal-700 dark:text-teal-400' : 'text-[#1C1B18] dark:text-[#F3F2EE]'
                     }`}
                   >
                     {detailExam.kelompok}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#6B675F]">Status</p>
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">Status</p>
                   <p className={`mt-0.5 font-semibold ${getStatusAccent(detailExam.status)}`}>
                     {detailExam.status}
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-[11px] text-[#6B675F]">Jenis &amp; Moda</p>
-                  <p className="mt-0.5 font-medium text-[#1C1B18]">
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">Jenis &amp; Moda</p>
+                  <p className="mt-0.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailExam.jenisUjian} · {detailExam.moda}
                   </p>
                 </div>
               </div>
 
-              <dl className="divide-y divide-[#E7E5E0] border-y border-[#E7E5E0]">
+              <dl className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] border-y border-[#E7E5E0] dark:border-[#2C2B27]">
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Tanggal</dt>
-                  <dd className="text-right font-mono font-medium text-[#1C1B18] tabular-nums">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Tanggal</dt>
+                  <dd className="text-right font-mono font-medium text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                     {formatRentangTanggal(detailExam.tanggalMulai, detailExam.tanggalSelesai)}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Waktu</dt>
-                  <dd className="text-right font-medium text-[#1C1B18]">{detailExam.waktu}</dd>
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Waktu</dt>
+                  <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{detailExam.waktu}</dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Sasaran Peserta</dt>
-                  <dd className="text-right font-medium text-[#1C1B18]">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Sasaran Peserta</dt>
+                  <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailExam.sasaranPeserta}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Lokasi / Ruang</dt>
-                  <dd className="text-right font-medium text-[#1C1B18]">{detailExam.lokasi}</dd>
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Lokasi / Ruang</dt>
+                  <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{detailExam.lokasi}</dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Penyelenggara</dt>
-                  <dd className="text-right font-medium text-[#1C1B18]">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Penyelenggara</dt>
+                  <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailExam.penyelenggara}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Penanggung Jawab</dt>
-                  <dd className="text-right font-medium text-[#1C1B18]">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Penanggung Jawab</dt>
+                  <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailExam.penanggungJawab}
                   </dd>
                 </div>
                 {detailExam.dasarSurat && (
                   <div className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-[#6B675F] shrink-0">Dasar Surat / POS</dt>
-                    <dd className="text-right font-medium text-[#1C1B18]">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Dasar Surat / POS</dt>
+                    <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {detailExam.dasarSurat}
                     </dd>
                   </div>
@@ -1279,10 +1279,10 @@ export function DataUjianView({
 
               {detailExam.cakupanMapel && (
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                     Cakupan Mata Pelajaran / Materi
                   </p>
-                  <p className="mt-1 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3 text-[#1C1B18] leading-relaxed">
+                  <p className="mt-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 text-[#1C1B18] dark:text-[#F3F2EE] leading-relaxed">
                     {detailExam.cakupanMapel}
                   </p>
                 </div>
@@ -1290,21 +1290,21 @@ export function DataUjianView({
 
               {detailExam.keterangan && (
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                     Keterangan Teknis
                   </p>
-                  <p className="mt-1 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3 text-[#4A4740] leading-relaxed">
+                  <p className="mt-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 text-[#4A4740] dark:text-[#D5D2CA] leading-relaxed">
                     {detailExam.keterangan}
                   </p>
                 </div>
               )}
 
-              <div className="space-y-2 rounded-lg border border-[#E7E5E0] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+              <div className="space-y-2 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                   Sinkronisasi Otomatis
                 </p>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#1C1B18]">Kalender Pendidikan (Kaldik)</span>
+                  <span className="text-[#1C1B18] dark:text-[#F3F2EE]">Kalender Pendidikan (Kaldik)</span>
                   <button
                     type="button"
                     disabled={!detailExam.syncToKaldik}
@@ -1314,8 +1314,8 @@ export function DataUjianView({
                     }}
                     className={`inline-flex items-center gap-1 font-medium ${
                       detailExam.syncToKaldik
-                        ? 'text-teal-700 hover:underline'
-                        : 'text-[#9E9A90] cursor-default'
+                        ? 'text-teal-700 dark:text-teal-400 hover:underline'
+                        : 'text-[#9E9A90] dark:text-[#A09C92] cursor-default'
                     }`}
                   >
                     {detailExam.syncToKaldik ? 'Buka di Kaldik' : 'Nonaktif'}
@@ -1323,7 +1323,7 @@ export function DataUjianView({
                   </button>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#1C1B18]">Jadwal Kegiatan</span>
+                  <span className="text-[#1C1B18] dark:text-[#F3F2EE]">Jadwal Kegiatan</span>
                   <button
                     type="button"
                     disabled={!detailExam.syncToActivities}
@@ -1334,8 +1334,8 @@ export function DataUjianView({
                     }}
                     className={`inline-flex items-center gap-1 font-medium ${
                       detailExam.syncToActivities
-                        ? 'text-teal-700 hover:underline'
-                        : 'text-[#9E9A90] cursor-default'
+                        ? 'text-teal-700 dark:text-teal-400 hover:underline'
+                        : 'text-[#9E9A90] dark:text-[#A09C92] cursor-default'
                     }`}
                   >
                     {detailExam.syncToActivities ? 'Buka di Jadwal Kegiatan' : 'Nonaktif'}
@@ -1346,7 +1346,7 @@ export function DataUjianView({
             </div>
 
             {canManage && (
-              <div className="flex items-center justify-between gap-2 border-t border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+              <div className="flex items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -1354,7 +1354,7 @@ export function DataUjianView({
                     setDetailExamId(null);
                     void onDeleteExam(id);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Hapus
@@ -1366,7 +1366,7 @@ export function DataUjianView({
                     setDetailExamId(null);
                     openEditForm(target);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Sunting Ujian

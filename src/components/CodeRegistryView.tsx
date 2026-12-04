@@ -34,6 +34,7 @@ type CodeModuleKey =
   | 'Data PM'
   | 'Data Kampus'
   | 'Data OPD'
+  | 'Data Pindahan'
   | 'Unduh Arsip'
   | 'Legalitas Profil';
 
@@ -77,6 +78,7 @@ const MODULE_OPTIONS: CodeModuleKey[] = [
   'Data PM',
   'Data Kampus',
   'Data OPD',
+  'Data Pindahan',
   'Unduh Arsip',
   'Legalitas Profil',
 ];
@@ -387,6 +389,23 @@ export function CodeRegistryView({
       });
     }
 
+    // 8g. Data Pindahan (Mutasi Siswa Masuk & Keluar)
+    for (const tr of portal.studentTransfers || []) {
+      items.push({
+        id: `pdh-${tr.id}`,
+        kode: tr.kode?.trim() || '',
+        jenisKode: 'Kode Pindahan Siswa',
+        modulSumber: 'Data Pindahan',
+        sourcePage: 'data-pindahan',
+        namaItem: tr.namaSiswa,
+        detail: `${tr.jenis} · Kelas ${tr.masukKeKelas} · ${tr.jenis === 'Masuk' ? tr.asalSekolah : tr.tujuanSekolah}`,
+        periodeLabel: `TA ${tr.tahunAjaran}`,
+        tahunAjaran: tr.tahunAjaran,
+        status: tr.status,
+        tanggalUrut: tr.tanggalPindah || '',
+      });
+    }
+
     // 9. Unduh Arsip & Surat Resmi
     for (const ar of portal.archives || []) {
       items.push({
@@ -625,6 +644,12 @@ export function CodeRegistryView({
         fallback: 'OPD-2601',
       },
       {
+        modul: 'Data Pindahan',
+        sourcePage: 'data-pindahan',
+        prefixLabel: 'Kode Pindahan Siswa',
+        fallback: 'PDH-2601',
+      },
+      {
         modul: 'Data Ekskul',
         sourcePage: 'data-ekskul',
         prefixLabel: 'Kode Ekskul',
@@ -711,10 +736,10 @@ export function CodeRegistryView({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18]">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F3F2EE]">
             Menu Kode &amp; Registrasi MoU
           </h1>
-          <p className="mt-1 text-sm text-[#6B675F]">
+          <p className="mt-1 text-sm text-[#6B675F] dark:text-[#A09C92]">
             Rekap otomatis seluruh kode modul, nomor MoU, nomor surat arsip, dan SK legalitas sekolah.
           </p>
         </div>
@@ -723,7 +748,7 @@ export function CodeRegistryView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
@@ -731,7 +756,7 @@ export function CodeRegistryView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak Rekap Kode
@@ -740,75 +765,75 @@ export function CodeRegistryView({
       </div>
 
       {/* Print Header */}
-      <div className="hidden print:block border-b-2 border-[#1C1B18] pb-3 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740]">
+      <div className="hidden print:block border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 text-center">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
           {portal.settings.schoolProfile?.namaYayasan || 'Lembaga Pendidikan'}
         </p>
-        <h1 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18]">
+        <h1 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18] dark:text-[#F3F2EE]">
           {portal.settings.schoolName}
         </h1>
-        <p className="mt-1 text-xs font-semibold text-[#1C1B18]">
+        <p className="mt-1 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
           Rekapitulasi Registrasi Kode Modul &amp; Nomor MoU ({periodScope === 'aktif' ? `TA ${selectedPeriod.tahunAjaran} ${selectedPeriod.semester}` : 'Seluruh Periode'})
         </p>
       </div>
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Total Kode Terekap</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Total Kode Terekap</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {summaryStats.total}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Dari 13 sumber modul &amp; SK</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Dari 13 sumber modul &amp; SK</p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Nomor MoU Kemitraan</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nomor MoU Kemitraan</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
             {summaryStats.mouCount}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Terhubung ke Data Kerja Sama</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Terhubung ke Data Kerja Sama</p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Indikasi Duplikat</p>
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Indikasi Duplikat</p>
           <p
             className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-              summaryStats.duplicateCount > 0 ? 'text-amber-700' : 'text-emerald-700'
+              summaryStats.duplicateCount > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
             {summaryStats.duplicateCount}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             {summaryStats.duplicateCount > 0 ? 'Perlu pengecekan nomor ganda' : 'Semua kode unik'}
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Belum Bernomor / Kosong</p>
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Belum Bernomor / Kosong</p>
           <p
             className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-              summaryStats.emptyCount > 0 ? 'text-rose-700' : 'text-emerald-700'
+              summaryStats.emptyCount > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
             {summaryStats.emptyCount}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             {summaryStats.emptyCount > 0 ? 'Klik Buka Menu untuk melengkapi' : 'Semua entri memiliki kode'}
           </p>
         </div>
       </div>
 
       {/* Saran Penomoran Berikutnya (Auto-Next Helper) */}
-      <section className="rounded-xl border border-[#E7E5E0] bg-white p-4 sm:p-5 space-y-3 print:hidden">
+      <section className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 sm:p-5 space-y-3 print:hidden">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-teal-700" />
-            <h2 className="text-sm font-semibold text-[#1C1B18]">
+            <Sparkles className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+            <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Rekomendasi Kode Berikutnya per Modul
             </h2>
           </div>
-          <p className="text-xs text-[#6B675F]">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
             Dihitung otomatis dari nomor urut terakhir pada masing-masing menu
           </p>
         </div>
@@ -820,16 +845,16 @@ export function CodeRegistryView({
             return (
               <div
                 key={item.modul}
-                className="flex items-center justify-between gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-3.5 py-2.5"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[#1C1B18]">
+                  <p className="truncate text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     {item.modul}
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[#6B675F] tabular-nums">
+                  <p className="mt-0.5 truncate text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     Terakhir: <span className="font-mono">{item.lastCode}</span> · {item.totalCount} entri
                   </p>
-                  <p className="mt-1 font-mono text-xs font-bold text-teal-700 tabular-nums">
+                  <p className="mt-1 font-mono text-xs font-bold text-teal-700 dark:text-teal-400 tabular-nums">
                     Saran: {item.nextCode}
                   </p>
                 </div>
@@ -837,12 +862,12 @@ export function CodeRegistryView({
                   <button
                     type="button"
                     onClick={() => void handleCopyCode(copyKey, item.nextCode)}
-                    className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                     title={`Salin ${item.nextCode}`}
                   >
                     {copied ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-700" />
+                        <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
                         Disalin
                       </>
                     ) : (
@@ -855,7 +880,7 @@ export function CodeRegistryView({
                   <button
                     type="button"
                     onClick={() => onNavigate(item.sourcePage)}
-                    className="rounded border border-[#D6D3CB] bg-white p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                    className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                     title={`Buka ${item.modul}`}
                     aria-label={`Buka ${item.modul}`}
                   >
@@ -869,28 +894,28 @@ export function CodeRegistryView({
       </section>
 
       {/* Toolbar: Search, Scope & Module Filters */}
-      <section className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3 print:hidden">
+      <section className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 space-y-3 print:hidden">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode, nomor MoU, nomor SK, nama kegiatan, mitra, mapel, atau surat..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-9 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] py-2 pl-9 pr-3 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+            <div className="flex items-center gap-1 rounded-lg bg-[#F4F3F0] dark:bg-[#252420] p-1">
               <button
                 type="button"
                 onClick={() => setPeriodScope('semua')}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   periodScope === 'semua'
-                    ? 'bg-white text-[#1C1B18] shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 Semua Periode
@@ -900,22 +925,22 @@ export function CodeRegistryView({
                 onClick={() => setPeriodScope('aktif')}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   periodScope === 'aktif'
-                    ? 'bg-white text-[#1C1B18] shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 TA {selectedPeriod.tahunAjaran} · {selectedPeriod.semester}
               </button>
             </div>
 
-            <div className="flex items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+            <div className="flex items-center gap-1 rounded-lg bg-[#F4F3F0] dark:bg-[#252420] p-1">
               <button
                 type="button"
                 onClick={() => setAuditFilter('semua')}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   auditFilter === 'semua'
-                    ? 'bg-white text-[#1C1B18] shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 Semua
@@ -925,8 +950,8 @@ export function CodeRegistryView({
                 onClick={() => setAuditFilter('duplikat')}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   auditFilter === 'duplikat'
-                    ? 'bg-white text-amber-800 shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-amber-800 dark:text-amber-300 shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 Duplikat ({summaryStats.duplicateCount})
@@ -936,8 +961,8 @@ export function CodeRegistryView({
                 onClick={() => setAuditFilter('kosong')}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   auditFilter === 'kosong'
-                    ? 'bg-white text-rose-800 shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-rose-800 dark:text-rose-300 shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 Kosong ({summaryStats.emptyCount})
@@ -947,7 +972,7 @@ export function CodeRegistryView({
         </div>
 
         {/* Module Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E7E5E0] pt-3">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
           {MODULE_OPTIONS.map((mod) => {
             const count = moduleCounts.get(mod) || 0;
             const active = moduleFilter === mod;
@@ -958,14 +983,14 @@ export function CodeRegistryView({
                 onClick={() => setModuleFilter(mod)}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'border-[#1C1B18] bg-[#1C1B18] text-white'
-                    : 'border-[#E7E5E0] bg-[#FAF9F7] text-[#4A4740] hover:border-[#D6D3CB] hover:text-[#1C1B18]'
+                    ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                    : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[#4A4740] dark:text-[#D5D2CA] hover:border-[#D6D3CB] dark:hover:border-[#4A4740] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 <span>{mod}</span>
                 <span
                   className={`font-mono text-[11px] tabular-nums ${
-                    active ? 'text-white/80' : 'text-[#6B675F]'
+                    active ? 'text-white/80 dark:text-[#181715]/75' : 'text-[#6B675F] dark:text-[#A09C92]'
                   }`}
                 >
                   {count}
@@ -977,12 +1002,12 @@ export function CodeRegistryView({
       </section>
 
       {/* Code Registry Table */}
-      <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-[#FAF9F7] px-4 py-3 print:hidden">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#4A4740]">
-            <Hash className="h-3.5 w-3.5 text-[#6B675F]" />
+      <section className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
+        <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-4 py-3 print:hidden">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
+            <Hash className="h-3.5 w-3.5 text-[#6B675F] dark:text-[#A09C92]" />
             <span>
-              Menampilkan <strong className="font-mono text-[#1C1B18] tabular-nums">{filteredEntries.length}</strong>{' '}
+              Menampilkan <strong className="font-mono text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">{filteredEntries.length}</strong>{' '}
               dari {periodFilteredEntries.length} kode terdaftar
             </span>
           </div>
@@ -990,7 +1015,7 @@ export function CodeRegistryView({
             <button
               type="button"
               onClick={() => setModuleFilter('Semua')}
-              className="text-xs font-medium text-teal-700 hover:underline"
+              className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
             >
               Tampilkan Semua Modul
             </button>
@@ -999,10 +1024,10 @@ export function CodeRegistryView({
 
         {filteredEntries.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-2">
-            <p className="text-sm font-semibold text-[#1C1B18]">
+            <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Tidak ada kode atau nomor MoU yang cocok dengan filter saat ini
             </p>
-            <p className="text-xs text-[#6B675F]">
+            <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
               Ubah kata kunci pencarian, periode, atau pilih filter modul lain untuk melihat seluruh rekap kode.
             </p>
           </div>
@@ -1010,7 +1035,7 @@ export function CodeRegistryView({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                   <th className="px-4 py-3 whitespace-nowrap">Kode / Nomor MoU</th>
                   <th className="px-4 py-3 whitespace-nowrap">Menu Sumber &amp; Jenis</th>
                   <th className="px-4 py-3">Nama Data / Judul</th>
@@ -1018,7 +1043,7 @@ export function CodeRegistryView({
                   <th className="px-4 py-3 text-right whitespace-nowrap print:hidden">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E5E0]">
+              <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                 {filteredEntries.map((entry) => {
                   const norm = entry.kode.trim().toUpperCase();
                   const isDuplicate = Boolean(norm && duplicateCodeSet.has(norm));
@@ -1035,10 +1060,10 @@ export function CodeRegistryView({
                           <span
                             className={`font-mono text-xs font-semibold tabular-nums ${
                               isEmpty
-                                ? 'text-rose-700 italic'
+                                ? 'text-rose-700 dark:text-rose-400 italic'
                                 : isDuplicate
-                                  ? 'text-amber-800'
-                                  : 'text-[#1C1B18]'
+                                  ? 'text-amber-800 dark:text-amber-300'
+                                  : 'text-[#1C1B18] dark:text-[#F3F2EE]'
                             }`}
                           >
                             {entry.kode || '(Belum diisi)'}
@@ -1046,7 +1071,7 @@ export function CodeRegistryView({
                           {isDuplicate && (
                             <span
                               title="Kode terdeteksi ganda di lebih dari satu entri"
-                              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-700"
+                              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
                             >
                               <AlertTriangle className="h-3 w-3" />
                               Ganda
@@ -1056,18 +1081,18 @@ export function CodeRegistryView({
                       </td>
 
                       <td className="px-4 py-3 align-top whitespace-nowrap">
-                        <p className="font-semibold text-[#1C1B18]">{entry.modulSumber}</p>
-                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{entry.jenisKode}</p>
+                        <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{entry.modulSumber}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{entry.jenisKode}</p>
                       </td>
 
                       <td className="px-4 py-3 align-top min-w-[240px]">
-                        <p className="font-medium text-[#1C1B18]">{entry.namaItem}</p>
-                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{entry.detail}</p>
+                        <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{entry.namaItem}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{entry.detail}</p>
                       </td>
 
                       <td className="px-4 py-3 align-top whitespace-nowrap">
-                        <p className="text-[#1C1B18] tabular-nums">{entry.periodeLabel}</p>
-                        <p className="mt-0.5 text-[11px] font-medium text-teal-700 tabular-nums">
+                        <p className="text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">{entry.periodeLabel}</p>
+                        <p className="mt-0.5 text-[11px] font-medium text-teal-700 dark:text-teal-400 tabular-nums">
                           {entry.status}
                         </p>
                       </td>
@@ -1078,12 +1103,12 @@ export function CodeRegistryView({
                             <button
                               type="button"
                               onClick={() => void handleCopyCode(entry.id, entry.kode)}
-                              className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2 py-1 text-[11px] font-medium text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                              className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                               title={`Salin ${entry.kode}`}
                             >
                               {copied ? (
                                 <>
-                                  <Check className="h-3 w-3 text-emerald-700" />
+                                  <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
                                   Disalin
                                 </>
                               ) : (
@@ -1097,7 +1122,7 @@ export function CodeRegistryView({
                           <button
                             type="button"
                             onClick={() => onNavigate(entry.sourcePage)}
-                            className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1C1B18] hover:bg-[#F4F3F0]"
+                            className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                           >
                             Buka Menu
                             <ArrowUpRight className="h-3 w-3" />

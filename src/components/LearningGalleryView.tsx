@@ -295,15 +295,15 @@ export function LearningGalleryView({
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             {schoolName} · Etalase Karya Siswa · {roleSummaryText}
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Galeri Pembelajaran &mdash; Karya Siswa
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-[#4A4740]">
+          <p className="mt-1 max-w-2xl text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Pameran hasil proyek belajar, riset alam, seni kaligrafi, literasi, dan inovasi digital
             siswa yang dikurasi langsung oleh guru dan admin sekolah.
           </p>
@@ -313,7 +313,7 @@ export function LearningGalleryView({
           <button
             type="button"
             onClick={openNewForm}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Tambah Karya Siswa
@@ -323,7 +323,7 @@ export function LearningGalleryView({
 
       {/* Category Filter + Search Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
           {(['Semua', ...WORK_CATEGORIES] as const).map((cat) => (
             <button
               key={cat}
@@ -334,8 +334,8 @@ export function LearningGalleryView({
               }}
               className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 categoryFilter === cat
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               {cat}
@@ -345,7 +345,7 @@ export function LearningGalleryView({
 
         <div className="flex items-center gap-3">
           <div className="relative flex-1 sm:w-64">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={searchQuery}
@@ -354,10 +354,10 @@ export function LearningGalleryView({
                 setActiveIndex(null);
               }}
               placeholder="Cari judul karya, siswa, mapel..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-white py-1.5 pl-8 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] py-1.5 pl-8 pr-3 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
             />
           </div>
-          <span className="font-mono text-xs text-[#6B675F] tabular-nums whitespace-nowrap shrink-0">
+          <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums whitespace-nowrap shrink-0">
             {filtered.length} karya
           </span>
         </div>
@@ -367,14 +367,14 @@ export function LearningGalleryView({
       {canManage && showForm && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {editingId ? 'Sunting Karya Siswa' : 'Unggah Karya Siswa ke Galeri Pembelajaran'}
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Unggah foto karya untuk penampil foto (lightbox) dan sertakan link Google Drive
                 untuk berkas atau dokumentasi lengkapnya.
               </p>
@@ -385,7 +385,7 @@ export function LearningGalleryView({
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="text-xs font-medium text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
@@ -393,25 +393,25 @@ export function LearningGalleryView({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Judul Karya Siswa</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Judul Karya Siswa</label>
               <input
                 type="text"
                 required
                 value={formState.judulKarya}
                 onChange={(e) => setFormState({ ...formState, judulKarya: e.target.value })}
                 placeholder="Contoh: Prototipe Filter Air Bertenaga Surya"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kategori Karya</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kategori Karya</label>
               <select
                 value={formState.kategori}
                 onChange={(e) =>
                   setFormState({ ...formState, kategori: e.target.value as StudentWorkCategory })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {WORK_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -422,7 +422,7 @@ export function LearningGalleryView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Siswa Pembuat</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Siswa Pembuat</label>
               <input
                 type="text"
                 required
@@ -430,7 +430,7 @@ export function LearningGalleryView({
                 value={formState.namaSiswa}
                 onChange={(e) => handleStudentNameChange(e.target.value)}
                 placeholder="Pilih atau ketik nama siswa"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
               <datalist id="learning-gallery-students">
                 {students.map((s) => (
@@ -440,36 +440,36 @@ export function LearningGalleryView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kelas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelas</label>
               <input
                 type="text"
                 value={formState.kelas}
                 onChange={(e) => setFormState({ ...formState, kelas: e.target.value })}
                 placeholder="Contoh: XI MIPA 1"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Mata Pelajaran / Proyek</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Mata Pelajaran / Proyek</label>
               <input
                 type="text"
                 value={formState.mataPelajaran}
                 onChange={(e) => setFormState({ ...formState, mataPelajaran: e.target.value })}
                 placeholder="Contoh: Biologi & Riset Alam"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Guru Pembimbing</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Guru Pembimbing</label>
               <input
                 type="text"
                 list="learning-gallery-teachers"
                 value={formState.guruPembimbing}
                 onChange={(e) => setFormState({ ...formState, guruPembimbing: e.target.value })}
                 placeholder="Nama guru pembimbing"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
               <datalist id="learning-gallery-teachers">
                 {teachers.map((t) => (
@@ -479,17 +479,17 @@ export function LearningGalleryView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Karya</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal Karya</label>
               <input
                 type="date"
                 value={formState.tanggalKarya}
                 onChange={(e) => setFormState({ ...formState, tanggalKarya: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Sampul Bawaan (Opsional jika belum unggah)
               </label>
               <select
@@ -507,7 +507,7 @@ export function LearningGalleryView({
                     });
                   }
                 }}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 <option value="">-- Gunakan Foto Unggahan Sendiri --</option>
                 {SAMPLE_WORK_COVERS.map((c) => (
@@ -520,12 +520,12 @@ export function LearningGalleryView({
 
             {/* Upload Foto Karya untuk Penampil Foto */}
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Upload Foto Karya Siswa (Ditampilkan pada Penampil Foto)
               </label>
-              <div className="mt-1 flex flex-col gap-3 rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-1 flex flex-col gap-3 rounded-lg border border-dashed border-[#C7C2B6] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-14 w-20 shrink-0 overflow-hidden rounded-md border border-[#E7E5E0] bg-white">
+                  <div className="h-14 w-20 shrink-0 overflow-hidden rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
                     {isSafeGalleryUrl(formState.imageUrl) ? (
                       <img
                         src={formState.imageUrl}
@@ -534,18 +534,18 @@ export function LearningGalleryView({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[#6B675F]">
+                      <div className="flex h-full w-full items-center justify-center text-[#6B675F] dark:text-[#A09C92]">
                         <ImageIcon className="h-5 w-5" />
                       </div>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-[#1C1B18]">
+                    <p className="truncate text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {formState.imageUrl.startsWith('data:image/')
                         ? `Foto unggahan: ${formState.fotoFileName || 'siap disimpan'}`
                         : 'Menggunakan sampul bawaan (atau pilih foto dari komputer Anda)'}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                    <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                       Format PNG, JPG, atau WEBP. Otomatis dioptimalkan untuk penampil foto beresolusi jernih.
                     </p>
                   </div>
@@ -562,7 +562,7 @@ export function LearningGalleryView({
                     type="button"
                     disabled={uploadingPhoto}
                     onClick={() => photoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     {uploadingPhoto ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -577,23 +577,23 @@ export function LearningGalleryView({
 
             {/* Link Google Drive */}
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Link Google Drive Karya / Laporan / Video (Opsional)
               </label>
               <div className="relative mt-1">
-                <Link2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+                <Link2 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
                 <input
                   type="url"
                   value={formState.driveLink}
                   onChange={(e) => setFormState({ ...formState, driveLink: e.target.value })}
                   placeholder="https://drive.google.com/drive/folders/... atau .../file/d/..."
-                  className="w-full rounded-md border border-[#D6D3CB] py-2 pl-8 pr-3 text-sm text-[#1C1B18]"
+                  className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] py-2 pl-8 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Label Tautan Drive (Opsional)
               </label>
               <input
@@ -601,12 +601,12 @@ export function LearningGalleryView({
                 value={formState.driveLabel}
                 onChange={(e) => setFormState({ ...formState, driveLabel: e.target.value })}
                 placeholder="Contoh: Laporan Lengkap & Video Demo"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Deskripsi Singkat Karya
               </label>
               <textarea
@@ -614,28 +614,28 @@ export function LearningGalleryView({
                 value={formState.deskripsi}
                 onChange={(e) => setFormState({ ...formState, deskripsi: e.target.value })}
                 placeholder="Ceritakan konsep karya, proses pembuatan, atau pencapaian pembelajaran siswa..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
           </div>
 
-          {formError && <p className="text-xs font-medium text-rose-700">{formError}</p>}
+          {formError && <p className="text-xs font-medium text-rose-700 dark:text-rose-400">{formError}</p>}
 
-          <div className="flex justify-end gap-2 border-t border-[#E7E5E0] pt-3">
+          <div className="flex justify-end gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
             <button
               type="button"
               onClick={() => {
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving || uploadingPhoto}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Karya Siswa'}
             </button>
@@ -645,16 +645,16 @@ export function LearningGalleryView({
 
       {/* Student Works Photo Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-12 text-center">
-          <Layers className="mx-auto h-7 w-7 text-[#6B675F]" />
-          <p className="mt-2 text-sm font-medium text-[#1C1B18]">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-12 text-center">
+          <Layers className="mx-auto h-7 w-7 text-[#6B675F] dark:text-[#A09C92]" />
+          <p className="mt-2 text-sm font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
             Belum ada karya siswa yang sesuai dengan filter atau pencarian ini.
           </p>
           {canManage && (
             <button
               type="button"
               onClick={openNewForm}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
             >
               <Plus className="h-3.5 w-3.5" />
               Tambah Karya Pertama
@@ -671,12 +671,12 @@ export function LearningGalleryView({
             return (
               <article
                 key={item.id}
-                className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] bg-white transition-colors hover:border-[#C9C5BA]"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
               >
                 <button
                   type="button"
                   onClick={() => setActiveIndex(idx)}
-                  className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#E7E5E0] bg-[#FAF9F7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1B18]"
+                  className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1B18]"
                   aria-label={`Buka penampil foto: ${item.judulKarya}`}
                 >
                   {!hasFailed ? (
@@ -690,9 +690,9 @@ export function LearningGalleryView({
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F3F0] to-[#E7E5E0] p-4 text-center text-[#6B675F]">
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F3F0] to-[#E7E5E0] p-4 text-center text-[#6B675F] dark:text-[#A09C92]">
                       <ImageIcon className="h-8 w-8 opacity-60" />
-                      <span className="mt-2 text-xs font-semibold text-[#1C1B18]">
+                      <span className="mt-2 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                         {item.judulKarya}
                       </span>
                     </div>
@@ -704,7 +704,7 @@ export function LearningGalleryView({
                 </button>
 
                 <div className="flex flex-1 flex-col p-4">
-                  <div className="text-xs text-[#6B675F]">
+                  <div className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                     <span className="font-mono tabular-nums">
                       {formatTanggal(item.tanggalKarya, true)}
                     </span>
@@ -715,34 +715,34 @@ export function LearningGalleryView({
                     <span className="mx-1.5" aria-hidden="true">
                       ·
                     </span>
-                    <span className="font-medium text-teal-700">{item.kelas}</span>
+                    <span className="font-medium text-teal-700 dark:text-teal-400">{item.kelas}</span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setActiveIndex(idx)}
-                    className="mt-1.5 text-left font-serif text-lg font-semibold leading-snug text-[#1C1B18] hover:underline"
+                    className="mt-1.5 text-left font-serif text-lg font-semibold leading-snug text-[#1C1B18] dark:text-[#F3F2EE] hover:underline"
                   >
                     {item.judulKarya}
                   </button>
 
-                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-[#4A4740]">
-                    <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
+                    <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#6B675F] dark:text-[#A09C92]" />
                     <span className="truncate">
                       {item.namaSiswa} · {item.mataPelajaran}
                     </span>
                   </p>
 
-                  <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-[#4A4740]">
+                  <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                     {item.deskripsi}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3 text-xs">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3 text-xs">
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setActiveIndex(idx)}
-                        className="font-semibold text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+                        className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
                       >
                         Lihat Foto
                       </button>
@@ -751,7 +751,7 @@ export function LearningGalleryView({
                           href={item.driveLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                         >
                           Buka Drive
                           <ExternalLink className="h-3 w-3" />
@@ -764,7 +764,7 @@ export function LearningGalleryView({
                         <button
                           type="button"
                           onClick={() => openEditForm(item)}
-                          className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                          className="rounded p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                           title="Sunting karya siswa"
                           aria-label={`Sunting ${item.judulKarya}`}
                         >
@@ -773,7 +773,7 @@ export function LearningGalleryView({
                         <button
                           type="button"
                           onClick={() => setDeleteConfirmId(item.id)}
-                          className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                          className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                           title="Hapus karya siswa"
                           aria-label={`Hapus ${item.judulKarya}`}
                         >
@@ -784,13 +784,13 @@ export function LearningGalleryView({
                   </div>
 
                   {canManage && deleteConfirmId === item.id && (
-                    <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950 space-y-2">
+                    <div className="mt-3 rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/45 p-2.5 text-xs text-amber-950 dark:text-amber-200 space-y-2">
                       <p className="font-medium">Hapus karya siswa ini dari galeri?</p>
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setDeleteConfirmId(null)}
-                          className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px]"
+                          className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px]"
                         >
                           Batal
                         </button>
@@ -825,9 +825,9 @@ export function LearningGalleryView({
             aria-hidden="true"
           />
 
-          <div className="relative z-10 flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#D6D3CB] bg-white shadow-2xl">
+          <div className="relative z-10 flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] shadow-2xl">
             {/* Photo Viewer Stage */}
-            <div className="relative flex h-[44vh] min-h-[260px] max-h-[480px] w-full items-center justify-center bg-[#1C1B18]">
+            <div className="relative flex h-[44vh] min-h-[260px] max-h-[480px] w-full items-center justify-center bg-[#1C1B18] dark:bg-[#252420]">
               {isSafeGalleryUrl(activeItem.imageUrl) && !failedImages[activeItem.id] ? (
                 <img
                   src={activeItem.imageUrl}
@@ -884,7 +884,7 @@ export function LearningGalleryView({
             <div className="overflow-y-auto p-5 sm:p-6 space-y-4">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <div className="space-y-1.5">
-                  <p className="text-xs text-[#6B675F]">
+                  <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                     <span className="font-mono tabular-nums">
                       {formatTanggal(activeItem.tanggalKarya, false)}
                     </span>
@@ -897,11 +897,11 @@ export function LearningGalleryView({
                     </span>
                     <span>TA {activeItem.tahunAjaran} ({activeItem.semester})</span>
                   </p>
-                  <h2 className="font-serif text-xl font-bold text-[#1C1B18] sm:text-2xl">
+                  <h2 className="font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-2xl">
                     {activeItem.judulKarya}
                   </h2>
-                  <p className="text-xs font-medium text-[#4A4740]">
-                    Karya: <span className="text-[#1C1B18] font-semibold">{activeItem.namaSiswa}</span>{' '}
+                  <p className="text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
+                    Karya: <span className="text-[#1C1B18] dark:text-[#F3F2EE] font-semibold">{activeItem.namaSiswa}</span>{' '}
                     ({activeItem.kelas}) · Mapel: {activeItem.mataPelajaran} · Pembimbing:{' '}
                     {activeItem.guruPembimbing}
                   </p>
@@ -923,7 +923,7 @@ export function LearningGalleryView({
                     <button
                       type="button"
                       onClick={() => openEditForm(activeItem)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       Sunting Karya
@@ -932,7 +932,7 @@ export function LearningGalleryView({
                 </div>
               </div>
 
-              <p className="text-sm leading-relaxed text-[#4A4740]">{activeItem.deskripsi}</p>
+              <p className="text-sm leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">{activeItem.deskripsi}</p>
 
               {/* Inline Google Drive Link & Uploader for Guru & Admin */}
               {canManage && (

@@ -865,10 +865,10 @@ export function BimbinganKonselingView({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18]">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F3F2EE]">
             Bimbingan Konseling (BK)
           </h1>
-          <p className="mt-1 text-sm text-[#6B675F]">
+          <p className="mt-1 text-sm text-[#6B675F] dark:text-[#A09C92]">
             {isStudentView
               ? 'Formulir pengajuan konsultasi siswa, direktori perguruan tinggi & beasiswa, serta program layanan Bimbingan Konseling.'
               : 'Pengajuan konsultasi siswa, direktori perguruan tinggi & beasiswa, catatan sesi konseling, dan program layanan BK.'}
@@ -882,7 +882,7 @@ export function BimbinganKonselingView({
               setActiveTab('pengajuan');
               setShowRequestForm(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Ajukan Konsultasi
@@ -892,7 +892,7 @@ export function BimbinganKonselingView({
               <button
                 type="button"
                 onClick={handleExportActiveTabCsv}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" />
                 Unduh CSV
@@ -900,7 +900,7 @@ export function BimbinganKonselingView({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Cetak
@@ -911,9 +911,9 @@ export function BimbinganKonselingView({
       </div>
 
       {/* Print Letterhead */}
-      <div className="hidden print:block border-b-2 border-[#1C1B18] pb-3 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740]">{schoolName}</p>
-        <h2 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18]">
+      <div className="hidden print:block border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 text-center">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">{schoolName}</p>
+        <h2 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18] dark:text-[#F3F2EE]">
           Laporan Layanan Bimbingan Konseling · TA {selectedPeriod.tahunAjaran} ({selectedPeriod.semester})
         </h2>
       </div>
@@ -926,13 +926,13 @@ export function BimbinganKonselingView({
             onClick={() => setActiveTab('pengajuan')}
             className={`rounded-lg border p-4 text-left transition-colors ${
               effectiveTab === 'pengajuan'
-                ? 'border-[#1C1B18] bg-white'
-                : 'border-[#E7E5E0] bg-white hover:border-[#D6D3CB]'
+                ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-white dark:bg-[#1B1B18]'
+                : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] hover:border-[#D6D3CB] dark:hover:border-[#4A4740]'
             }`}
           >
-            <p className="text-xs font-medium text-[#6B675F]">Layanan Konseling</p>
-            <p className="mt-1 text-base font-bold text-[#1C1B18]">Formulir Konsultasi BK</p>
-            <p className="mt-1 text-[11px] text-teal-700">Tatap muka Ruang BK atau daring</p>
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Layanan Konseling</p>
+            <p className="mt-1 text-base font-bold text-[#1C1B18] dark:text-[#F3F2EE]">Formulir Konsultasi BK</p>
+            <p className="mt-1 text-[11px] text-teal-700 dark:text-teal-400">Tatap muka Ruang BK atau daring</p>
           </button>
 
           <button
@@ -940,15 +940,15 @@ export function BimbinganKonselingView({
             onClick={() => setActiveTab('kampus')}
             className={`rounded-lg border p-4 text-left transition-colors ${
               effectiveTab === 'kampus'
-                ? 'border-[#1C1B18] bg-white'
-                : 'border-[#E7E5E0] bg-white hover:border-[#D6D3CB]'
+                ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-white dark:bg-[#1B1B18]'
+                : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] hover:border-[#D6D3CB] dark:hover:border-[#4A4740]'
             }`}
           >
-            <p className="text-xs font-medium text-[#6B675F]">Direktori Kampus</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Direktori Kampus</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {summary.totalKampus}
             </p>
-            <p className="mt-1 text-[11px] text-[#6B675F]">PTN, Kedinasan &amp; Luar Negeri</p>
+            <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">PTN, Kedinasan &amp; Luar Negeri</p>
           </button>
 
           <button
@@ -956,53 +956,53 @@ export function BimbinganKonselingView({
             onClick={() => setActiveTab('program')}
             className={`rounded-lg border p-4 text-left transition-colors ${
               effectiveTab === 'program'
-                ? 'border-[#1C1B18] bg-white'
-                : 'border-[#E7E5E0] bg-white hover:border-[#D6D3CB]'
+                ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-white dark:bg-[#1B1B18]'
+                : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] hover:border-[#D6D3CB] dark:hover:border-[#4A4740]'
             }`}
           >
-            <p className="text-xs font-medium text-[#6B675F]">Program &amp; Layanan BK</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Program &amp; Layanan BK</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {programs.length}
             </p>
-            <p className="mt-1 text-[11px] text-[#6B675F]">Agenda karier, psikotes &amp; konselor</p>
+            <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Agenda karier, psikotes &amp; konselor</p>
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Pengajuan Masuk</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Pengajuan Masuk</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {summary.totalPengajuan}
             </p>
-            <p className="mt-1 text-[11px] text-amber-700 tabular-nums">
+            <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400 tabular-nums">
               {summary.menunggu} menunggu konfirmasi
             </p>
           </div>
 
-          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Sesi Terjadwal</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+          <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Sesi Terjadwal</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
               {summary.terjadwal}
             </p>
-            <p className="mt-1 text-[11px] text-[#6B675F]">Tatap muka &amp; daring</p>
+            <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Tatap muka &amp; daring</p>
           </div>
 
-          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Direktori Kampus</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Direktori Kampus</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {summary.totalKampus}
             </p>
-            <p className="mt-1 text-[11px] text-[#6B675F]">PTN, Kedinasan &amp; Luar Negeri</p>
+            <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">PTN, Kedinasan &amp; Luar Negeri</p>
           </div>
 
-          <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">
+          <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
               {canManage ? 'Catatan Konseling' : 'Layanan & Program BK'}
             </p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {canManage ? summary.totalCatatan : programs.length}
             </p>
-            <p className="mt-1 text-[11px] text-[#6B675F] tabular-nums">
+            <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
               {canManage ? `${summary.catatanAktif} dalam pemantauan` : 'Agenda karier & psikotes'}
             </p>
           </div>
@@ -1014,8 +1014,8 @@ export function BimbinganKonselingView({
         <div
           className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-xs font-medium print:hidden ${
             feedback.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
+              ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-900 dark:text-emerald-200'
+              : 'border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200'
           }`}
         >
           <span>{feedback.text}</span>
@@ -1031,22 +1031,22 @@ export function BimbinganKonselingView({
       )}
 
       {/* Navigation Tabs + Global Search */}
-      <section className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3 print:hidden">
+      <section className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 space-y-3 print:hidden">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setActiveTab('pengajuan')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 effectiveTab === 'pengajuan'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               <Send className="h-3.5 w-3.5" />
               {isStudentView ? 'Formulir Konsultasi' : 'Pengajuan Konsultasi'}
               {!isStudentView && (
-                <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   ({scopedRequests.length})
                 </span>
               )}
@@ -1057,13 +1057,13 @@ export function BimbinganKonselingView({
               onClick={() => setActiveTab('kampus')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 effectiveTab === 'kampus'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               <GraduationCap className="h-3.5 w-3.5" />
               Data Kampus
-              <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+              <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                 ({campuses.length})
               </span>
             </button>
@@ -1074,14 +1074,14 @@ export function BimbinganKonselingView({
                 onClick={() => setActiveTab('catatan')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   effectiveTab === 'catatan'
-                    ? 'bg-white text-[#1C1B18] shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
                 Catatan Konsultasi
                 {canManage && (
-                  <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     ({scopedNotes.length})
                   </span>
                 )}
@@ -1093,8 +1093,8 @@ export function BimbinganKonselingView({
               onClick={() => setActiveTab('program')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 effectiveTab === 'program'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -1104,7 +1104,7 @@ export function BimbinganKonselingView({
 
           {(!isStudentView || effectiveTab !== 'pengajuan') && (
             <div className="relative w-full lg:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
               <input
                 type="text"
                 value={search}
@@ -1116,7 +1116,7 @@ export function BimbinganKonselingView({
                       ? 'Cari siswa, kode BK, tindak lanjut...'
                       : 'Cari program, sasaran, atau konselor...'
                 }
-                className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-8 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+                className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] py-2 pl-8 pr-3 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
           )}
@@ -1129,14 +1129,14 @@ export function BimbinganKonselingView({
           {(isStudentView || showRequestForm) && (
             <form
               onSubmit={handleSubmitRequest}
-              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+              className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
             >
-              <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] pb-3">
+              <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#1C1B18]">
+                  <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Formulir Pengajuan Konsultasi BK
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#6B675F]">
+                  <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                     Siswa dapat memilih konselor, topik, jadwal, dan mode layanan (tatap muka Ruang BK atau daring).
                   </p>
                 </div>
@@ -1144,7 +1144,7 @@ export function BimbinganKonselingView({
                   <button
                     type="button"
                     onClick={() => setShowRequestForm(false)}
-                    className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                    className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                     aria-label="Tutup form"
                   >
                     <X className="h-4 w-4" />
@@ -1154,7 +1154,7 @@ export function BimbinganKonselingView({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Nama Lengkap Siswa *
                   </label>
                   <input
@@ -1164,7 +1164,7 @@ export function BimbinganKonselingView({
                     value={reqForm.namaSiswa}
                     onChange={(e) => handleStudentNameChange(e.target.value)}
                     placeholder="Ketik atau pilih nama siswa"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                   <datalist id="bk-students-datalist">
                     {students.map((s) => (
@@ -1176,11 +1176,11 @@ export function BimbinganKonselingView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Kelas *</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Kelas *</label>
                   <select
                     value={reqForm.kelas}
                     onChange={(e) => setReqForm((p) => ({ ...p, kelas: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     {classOptions.map((cls) => (
                       <option key={cls} value={cls}>
@@ -1191,7 +1191,7 @@ export function BimbinganKonselingView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Nomor WA (Opsional)
                   </label>
                   <input
@@ -1199,12 +1199,12 @@ export function BimbinganKonselingView({
                     value={reqForm.noWaSiswa}
                     onChange={(e) => setReqForm((p) => ({ ...p, noWaSiswa: e.target.value }))}
                     placeholder="08xx-xxxx-xxxx"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Kategori / Bidang Konsultasi *
                   </label>
                   <select
@@ -1212,7 +1212,7 @@ export function BimbinganKonselingView({
                     onChange={(e) =>
                       setReqForm((p) => ({ ...p, topik: e.target.value as CounselingCategory }))
                     }
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     {COUNSELING_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -1223,7 +1223,7 @@ export function BimbinganKonselingView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Guru BK Tujuan *
                   </label>
                   <select
@@ -1231,7 +1231,7 @@ export function BimbinganKonselingView({
                     onChange={(e) =>
                       setReqForm((p) => ({ ...p, konselorTujuan: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     {counselorChoices.map((name) => (
                       <option key={name} value={name}>
@@ -1242,7 +1242,7 @@ export function BimbinganKonselingView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Mode Konsultasi
                   </label>
                   <select
@@ -1250,7 +1250,7 @@ export function BimbinganKonselingView({
                     onChange={(e) =>
                       setReqForm((p) => ({ ...p, modeLayanan: e.target.value as CounselingMode }))
                     }
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     <option value="Tatap Muka (Ruang BK)">Tatap Muka (Ruang BK)</option>
                     <option value="Daring (Video / WA)">Daring (Video / WA)</option>
@@ -1258,7 +1258,7 @@ export function BimbinganKonselingView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Tanggal Pilihan *
                   </label>
                   <input
@@ -1268,16 +1268,16 @@ export function BimbinganKonselingView({
                     onChange={(e) =>
                       setReqForm((p) => ({ ...p, tanggalPilihan: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Sesi Waktu</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Sesi Waktu</label>
                   <select
                     value={reqForm.jamPilihan}
                     onChange={(e) => setReqForm((p) => ({ ...p, jamPilihan: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     {TIME_SLOTS.map((slot) => (
                       <option key={slot} value={slot}>
@@ -1288,7 +1288,7 @@ export function BimbinganKonselingView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Tingkat Urgensi
                   </label>
                   <select
@@ -1296,7 +1296,7 @@ export function BimbinganKonselingView({
                     onChange={(e) =>
                       setReqForm((p) => ({ ...p, urgensi: e.target.value as CounselingUrgency }))
                     }
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     <option value="Normal">Normal</option>
                     <option value="Prioritas">Prioritas</option>
@@ -1306,7 +1306,7 @@ export function BimbinganKonselingView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                   Judul / Topik Utama Konsultasi *
                 </label>
                 <input
@@ -1315,12 +1315,12 @@ export function BimbinganKonselingView({
                   value={reqForm.judulKeluhan}
                   onChange={(e) => setReqForm((p) => ({ ...p, judulKeluhan: e.target.value }))}
                   placeholder="Contoh: Rasionalisasi pilihan jurusan SNBP atau strategi manajemen waktu belajar"
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                   Uraian Singkat (Bersifat Rahasia untuk Guru BK)
                 </label>
                 <textarea
@@ -1328,12 +1328,12 @@ export function BimbinganKonselingView({
                   value={reqForm.uraianSingkat}
                   onChange={(e) => setReqForm((p) => ({ ...p, uraianSingkat: e.target.value }))}
                   placeholder="Ceritakan konteks singkat atau hal yang ingin didiskusikan bersama konselor..."
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p className="text-[11px] text-[#6B675F]">
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                   Seluruh materi konsultasi dilindungi asas kerahasiaan Bimbingan Konseling sekolah.
                 </p>
                 <div className="flex items-center gap-2">
@@ -1341,7 +1341,7 @@ export function BimbinganKonselingView({
                     <button
                       type="button"
                       onClick={() => setShowRequestForm(false)}
-                      className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                      className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                     >
                       Batal
                     </button>
@@ -1349,7 +1349,7 @@ export function BimbinganKonselingView({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap"
                   >
                     <Send className="h-3.5 w-3.5" />
                     {submitting ? 'Mengirim...' : 'Kirim Pengajuan Konsultasi'}
@@ -1363,7 +1363,7 @@ export function BimbinganKonselingView({
             <>
               {/* Filter Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] dark:bg-[#252420] p-1">
                   {(
                     ['Semua', 'Menunggu Konfirmasi', 'Dijadwalkan', 'Selesai', 'Dibatalkan'] as const
                   ).map((st) => (
@@ -1373,8 +1373,8 @@ export function BimbinganKonselingView({
                       onClick={() => setRequestStatusFilter(st)}
                       className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         requestStatusFilter === st
-                          ? 'bg-white text-[#1C1B18] shadow-xs'
-                          : 'text-[#6B675F] hover:text-[#1C1B18]'
+                          ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                          : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                       }`}
                     >
                       {st}
@@ -1386,7 +1386,7 @@ export function BimbinganKonselingView({
                   <button
                     type="button"
                     onClick={() => setShowRequestForm(true)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Buat Pengajuan Baru
@@ -1395,13 +1395,13 @@ export function BimbinganKonselingView({
               </div>
 
               {/* Requests Table */}
-              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
             {filteredRequests.length === 0 ? (
               <div className="px-6 py-12 text-center space-y-2">
-                <p className="text-sm font-semibold text-[#1C1B18]">
+                <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Belum ada pengajuan konsultasi pada filter ini
                 </p>
-                <p className="text-xs text-[#6B675F]">
+                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Klik tombol Ajukan Konsultasi untuk menjadwalkan sesi bersama Guru BK.
                 </p>
               </div>
@@ -1409,7 +1409,7 @@ export function BimbinganKonselingView({
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                    <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                       <th className="px-4 py-3 whitespace-nowrap">Kode &amp; Jadwal</th>
                       <th className="px-4 py-3 whitespace-nowrap">Siswa &amp; Kelas</th>
                       <th className="px-4 py-3">Topik &amp; Agenda Konsultasi</th>
@@ -1420,17 +1420,17 @@ export function BimbinganKonselingView({
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E5E0]">
+                  <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                     {filteredRequests.map((req) => (
                       <tr key={req.id} className="transition-colors hover:bg-[#FAF9F7]/70">
                         <td className="px-4 py-3 align-top whitespace-nowrap">
-                          <p className="font-mono font-semibold text-[#1C1B18] tabular-nums">
+                          <p className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                             {req.kode}
                           </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-[#4A4740] tabular-nums">
+                          <p className="mt-0.5 font-mono text-[11px] text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                             {req.tanggalPilihan}
                           </p>
-                          <p className="text-[11px] text-[#6B675F] tabular-nums">
+                          <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                             {req.jamPilihan}
                           </p>
                         </td>
@@ -1440,27 +1440,27 @@ export function BimbinganKonselingView({
                             <button
                               type="button"
                               onClick={() => onOpenStudentProfile(req.namaSiswa)}
-                              className="inline-flex items-center gap-1 font-semibold text-[#1C1B18] hover:text-teal-700 hover:underline text-left"
+                              className="inline-flex items-center gap-1 font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:text-teal-700 dark:hover:text-teal-300 hover:underline text-left"
                             >
                               {req.namaSiswa}
-                              <ContactRound className="h-3 w-3 text-[#6B675F]" />
+                              <ContactRound className="h-3 w-3 text-[#6B675F] dark:text-[#A09C92]" />
                             </button>
                           ) : (
-                            <p className="font-semibold text-[#1C1B18]">{req.namaSiswa}</p>
+                            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{req.namaSiswa}</p>
                           )}
-                          <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                             {req.kelas}
                             {req.noWaSiswa ? ` · ${req.noWaSiswa}` : ''}
                           </p>
                         </td>
 
                         <td className="px-4 py-3 align-top min-w-[240px]">
-                          <p className="text-[11px] font-medium text-teal-700">
+                          <p className="text-[11px] font-medium text-teal-700 dark:text-teal-400">
                             {req.topik} · {req.urgensi}
                           </p>
-                          <p className="mt-0.5 font-semibold text-[#1C1B18]">{req.judulKeluhan}</p>
+                          <p className="mt-0.5 font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{req.judulKeluhan}</p>
                           {req.uraianSingkat && (
-                            <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                            <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                               {canManage
                                 ? req.uraianSingkat
                                 : 'Rincian pengajuan tersimpan aman untuk ditinjau Guru BK.'}
@@ -1469,10 +1469,10 @@ export function BimbinganKonselingView({
                         </td>
 
                         <td className="px-4 py-3 align-top whitespace-nowrap">
-                          <p className="font-medium text-[#1C1B18]">{req.konselorTujuan}</p>
-                          <p className="mt-0.5 text-[11px] text-[#6B675F]">{req.modeLayanan}</p>
+                          <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{req.konselorTujuan}</p>
+                          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{req.modeLayanan}</p>
                           {req.lokasiAtauLink && (
-                            <p className="mt-0.5 text-[11px] text-[#4A4740]">{req.lokasiAtauLink}</p>
+                            <p className="mt-0.5 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">{req.lokasiAtauLink}</p>
                           )}
                         </td>
 
@@ -1480,18 +1480,18 @@ export function BimbinganKonselingView({
                           <p
                             className={`font-semibold ${
                               req.status === 'Dijadwalkan'
-                                ? 'text-teal-700'
+                                ? 'text-teal-700 dark:text-teal-400'
                                 : req.status === 'Selesai'
-                                  ? 'text-emerald-700'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
                                   : req.status === 'Dibatalkan'
-                                    ? 'text-rose-700'
-                                    : 'text-amber-700'
+                                    ? 'text-rose-700 dark:text-rose-400'
+                                    : 'text-amber-700 dark:text-amber-400'
                             }`}
                           >
                             {req.status}
                           </p>
                           {req.catatanKonselor && (
-                            <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                            <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                               {req.catatanKonselor}
                             </p>
                           )}
@@ -1503,7 +1503,7 @@ export function BimbinganKonselingView({
                               <button
                                 type="button"
                                 onClick={() => openScheduleModal(req)}
-                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                               >
                                 <CalendarClock className="h-3 w-3" />
                                 Jadwalkan
@@ -1511,7 +1511,7 @@ export function BimbinganKonselingView({
                               <button
                                 type="button"
                                 onClick={() => handleConvertRequestToNote(req)}
-                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-teal-700 hover:bg-[#F4F3F0]"
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                                 title="Catat hasil sesi ke Catatan Konsultasi"
                               >
                                 <ClipboardList className="h-3 w-3" />
@@ -1520,7 +1520,7 @@ export function BimbinganKonselingView({
                               <button
                                 type="button"
                                 onClick={() => void onDeleteRequest(req.id)}
-                                className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                                className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                                 title="Hapus pengajuan"
                                 aria-label="Hapus pengajuan"
                               >
@@ -1545,7 +1545,7 @@ export function BimbinganKonselingView({
       {effectiveTab === 'kampus' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] dark:bg-[#252420] p-1">
               {(['Semua', ...CAMPUS_TYPES] as const).map((type) => (
                 <button
                   key={type}
@@ -1553,8 +1553,8 @@ export function BimbinganKonselingView({
                   onClick={() => setCampusTypeFilter(type)}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     campusTypeFilter === type
-                      ? 'bg-white text-[#1C1B18] shadow-xs'
-                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                      ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                      : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                   }`}
                 >
                   {type}
@@ -1566,7 +1566,7 @@ export function BimbinganKonselingView({
               <button
                 type="button"
                 onClick={openNewCampusForm}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Data Kampus
@@ -1577,10 +1577,10 @@ export function BimbinganKonselingView({
           {canManage && showCampusForm && (
             <form
               onSubmit={handleSaveCampus}
-              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+              className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
             >
-              <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-                <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+                <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {editingCampusId ? 'Sunting Data Kampus' : 'Tambah Referensi Perguruan Tinggi'}
                 </h2>
                 <button
@@ -1589,7 +1589,7 @@ export function BimbinganKonselingView({
                     setShowCampusForm(false);
                     setEditingCampusId(null);
                   }}
-                  className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                  className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1597,17 +1597,17 @@ export function BimbinganKonselingView({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Kode Kampus</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Kode Kampus</label>
                   <input
                     type="text"
                     value={campusForm.kode}
                     onChange={(e) => setCampusForm((p) => ({ ...p, kode: e.target.value }))}
                     placeholder="PT-09"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Nama Perguruan Tinggi *
                   </label>
                   <input
@@ -1616,22 +1616,22 @@ export function BimbinganKonselingView({
                     value={campusForm.namaKampus}
                     onChange={(e) => setCampusForm((p) => ({ ...p, namaKampus: e.target.value }))}
                     placeholder="Contoh: Institut Teknologi Sepuluh Nopember"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Singkatan</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Singkatan</label>
                   <input
                     type="text"
                     value={campusForm.singkatan}
                     onChange={(e) => setCampusForm((p) => ({ ...p, singkatan: e.target.value }))}
                     placeholder="ITS"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Jenis Kampus</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Jenis Kampus</label>
                   <select
                     value={campusForm.jenis}
                     onChange={(e) => {
@@ -1642,7 +1642,7 @@ export function BimbinganKonselingView({
                         statusPtn: nextJenis === 'PTN' ? p.statusPtn || 'PTN Satker' : '',
                       }));
                     }}
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     {CAMPUS_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -1654,7 +1654,7 @@ export function BimbinganKonselingView({
 
                 {campusForm.jenis === 'PTN' && (
                   <div>
-                    <label className="block text-xs font-medium text-[#4A4740]">Jenis PTN</label>
+                    <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Jenis PTN</label>
                     <select
                       value={campusForm.statusPtn}
                       onChange={(e) =>
@@ -1663,7 +1663,7 @@ export function BimbinganKonselingView({
                           statusPtn: e.target.value as '' | PtnGovernanceType,
                         }))
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                     >
                       <option value="">- Pilih Jenis PTN -</option>
                       {PTN_GOVERNANCE_OPTIONS.map((g) => (
@@ -1676,29 +1676,29 @@ export function BimbinganKonselingView({
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Kota / Provinsi</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Kota / Provinsi</label>
                   <input
                     type="text"
                     value={campusForm.kotaProvinsi}
                     onChange={(e) => setCampusForm((p) => ({ ...p, kotaProvinsi: e.target.value }))}
                     placeholder="Surabaya, Jawa Timur"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Akreditasi</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Akreditasi</label>
                   <input
                     type="text"
                     value={campusForm.akreditasi}
                     onChange={(e) => setCampusForm((p) => ({ ...p, akreditasi: e.target.value }))}
                     placeholder="Unggul"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Website PMB (https://...)
                   </label>
                   <input
@@ -1706,24 +1706,24 @@ export function BimbinganKonselingView({
                     value={campusForm.websiteUrl}
                     onChange={(e) => setCampusForm((p) => ({ ...p, websiteUrl: e.target.value }))}
                     placeholder="https://www.its.ac.id/admission"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Jalur Masuk</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Jalur Masuk</label>
                   <input
                     type="text"
                     value={campusForm.jalurMasuk}
                     onChange={(e) => setCampusForm((p) => ({ ...p, jalurMasuk: e.target.value }))}
                     placeholder="SNBP, SNBT, Seleksi Mandiri"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Acuan Rapor / Keketatan
                   </label>
                   <input
@@ -1733,13 +1733,13 @@ export function BimbinganKonselingView({
                       setCampusForm((p) => ({ ...p, kuotaPassingInfo: e.target.value }))
                     }
                     placeholder="Rekomendasi rapor >= 87 · UTBK target 650+"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                   Program Studi Unggulan *
                 </label>
                 <input
@@ -1748,23 +1748,23 @@ export function BimbinganKonselingView({
                   value={campusForm.prodiUnggulan}
                   onChange={(e) => setCampusForm((p) => ({ ...p, prodiUnggulan: e.target.value }))}
                   placeholder="Teknik Informatika, Teknik Elektro, Arsitektur, Sistem Informasi"
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Info Beasiswa</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Info Beasiswa</label>
                   <input
                     type="text"
                     value={campusForm.infoBeasiswa}
                     onChange={(e) => setCampusForm((p) => ({ ...p, infoBeasiswa: e.target.value }))}
                     placeholder="KIP-Kuliah, Beasiswa Prestasi, dll."
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Catatan Konselor BK
                   </label>
                   <input
@@ -1772,7 +1772,7 @@ export function BimbinganKonselingView({
                     value={campusForm.catatanBk}
                     onChange={(e) => setCampusForm((p) => ({ ...p, catatanBk: e.target.value }))}
                     placeholder="Saran persiapan portofolio atau syarat khusus"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
               </div>
@@ -1784,14 +1784,14 @@ export function BimbinganKonselingView({
                     setShowCampusForm(false);
                     setEditingCampusId(null);
                   }}
-                  className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                  className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                  className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                 >
                   {submitting ? 'Menyimpan...' : editingCampusId ? 'Simpan Perubahan' : 'Simpan Kampus'}
                 </button>
@@ -1800,13 +1800,13 @@ export function BimbinganKonselingView({
           )}
 
           {/* Campus Directory Table */}
-          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
             {filteredCampuses.length === 0 ? (
               <div className="px-6 py-12 text-center space-y-2">
-                <p className="text-sm font-semibold text-[#1C1B18]">
+                <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Tidak ada data kampus yang cocok dengan pencarian
                 </p>
-                <p className="text-xs text-[#6B675F]">
+                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Ubah filter kategori kampus atau kata kunci program studi.
                 </p>
               </div>
@@ -1814,7 +1814,7 @@ export function BimbinganKonselingView({
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                    <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                       <th className="px-4 py-3 whitespace-nowrap">Perguruan Tinggi</th>
                       <th className="px-4 py-3 whitespace-nowrap">Jalur &amp; Akreditasi</th>
                       <th className="px-4 py-3">Program Studi Unggulan</th>
@@ -1822,52 +1822,52 @@ export function BimbinganKonselingView({
                       <th className="px-4 py-3 text-right whitespace-nowrap print:hidden">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E5E0]">
+                  <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                     {filteredCampuses.map((c) => {
                       const alumniCount = alumniCountByCampus.get(c.id) || 0;
                       return (
                         <tr key={c.id} className="transition-colors hover:bg-[#FAF9F7]/70">
                           <td className="px-4 py-3 align-top min-w-[210px]">
-                            <p className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                            <p className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                               {c.kode} · {c.jenis}
                               {c.jenis === 'PTN' && c.statusPtn ? ` (${c.statusPtn})` : ''}
                             </p>
-                            <p className="mt-0.5 font-semibold text-[#1C1B18]">
+                            <p className="mt-0.5 font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                               {c.namaKampus} ({c.singkatan})
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#6B675F]">{c.kotaProvinsi}</p>
+                            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{c.kotaProvinsi}</p>
                             {alumniCount > 0 && (
-                              <p className="mt-1 font-mono text-[11px] font-medium text-teal-700 tabular-nums">
+                              <p className="mt-1 font-mono text-[11px] font-medium text-teal-700 dark:text-teal-400 tabular-nums">
                                 {alumniCount} alumni Al-Jannah tercatat
                               </p>
                             )}
                           </td>
 
                           <td className="px-4 py-3 align-top min-w-[175px]">
-                            <p className="font-semibold text-[#1C1B18]">
+                            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                               Akreditasi {c.akreditasi}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#4A4740]">{c.jalurMasuk}</p>
-                            <p className="mt-1 text-[11px] text-[#6B675F]">{c.kuotaPassingInfo}</p>
+                            <p className="mt-0.5 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">{c.jalurMasuk}</p>
+                            <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{c.kuotaPassingInfo}</p>
                           </td>
 
                           <td className="px-4 py-3 align-top min-w-[220px]">
-                            <p className="leading-relaxed text-[#1C1B18]">{c.prodiUnggulan}</p>
+                            <p className="leading-relaxed text-[#1C1B18] dark:text-[#F3F2EE]">{c.prodiUnggulan}</p>
                             {c.catatanBk && (
-                              <p className="mt-1 text-[11px] leading-relaxed text-[#6B675F]">
+                              <p className="mt-1 text-[11px] leading-relaxed text-[#6B675F] dark:text-[#A09C92]">
                                 Catatan BK: {c.catatanBk}
                               </p>
                             )}
                           </td>
 
                           <td className="px-4 py-3 align-top min-w-[200px]">
-                            <p className="text-[#1C1B18]">{c.infoBeasiswa}</p>
+                            <p className="text-[#1C1B18] dark:text-[#F3F2EE]">{c.infoBeasiswa}</p>
                             {c.websiteUrl && (
                               <a
                                 href={c.websiteUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 hover:underline"
+                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline"
                               >
                                 {c.kontakPmb || 'Portal PMB Resmi'}
                                 <ExternalLink className="h-3 w-3" />
@@ -1880,7 +1880,7 @@ export function BimbinganKonselingView({
                               <button
                                 type="button"
                                 onClick={() => handleConsultCampus(c)}
-                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-teal-700 hover:bg-[#F4F3F0]"
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                               >
                                 <Building2 className="h-3 w-3" />
                                 Konsultasi
@@ -1890,7 +1890,7 @@ export function BimbinganKonselingView({
                                   <button
                                     type="button"
                                     onClick={() => openEditCampus(c)}
-                                    className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                                    className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                                     title="Sunting data kampus"
                                     aria-label="Sunting data kampus"
                                   >
@@ -1899,7 +1899,7 @@ export function BimbinganKonselingView({
                                   <button
                                     type="button"
                                     onClick={() => void onDeleteCampus(c.id)}
-                                    className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                                    className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                                     title="Hapus data kampus"
                                     aria-label="Hapus data kampus"
                                   >
@@ -1925,26 +1925,26 @@ export function BimbinganKonselingView({
         <div className="space-y-4">
           {!canManage ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-[#E7E5E0] bg-white p-6 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
-                  <Lock className="h-4 w-4 text-teal-700" />
+              <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-6 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  <Lock className="h-4 w-4 text-teal-700 dark:text-teal-400" />
                   Kerahasiaan Catatan Konseling Siswa
                 </div>
-                <p className="text-xs leading-relaxed text-[#4A4740]">
+                <p className="text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                   Catatan hasil sesi konseling bersifat rahasia profesional dan hanya dapat diakses oleh Guru BK dan Admin Sekolah. Siswa maupun orang tua dapat memantau status jadwal dan arahan konfirmasi pada daftar pengajuan di bawah ini atau langsung melalui Guru BK.
                 </p>
               </div>
 
-              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
-                <div className="border-b border-[#E7E5E0] bg-[#FAF9F7] px-4 py-3">
-                  <h3 className="text-xs font-semibold text-[#1C1B18]">
+              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
+                <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-4 py-3">
+                  <h3 className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Ringkasan Jadwal &amp; Tanggapan Pengajuan Konsultasi
                   </h3>
                 </div>
-                <div className="divide-y divide-[#E7E5E0]">
+                <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                   {scopedRequests.filter((r) => r.catatanKonselor || r.status !== 'Menunggu Konfirmasi')
                     .length === 0 ? (
-                    <p className="px-4 py-8 text-center text-xs text-[#6B675F]">
+                    <p className="px-4 py-8 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">
                       Belum ada tanggapan jadwal konsultasi yang diterbitkan.
                     </p>
                   ) : (
@@ -1953,16 +1953,16 @@ export function BimbinganKonselingView({
                       .map((r) => (
                         <div key={r.id} className="px-4 py-3.5 space-y-1">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-[#1C1B18]">
+                            <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                               {r.kode} · {r.namaSiswa} ({r.kelas})
                             </span>
-                            <span className="font-mono text-[11px] text-teal-700 tabular-nums">
+                            <span className="font-mono text-[11px] text-teal-700 dark:text-teal-400 tabular-nums">
                               {r.status} · {r.tanggalPilihan} ({r.jamPilihan})
                             </span>
                           </div>
-                          <p className="text-xs text-[#4A4740]">{r.judulKeluhan}</p>
+                          <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">{r.judulKeluhan}</p>
                           {r.catatanKonselor && (
-                            <p className="text-xs font-medium text-[#1C1B18]">
+                            <p className="text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                               Arahan Guru BK: {r.catatanKonselor}
                             </p>
                           )}
@@ -1976,7 +1976,7 @@ export function BimbinganKonselingView({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] dark:bg-[#252420] p-1">
                     {(['Semua', 'Pemantauan', 'Tindak Lanjut', 'Tuntas'] as const).map((st) => (
                       <button
                         key={st}
@@ -1984,8 +1984,8 @@ export function BimbinganKonselingView({
                         onClick={() => setNoteStatusFilter(st)}
                         className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                           noteStatusFilter === st
-                            ? 'bg-white text-[#1C1B18] shadow-xs'
-                            : 'text-[#6B675F] hover:text-[#1C1B18]'
+                            ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                            : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                         }`}
                       >
                         {st}
@@ -1999,7 +1999,7 @@ export function BimbinganKonselingView({
                     onChange={(e) =>
                       setNoteCategoryFilter(e.target.value as 'Semua' | CounselingCategory)
                     }
-                    className="rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+                    className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     <option value="Semua">Semua Bidang</option>
                     {COUNSELING_CATEGORIES.map((c) => (
@@ -2032,7 +2032,7 @@ export function BimbinganKonselingView({
                     });
                     setShowNoteForm(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Tambah Catatan Konsultasi
@@ -2042,10 +2042,10 @@ export function BimbinganKonselingView({
               {showNoteForm && (
                 <form
                   onSubmit={handleSaveNote}
-                  className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+                  className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
                 >
-                  <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-                    <h2 className="text-sm font-semibold text-[#1C1B18]">
+                  <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+                    <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                       {editingNoteId ? 'Sunting Catatan Konsultasi BK' : 'Catat Sesi Konseling Siswa'}
                     </h2>
                     <button
@@ -2054,7 +2054,7 @@ export function BimbinganKonselingView({
                         setShowNoteForm(false);
                         setEditingNoteId(null);
                       }}
-                      className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                      className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -2062,26 +2062,26 @@ export function BimbinganKonselingView({
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">Kode Catatan</label>
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Kode Catatan</label>
                       <input
                         type="text"
                         value={noteForm.kode}
                         onChange={(e) => setNoteForm((p) => ({ ...p, kode: e.target.value }))}
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">Tanggal Sesi *</label>
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Tanggal Sesi *</label>
                       <input
                         type="date"
                         required
                         value={noteForm.tanggal}
                         onChange={(e) => setNoteForm((p) => ({ ...p, tanggal: e.target.value }))}
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">Nama Siswa *</label>
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Nama Siswa *</label>
                       <input
                         type="text"
                         required
@@ -2089,7 +2089,7 @@ export function BimbinganKonselingView({
                         value={noteForm.namaSiswa}
                         onChange={(e) => handleNoteStudentNameChange(e.target.value)}
                         placeholder="Pilih atau ketik nama siswa"
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       />
                       <datalist id="bk-note-students-list">
                         {students.map((s) => (
@@ -2100,11 +2100,11 @@ export function BimbinganKonselingView({
                       </datalist>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">Kelas</label>
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Kelas</label>
                       <select
                         value={noteForm.kelas}
                         onChange={(e) => setNoteForm((p) => ({ ...p, kelas: e.target.value }))}
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       >
                         {classOptions.map((cls) => (
                           <option key={cls} value={cls}>
@@ -2115,7 +2115,7 @@ export function BimbinganKonselingView({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">Bidang</label>
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Bidang</label>
                       <select
                         value={noteForm.kategori}
                         onChange={(e) =>
@@ -2124,7 +2124,7 @@ export function BimbinganKonselingView({
                             kategori: e.target.value as CounselingCategory,
                           }))
                         }
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       >
                         {COUNSELING_CATEGORIES.map((c) => (
                           <option key={c} value={c}>
@@ -2135,7 +2135,7 @@ export function BimbinganKonselingView({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                         Jenis Layanan
                       </label>
                       <select
@@ -2146,7 +2146,7 @@ export function BimbinganKonselingView({
                             jenisLayanan: e.target.value as CounselingServiceType,
                           }))
                         }
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       >
                         {SERVICE_TYPES.map((t) => (
                           <option key={t} value={t}>
@@ -2157,11 +2157,11 @@ export function BimbinganKonselingView({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">Konselor BK</label>
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Konselor BK</label>
                       <select
                         value={noteForm.konselor}
                         onChange={(e) => setNoteForm((p) => ({ ...p, konselor: e.target.value }))}
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       >
                         {counselorChoices.map((c) => (
                           <option key={c} value={c}>
@@ -2172,7 +2172,7 @@ export function BimbinganKonselingView({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">Status</label>
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Status</label>
                       <select
                         value={noteForm.status}
                         onChange={(e) =>
@@ -2181,7 +2181,7 @@ export function BimbinganKonselingView({
                             status: e.target.value as CounselingNoteStatus,
                           }))
                         }
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       >
                         <option value="Pemantauan">Pemantauan</option>
                         <option value="Tindak Lanjut">Tindak Lanjut</option>
@@ -2191,7 +2191,7 @@ export function BimbinganKonselingView({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#4A4740]">
+                    <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                       Topik / Masalah Utama *
                     </label>
                     <input
@@ -2200,13 +2200,13 @@ export function BimbinganKonselingView({
                       value={noteForm.keluhanUtama}
                       onChange={(e) => setNoteForm((p) => ({ ...p, keluhanUtama: e.target.value }))}
                       placeholder="Ringkasan topik utama konseling"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                         Ringkasan Sesi &amp; Observasi Konselor
                       </label>
                       <textarea
@@ -2216,11 +2216,11 @@ export function BimbinganKonselingView({
                           setNoteForm((p) => ({ ...p, ringkasanSesi: e.target.value }))
                         }
                         placeholder="Catatan hasil wawancara/asesmen konseling..."
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4A4740]">
+                      <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                         Rencana Tindak Lanjut &amp; Komitmen
                       </label>
                       <textarea
@@ -2230,13 +2230,13 @@ export function BimbinganKonselingView({
                           setNoteForm((p) => ({ ...p, tindakLanjut: e.target.value }))
                         }
                         placeholder="Langkah lanjutan siswa, wali kelas, atau orang tua..."
-                        className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                        className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#4A4740]">
+                    <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                       Rekomendasi Kampus / Studi Lanjut (Opsional)
                     </label>
                     <input
@@ -2246,7 +2246,7 @@ export function BimbinganKonselingView({
                         setNoteForm((p) => ({ ...p, rekomendasiKampus: e.target.value }))
                       }
                       placeholder="Contoh: STEI-K ITB · Ilmu Komputer UI"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                     />
                   </div>
 
@@ -2257,14 +2257,14 @@ export function BimbinganKonselingView({
                         setShowNoteForm(false);
                         setEditingNoteId(null);
                       }}
-                      className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                      className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                      className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                     >
                       {submitting ? 'Menyimpan...' : 'Simpan Catatan'}
                     </button>
@@ -2273,13 +2273,13 @@ export function BimbinganKonselingView({
               )}
 
               {/* Notes Table */}
-              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+              <section className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
                 {filteredNotes.length === 0 ? (
                   <div className="px-6 py-12 text-center space-y-2">
-                    <p className="text-sm font-semibold text-[#1C1B18]">
+                    <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                       Belum ada catatan konsultasi pada periode atau filter ini
                     </p>
-                    <p className="text-xs text-[#6B675F]">
+                    <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                       Tambahkan catatan baru atau klik Catat Sesi dari daftar pengajuan siswa.
                     </p>
                   </div>
@@ -2287,7 +2287,7 @@ export function BimbinganKonselingView({
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                        <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                           <th className="px-4 py-3 whitespace-nowrap">Kode &amp; Tanggal</th>
                           <th className="px-4 py-3 whitespace-nowrap">Siswa &amp; Layanan</th>
                           <th className="px-4 py-3">Ringkasan Sesi</th>
@@ -2296,14 +2296,14 @@ export function BimbinganKonselingView({
                           <th className="px-4 py-3 text-right whitespace-nowrap print:hidden">Aksi</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E7E5E0]">
+                      <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                         {filteredNotes.map((n) => (
                           <tr key={n.id} className="transition-colors hover:bg-[#FAF9F7]/70">
                             <td className="px-4 py-3 align-top whitespace-nowrap">
-                              <p className="font-mono font-semibold text-[#1C1B18] tabular-nums">
+                              <p className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                                 {n.kode}
                               </p>
-                              <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                              <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                                 {n.tanggal}
                               </p>
                             </td>
@@ -2313,35 +2313,35 @@ export function BimbinganKonselingView({
                                 <button
                                   type="button"
                                   onClick={() => onOpenStudentProfile(n.namaSiswa)}
-                                  className="inline-flex items-center gap-1 font-semibold text-[#1C1B18] hover:text-teal-700 hover:underline text-left"
+                                  className="inline-flex items-center gap-1 font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:text-teal-700 dark:hover:text-teal-300 hover:underline text-left"
                                 >
                                   {n.namaSiswa}
-                                  <ContactRound className="h-3 w-3 text-[#6B675F]" />
+                                  <ContactRound className="h-3 w-3 text-[#6B675F] dark:text-[#A09C92]" />
                                 </button>
                               ) : (
-                                <p className="font-semibold text-[#1C1B18]">{n.namaSiswa}</p>
+                                <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{n.namaSiswa}</p>
                               )}
-                              <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                              <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                                 {n.kelas} · {n.kategori}
                               </p>
-                              <p className="mt-0.5 text-[11px] text-[#4A4740]">
+                              <p className="mt-0.5 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
                                 {n.jenisLayanan} · {n.konselor}
                               </p>
                             </td>
 
                             <td className="px-4 py-3 align-top min-w-[230px]">
-                              <p className="font-semibold text-[#1C1B18]">{n.keluhanUtama}</p>
+                              <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{n.keluhanUtama}</p>
                               {n.ringkasanSesi && (
-                                <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                                <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                                   {n.ringkasanSesi}
                                 </p>
                               )}
                             </td>
 
                             <td className="px-4 py-3 align-top min-w-[200px]">
-                              <p className="leading-relaxed text-[#1C1B18]">{n.tindakLanjut || '-'}</p>
+                              <p className="leading-relaxed text-[#1C1B18] dark:text-[#F3F2EE]">{n.tindakLanjut || '-'}</p>
                               {n.rekomendasiKampus && (
-                                <p className="mt-1 text-[11px] font-medium text-teal-700">
+                                <p className="mt-1 text-[11px] font-medium text-teal-700 dark:text-teal-400">
                                   Arah Kampus: {n.rekomendasiKampus}
                                 </p>
                               )}
@@ -2351,10 +2351,10 @@ export function BimbinganKonselingView({
                               <span
                                 className={`font-semibold ${
                                   n.status === 'Tuntas'
-                                    ? 'text-emerald-700'
+                                    ? 'text-emerald-700 dark:text-emerald-400'
                                     : n.status === 'Tindak Lanjut'
-                                      ? 'text-amber-700'
-                                      : 'text-teal-700'
+                                      ? 'text-amber-700 dark:text-amber-400'
+                                      : 'text-teal-700 dark:text-teal-400'
                                 }`}
                               >
                                 {n.status}
@@ -2366,7 +2366,7 @@ export function BimbinganKonselingView({
                                 <button
                                   type="button"
                                   onClick={() => openEditNote(n)}
-                                  className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                                  className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                                   title="Sunting catatan"
                                   aria-label="Sunting catatan"
                                 >
@@ -2375,7 +2375,7 @@ export function BimbinganKonselingView({
                                 <button
                                   type="button"
                                   onClick={() => void onDeleteNote(n.id)}
-                                  className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                                  className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                                   title="Hapus catatan"
                                   aria-label="Hapus catatan"
                                 >
@@ -2399,15 +2399,15 @@ export function BimbinganKonselingView({
       {effectiveTab === 'program' && (
         <div className="space-y-5">
           {/* Tim Guru BK */}
-          <section className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-3">
+          <section className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-3">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <HeartHandshake className="h-4 w-4 text-teal-700" />
-                <h2 className="text-sm font-semibold text-[#1C1B18]">
+                <HeartHandshake className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+                <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Tim Konselor &amp; Layanan Konsultasi Cepat BK
                 </h2>
               </div>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Ruang BK Lt. 1 Gedung SMA · Senin–Jumat 08:00–15:30 WIB
               </p>
             </div>
@@ -2416,12 +2416,12 @@ export function BimbinganKonselingView({
               {COUNSELOR_PROFILES.map((c) => (
                 <div
                   key={c.nama}
-                  className="flex flex-col justify-between gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-[#1C1B18]">{c.nama}</p>
-                    <p className="mt-0.5 text-xs text-[#4A4740]">{c.peran}</p>
-                    <p className="mt-1 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                    <p className="font-semibold text-sm text-[#1C1B18] dark:text-[#F3F2EE]">{c.nama}</p>
+                    <p className="mt-0.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">{c.peran}</p>
+                    <p className="mt-1 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                       {c.jadwal} · {c.noWa}
                     </p>
                   </div>
@@ -2433,7 +2433,7 @@ export function BimbinganKonselingView({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/65 whitespace-nowrap"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       Hubungi WA
@@ -2447,10 +2447,10 @@ export function BimbinganKonselingView({
           {/* Program BK Header + Add */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 Agenda Program BK, Minat Bakat &amp; Persiapan Studi Lanjut
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Klinik SNBP/SNBT, psikotes RIASEC, edufair alumni, dan parenting wali murid.
               </p>
             </div>
@@ -2458,7 +2458,7 @@ export function BimbinganKonselingView({
               <button
                 type="button"
                 onClick={() => setShowProgramForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0 print:hidden"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0 print:hidden"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Program BK
@@ -2469,21 +2469,21 @@ export function BimbinganKonselingView({
           {canManage && showProgramForm && (
             <form
               onSubmit={handleSaveProgram}
-              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+              className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
             >
-              <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-                <h3 className="text-sm font-semibold text-[#1C1B18]">Tambah Agenda Program BK</h3>
+              <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Tambah Agenda Program BK</h3>
                 <button
                   type="button"
                   onClick={() => setShowProgramForm(false)}
-                  className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                  className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Nama Program / Layanan BK *
                   </label>
                   <input
@@ -2492,17 +2492,17 @@ export function BimbinganKonselingView({
                     value={programForm.judul}
                     onChange={(e) => setProgramForm((p) => ({ ...p, judul: e.target.value }))}
                     placeholder="Contoh: Simulasi Try Out UTBK-SNBT & Klinik Pemilihan Prodi"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Jenis Layanan</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Jenis Layanan</label>
                   <select
                     value={programForm.jenis}
                     onChange={(e) =>
                       setProgramForm((p) => ({ ...p, jenis: e.target.value as BkProgramType }))
                     }
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   >
                     {BK_PROGRAM_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -2512,16 +2512,16 @@ export function BimbinganKonselingView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Sasaran</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Sasaran</label>
                   <input
                     type="text"
                     value={programForm.sasaran}
                     onChange={(e) => setProgramForm((p) => ({ ...p, sasaran: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                     Jadwal / Tanggal
                   </label>
                   <input
@@ -2531,40 +2531,40 @@ export function BimbinganKonselingView({
                       setProgramForm((p) => ({ ...p, tanggalAtauJadwal: e.target.value }))
                     }
                     placeholder="Sabtu, 13 Februari 2027 · 08:30 WIB"
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A4740]">Lokasi</label>
+                  <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Lokasi</label>
                   <input
                     type="text"
                     value={programForm.lokasi}
                     onChange={(e) => setProgramForm((p) => ({ ...p, lokasi: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">Deskripsi</label>
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Deskripsi</label>
                 <textarea
                   rows={2}
                   value={programForm.deskripsi}
                   onChange={(e) => setProgramForm((p) => ({ ...p, deskripsi: e.target.value }))}
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowProgramForm(false)}
-                  className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                  className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+                  className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                 >
                   Simpan Program
                 </button>
@@ -2573,11 +2573,11 @@ export function BimbinganKonselingView({
           )}
 
           {/* Program List Table */}
-          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
+          <section className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                  <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                     <th className="px-4 py-3 whitespace-nowrap">Kode &amp; Jenis</th>
                     <th className="px-4 py-3">Program &amp; Keterangan</th>
                     <th className="px-4 py-3 whitespace-nowrap">Jadwal &amp; Lokasi</th>
@@ -2587,35 +2587,35 @@ export function BimbinganKonselingView({
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E7E5E0]">
+                <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                   {filteredPrograms.map((p) => (
                     <tr key={p.id} className="transition-colors hover:bg-[#FAF9F7]/70">
                       <td className="px-4 py-3 align-top whitespace-nowrap">
-                        <p className="font-mono font-semibold text-[#1C1B18] tabular-nums">
+                        <p className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                           {p.kode}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-teal-700">{p.jenis}</p>
+                        <p className="mt-0.5 text-[11px] text-teal-700 dark:text-teal-400">{p.jenis}</p>
                       </td>
                       <td className="px-4 py-3 align-top min-w-[240px]">
-                        <p className="font-semibold text-[#1C1B18]">{p.judul}</p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740]">
+                        <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{p.judul}</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                           {p.deskripsi}
                         </p>
                       </td>
                       <td className="px-4 py-3 align-top min-w-[180px]">
-                        <p className="font-medium text-[#1C1B18]">{p.tanggalAtauJadwal}</p>
-                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{p.lokasi}</p>
-                        <p className="mt-0.5 text-[11px] text-[#6B675F]">PIC: {p.penanggungJawab}</p>
+                        <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{p.tanggalAtauJadwal}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{p.lokasi}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">PIC: {p.penanggungJawab}</p>
                       </td>
                       <td className="px-4 py-3 align-top whitespace-nowrap">
-                        <p className="text-[#1C1B18]">{p.sasaran}</p>
+                        <p className="text-[#1C1B18] dark:text-[#F3F2EE]">{p.sasaran}</p>
                         <p
                           className={`mt-0.5 font-semibold ${
                             p.status === 'Aktif'
-                              ? 'text-emerald-700'
+                              ? 'text-emerald-700 dark:text-emerald-400'
                               : p.status === 'Selesai'
-                                ? 'text-[#6B675F]'
-                                : 'text-teal-700'
+                                ? 'text-[#6B675F] dark:text-[#A09C92]'
+                                : 'text-teal-700 dark:text-teal-400'
                           }`}
                         >
                           {p.status}
@@ -2628,16 +2628,16 @@ export function BimbinganKonselingView({
                               <button
                                 type="button"
                                 onClick={() => void onUpdateProgram(p.id, { status: 'Selesai' })}
-                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                                className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                               >
-                                <Check className="h-3 w-3 text-emerald-700" />
+                                <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
                                 Selesai
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={() => void onDeleteProgram(p.id)}
-                              className="rounded p-1.5 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                              className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                               title="Hapus program"
                               aria-label="Hapus program"
                             >
@@ -2665,21 +2665,21 @@ export function BimbinganKonselingView({
           />
           <form
             onSubmit={handleSaveSchedule}
-            className="relative z-10 w-full max-w-md rounded-xl border border-[#E7E5E0] bg-white p-5 shadow-xl space-y-4"
+            className="relative z-10 w-full max-w-md rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 shadow-xl space-y-4"
           >
-            <div className="flex items-start justify-between gap-2 border-b border-[#E7E5E0] pb-3">
+            <div className="flex items-start justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Konfirmasi &amp; Jadwal Konsultasi
                 </h3>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   {schedulingRequest.namaSiswa} ({schedulingRequest.kelas}) · {schedulingRequest.kode}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSchedulingRequest(null)}
-                className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2687,7 +2687,7 @@ export function BimbinganKonselingView({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">Status</label>
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Status</label>
                 <select
                   value={scheduleDraft.status}
                   onChange={(e) =>
@@ -2696,7 +2696,7 @@ export function BimbinganKonselingView({
                       status: e.target.value as CounselingRequestStatus,
                     }))
                   }
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 >
                   <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
                   <option value="Dijadwalkan">Dijadwalkan</option>
@@ -2705,30 +2705,30 @@ export function BimbinganKonselingView({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">Tanggal Sesi</label>
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Tanggal Sesi</label>
                 <input
                   type="date"
                   value={scheduleDraft.tanggalPilihan}
                   onChange={(e) =>
                     setScheduleDraft((p) => ({ ...p, tanggalPilihan: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">Waktu Sesi</label>
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">Waktu Sesi</label>
                 <input
                   type="text"
                   value={scheduleDraft.jamPilihan}
                   onChange={(e) => setScheduleDraft((p) => ({ ...p, jamPilihan: e.target.value }))}
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A4740]">
+                <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                   Ruang BK / Link Meet
                 </label>
                 <input
@@ -2737,13 +2737,13 @@ export function BimbinganKonselingView({
                   onChange={(e) =>
                     setScheduleDraft((p) => ({ ...p, lokasiAtauLink: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4A4740]">
+              <label className="block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Pesan / Arahan untuk Siswa
               </label>
               <textarea
@@ -2753,7 +2753,7 @@ export function BimbinganKonselingView({
                   setScheduleDraft((p) => ({ ...p, catatanKonselor: e.target.value }))
                 }
                 placeholder="Tulis pesan konfirmasi atau berkas yang perlu dibawa saat sesi..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
 
@@ -2761,14 +2761,14 @@ export function BimbinganKonselingView({
               <button
                 type="button"
                 onClick={() => setSchedulingRequest(null)}
-                className="rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
               >
                 {submitting ? 'Menyimpan...' : 'Simpan Jadwal'}
               </button>

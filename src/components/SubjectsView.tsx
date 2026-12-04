@@ -35,18 +35,18 @@ const SUBJECT_CATEGORIES: SubjectCategory[] = [
 function getCategoryAccent(kelompok: SubjectCategory): string {
   switch (kelompok) {
     case 'Keagamaan':
-      return 'text-emerald-800';
+      return 'text-emerald-800 dark:text-emerald-300';
     case 'MIPA':
-      return 'text-teal-800';
+      return 'text-teal-800 dark:text-teal-300';
     case 'IPS':
-      return 'text-amber-800';
+      return 'text-amber-800 dark:text-amber-300';
     case 'Bahasa & Seni':
-      return 'text-sky-800';
+      return 'text-sky-800 dark:text-sky-300';
     case 'Kokurikuler P5':
-      return 'text-stone-700';
+      return 'text-stone-700 dark:text-[#D5D2CA]';
     case 'Wajib':
     default:
-      return 'text-[#1C1B18]';
+      return 'text-[#1C1B18] dark:text-[#F3F2EE]';
   }
 }
 
@@ -209,61 +209,61 @@ export function SubjectsView({
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-16 print:max-w-none print:space-y-4 print:pb-0">
       {/* Dedicated Print Header */}
-      <div className="hidden border-b-2 border-[#1C1B18] pb-3 print:block">
+      <div className="hidden border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 print:block">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
               {schoolName}
             </p>
-            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
               DATA MATA PELAJARAN KURIKULUM —{' '}
               {viewMode === 'tabel' ? 'TAMPILAN TABEL' : 'MATRIKS KELOMPOK'}
             </h1>
           </div>
-          <div className="text-right text-[11px] text-[#4A4740]">
-            <p className="font-semibold text-[#1C1B18]">Rekap Mapel, Beban JP &amp; KKM</p>
+          <div className="text-right text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Rekap Mapel, Beban JP &amp; KKM</p>
             <p className="mt-0.5 font-mono tabular-nums">
               {filtered.length} mata pelajaran · {totalJp} JP/minggu
             </p>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] pt-2 text-[11px] text-[#4A4740]">
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-2 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
           <span>
-            <strong className="text-[#1C1B18]">Kelompok:</strong> {kelompokFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Kelompok:</strong> {kelompokFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Tingkat:</strong> {tingkatFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Tingkat:</strong> {tingkatFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Guru Pengampu:</strong> {guruFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Guru Pengampu:</strong> {guruFilter}
           </span>
         </div>
       </div>
 
       {/* Screen Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F] tabular-nums">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92] tabular-nums">
             {filtered.length} mata pelajaran ditampilkan · {totalJp} total JP/minggu
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Data Pelajaran &amp; Kurikulum
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Kelola daftar mata pelajaran sekolah, kelompok kurikulum, beban jam pelajaran per minggu,
             guru pengampu, serta KKM, lalu unduh format CSV atau cetak hasil filter.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setViewMode('tabel')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'tabel'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Tampilan Tabel
@@ -273,8 +273,8 @@ export function SubjectsView({
               onClick={() => setViewMode('matriks')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'matriks'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Matriks Kelompok
@@ -286,7 +286,7 @@ export function SubjectsView({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Cetak {viewMode === 'tabel' ? 'Tabel' : 'Matriks'}
@@ -295,7 +295,7 @@ export function SubjectsView({
               <button
                 type="button"
                 onClick={() => exportSubjectsToCsv(filtered, 'data-pelajaran')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" />
                 Unduh CSV
@@ -315,7 +315,7 @@ export function SubjectsView({
               <button
                 type="button"
                 onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Data Pelajaran
@@ -329,48 +329,48 @@ export function SubjectsView({
       {canManage && showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-            <h2 className="text-sm font-semibold text-[#1C1B18]">Input Data Mata Pelajaran Baru</h2>
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+            <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Input Data Mata Pelajaran Baru</h2>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kode Mapel</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kode Mapel</label>
               <input
                 type="text"
                 value={formState.kode}
                 onChange={(e) => setFormState({ ...formState, kode: e.target.value })}
                 placeholder="Contoh: BIO-11"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Mata Pelajaran</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Mata Pelajaran</label>
               <input
                 type="text"
                 required
                 value={formState.namaPelajaran}
                 onChange={(e) => setFormState({ ...formState, namaPelajaran: e.target.value })}
                 placeholder="Contoh: Biologi Alam & Sains"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kelompok</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelompok</label>
               <select
                 value={formState.kelompok}
                 onChange={(e) =>
                   setFormState({ ...formState, kelompok: e.target.value as SubjectCategory })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {SUBJECT_CATEGORIES.map((k) => (
                   <option key={k} value={k}>
@@ -380,17 +380,17 @@ export function SubjectsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tingkat</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tingkat</label>
               <input
                 type="text"
                 value={formState.tingkat}
                 onChange={(e) => setFormState({ ...formState, tingkat: e.target.value })}
                 placeholder="Kelas 10 / Semua Tingkat"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">JP / Minggu</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">JP / Minggu</label>
               <input
                 type="number"
                 min={1}
@@ -398,29 +398,29 @@ export function SubjectsView({
                 onChange={(e) =>
                   setFormState({ ...formState, jpPerMinggu: Number(e.target.value) })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="lg:col-span-4">
-              <label className="block text-xs font-medium text-[#6B675F]">Guru Pengampu</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Guru Pengampu</label>
               <input
                 type="text"
                 required
                 value={formState.guruPengampu}
                 onChange={(e) => setFormState({ ...formState, guruPengampu: e.target.value })}
                 placeholder="Nama guru pengampu utama"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">KKM</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">KKM</label>
               <input
                 type="number"
                 min={50}
                 max={100}
                 value={formState.kkm}
                 onChange={(e) => setFormState({ ...formState, kkm: Number(e.target.value) })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
           </div>
@@ -428,7 +428,7 @@ export function SubjectsView({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Data Pelajaran'}
             </button>
@@ -437,16 +437,16 @@ export function SubjectsView({
       )}
 
       {/* Multi-Filter Bar */}
-      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
           <div className="relative lg:col-span-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode mapel, nama pelajaran, atau guru..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
             />
           </div>
 
@@ -454,7 +454,7 @@ export function SubjectsView({
             aria-label="Filter Kelompok Pelajaran"
             value={kelompokFilter}
             onChange={(e) => setKelompokFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-3"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-3"
           >
             <option value="Semua">Kelompok: Semua</option>
             {SUBJECT_CATEGORIES.map((k) => (
@@ -468,7 +468,7 @@ export function SubjectsView({
             aria-label="Filter Tingkat Kelas"
             value={tingkatFilter}
             onChange={(e) => setTingkatFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
           >
             {tingkatOptions.map((t) => (
               <option key={t} value={t}>
@@ -481,7 +481,7 @@ export function SubjectsView({
             aria-label="Filter Guru Pengampu"
             value={guruFilter}
             onChange={(e) => setGuruFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-3"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-3"
           >
             {guruOptions.map((g) => (
               <option key={g} value={g}>
@@ -492,7 +492,7 @@ export function SubjectsView({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             {['Semua', ...SUBJECT_CATEGORIES].map((cat) => (
               <button
                 key={cat}
@@ -500,8 +500,8 @@ export function SubjectsView({
                 onClick={() => setKelompokFilter(cat)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   kelompokFilter === cat
-                    ? 'bg-white text-[#1C1B18] shadow-sm'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 {cat === 'Semua' ? 'Semua Kelompok' : cat}
@@ -513,7 +513,7 @@ export function SubjectsView({
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-md border border-[#E7E5E0] px-3 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-3 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap shrink-0"
             >
               Reset Filter
             </button>
@@ -523,10 +523,10 @@ export function SubjectsView({
 
       {/* View Mode 1: Structured Table */}
       {viewMode === 'tabel' ? (
-        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
+        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
           <table className="w-full min-w-[820px] border-collapse text-left text-sm print:min-w-0 print:text-xs">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                 <th className="px-4 py-3 print:px-3 print:py-2">Kode</th>
                 <th className="px-4 py-3 print:px-3 print:py-2">Nama Mata Pelajaran</th>
                 <th className="px-4 py-3 print:px-3 print:py-2">Kelompok</th>
@@ -537,12 +537,12 @@ export function SubjectsView({
                 {canManage && <th className="px-4 py-3 text-right print:hidden">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5E0]">
+            <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
               {filtered.length === 0 ? (
                 <tr>
                   <td
                     colSpan={canManage ? 8 : 7}
-                    className="px-4 py-12 text-center text-sm text-[#6B675F]"
+                    className="px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]"
                   >
                     Tidak ada data mata pelajaran yang sesuai dengan filter saat ini.
                   </td>
@@ -551,7 +551,7 @@ export function SubjectsView({
                 filtered.map((item) => {
                   const isEditing = canManage && editingId === item.id;
                   return (
-                    <tr key={item.id} className="hover:bg-[#FAF9F7] break-inside-avoid">
+                    <tr key={item.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] break-inside-avoid">
                       {isEditing ? (
                         <>
                           <td className="px-3 py-2">
@@ -559,7 +559,7 @@ export function SubjectsView({
                               type="text"
                               value={editState.kode}
                               onChange={(e) => setEditState({ ...editState, kode: e.target.value })}
-                              className="w-24 rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs"
+                              className="w-24 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -569,7 +569,7 @@ export function SubjectsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, namaPelajaran: e.target.value })
                               }
-                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -581,7 +581,7 @@ export function SubjectsView({
                                   kelompok: e.target.value as SubjectCategory,
                                 })
                               }
-                              className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                             >
                               {SUBJECT_CATEGORIES.map((k) => (
                                 <option key={k} value={k}>
@@ -597,7 +597,7 @@ export function SubjectsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, tingkat: e.target.value })
                               }
-                              className="w-28 rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-28 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -607,7 +607,7 @@ export function SubjectsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, guruPengampu: e.target.value })
                               }
-                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                             />
                           </td>
                           <td className="px-3 py-2 text-right">
@@ -621,7 +621,7 @@ export function SubjectsView({
                                   jpPerMinggu: Number(e.target.value),
                                 })
                               }
-                              className="w-16 rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs text-right"
+                              className="w-16 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs text-right"
                             />
                           </td>
                           <td className="px-3 py-2 text-right">
@@ -633,14 +633,14 @@ export function SubjectsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, kkm: Number(e.target.value) })
                               }
-                              className="w-16 rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs text-right"
+                              className="w-16 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs text-right"
                             />
                           </td>
                           <td className="px-3 py-2 text-right whitespace-nowrap print:hidden">
                             <button
                               type="button"
                               onClick={() => saveEdit(item.id)}
-                              className="mr-1 rounded p-1.5 text-emerald-700 hover:bg-emerald-50"
+                              className="mr-1 rounded p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/65"
                               title="Simpan perubahan"
                             >
                               <Check className="h-3.5 w-3.5" />
@@ -648,7 +648,7 @@ export function SubjectsView({
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="rounded p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                              className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                               title="Batal"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -657,10 +657,10 @@ export function SubjectsView({
                         </>
                       ) : (
                         <>
-                          <td className="px-4 py-3 font-mono text-xs text-[#6B675F] whitespace-nowrap tabular-nums print:px-3 print:py-2">
+                          <td className="px-4 py-3 font-mono text-xs text-[#6B675F] dark:text-[#A09C92] whitespace-nowrap tabular-nums print:px-3 print:py-2">
                             {item.kode}
                           </td>
-                          <td className="px-4 py-3 text-xs font-semibold text-[#1C1B18] print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] print:px-3 print:py-2">
                             {item.namaPelajaran}
                           </td>
                           <td
@@ -670,16 +670,16 @@ export function SubjectsView({
                           >
                             {item.kelompok}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-xs text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap print:px-3 print:py-2">
                             {item.tingkat}
                           </td>
-                          <td className="px-4 py-3 text-xs font-medium text-[#1C1B18] print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] print:px-3 print:py-2">
                             {item.guruPengampu}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono text-xs text-[#1C1B18] whitespace-nowrap tabular-nums print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-right font-mono text-xs text-[#1C1B18] dark:text-[#F3F2EE] whitespace-nowrap tabular-nums print:px-3 print:py-2">
                             {item.jpPerMinggu} JP
                           </td>
-                          <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-[#4A4740] whitespace-nowrap tabular-nums print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap tabular-nums print:px-3 print:py-2">
                             {item.kkm}
                           </td>
                           {canManage && (
@@ -687,7 +687,7 @@ export function SubjectsView({
                               <button
                                 type="button"
                                 onClick={() => startEdit(item)}
-                                className="mr-1 rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                                className="mr-1 rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                                 title="Sunting data pelajaran"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -695,7 +695,7 @@ export function SubjectsView({
                               <button
                                 type="button"
                                 onClick={() => onDeleteSubject(item.id)}
-                                className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                                className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 title="Hapus data pelajaran"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -719,7 +719,7 @@ export function SubjectsView({
           }`}
         >
           {visibleCategories.length === 0 ? (
-            <div className="col-span-full rounded-xl border border-[#E7E5E0] bg-white px-4 py-12 text-center text-sm text-[#6B675F]">
+            <div className="col-span-full rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
               Tidak ada data mata pelajaran yang sesuai dengan filter saat ini.
             </div>
           ) : (
@@ -728,32 +728,32 @@ export function SubjectsView({
               return (
                 <div
                   key={cat}
-                  className="flex flex-col rounded-xl border border-[#E7E5E0] bg-white print:rounded-md print:border-[#D6D3CB]"
+                  className="flex flex-col rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:rounded-md print:border-[#D6D3CB]"
                 >
-                  <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-[#F4F3F0] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
-                    <h2 className="text-xs font-semibold text-[#1C1B18]">{cat}</h2>
-                    <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
+                    <h2 className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{cat}</h2>
+                    <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                       {items.length} mapel
                     </span>
                   </div>
-                  <div className="flex-1 divide-y divide-[#E7E5E0] p-2 print:p-1.5">
+                  <div className="flex-1 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] p-2 print:p-1.5">
                     {items.map((item) => (
                       <div
                         key={item.id}
                         className="p-2.5 space-y-1 break-inside-avoid print:p-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-mono font-semibold text-[#4A4740] whitespace-nowrap">
+                          <span className="font-mono font-semibold text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap">
                             {item.kode}
                           </span>
-                          <span className="font-mono text-[#6B675F] tabular-nums">
+                          <span className="font-mono text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                             {item.jpPerMinggu} JP · KKM {item.kkm}
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-[#1C1B18] print:text-[11px]">
+                        <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] print:text-[11px]">
                           {item.namaPelajaran}
                         </p>
-                        <p className="text-[11px] text-[#4A4740] print:text-[10px]">
+                        <p className="text-[11px] text-[#4A4740] dark:text-[#D5D2CA] print:text-[10px]">
                           {item.tingkat} · {item.guruPengampu}
                         </p>
                       </div>

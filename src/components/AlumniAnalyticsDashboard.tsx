@@ -223,12 +223,12 @@ export function AlumniAnalyticsDashboard({
       g.append('circle')
         .attr('r', (radius + innerRadius) / 2)
         .attr('fill', 'none')
-        .attr('stroke', '#E7E5E0')
+        .attr('stroke', 'var(--chart-grid)')
         .attr('stroke-width', radius - innerRadius);
       g.append('text')
         .attr('text-anchor', 'middle')
         .attr('dy', '0.35em')
-        .attr('fill', '#6B675F')
+        .attr('fill', 'var(--chart-muted)')
         .style('font-size', '12px')
         .text('Tidak ada data');
       return;
@@ -309,7 +309,7 @@ export function AlumniAnalyticsDashboard({
     g.append('text')
       .attr('text-anchor', 'middle')
       .attr('y', -4)
-      .attr('fill', '#1C1B18')
+      .attr('fill', 'var(--chart-ink)')
       .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
       .style('font-size', '22px')
       .style('font-weight', '700')
@@ -318,7 +318,7 @@ export function AlumniAnalyticsDashboard({
     g.append('text')
       .attr('text-anchor', 'middle')
       .attr('y', 16)
-      .attr('fill', '#6B675F')
+      .attr('fill', 'var(--chart-muted)')
       .style('font-size', '11px')
       .style('font-weight', '500')
       .text(
@@ -348,7 +348,7 @@ export function AlumniAnalyticsDashboard({
         .attr('x', width / 2)
         .attr('y', height / 2)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#6B675F')
+        .attr('fill', 'var(--chart-muted)')
         .style('font-size', '12px')
         .text('Belum ada data angkatan pada filter ini.');
       return;
@@ -377,7 +377,7 @@ export function AlumniAnalyticsDashboard({
       .attr('x2', innerWidth)
       .attr('y1', (d) => y(d))
       .attr('y2', (d) => y(d))
-      .attr('stroke', '#ECE9E2')
+      .attr('stroke', 'var(--chart-grid-soft)')
       .attr('stroke-dasharray', '2,2');
 
     const yAxis = d3
@@ -390,7 +390,7 @@ export function AlumniAnalyticsDashboard({
     yAxisGroup.select('.domain').remove();
     yAxisGroup
       .selectAll('text')
-      .attr('fill', '#6B675F')
+      .attr('fill', 'var(--chart-muted)')
       .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
       .style('font-size', '10.5px');
 
@@ -477,7 +477,7 @@ export function AlumniAnalyticsDashboard({
       .attr('x', (d) => (x(d.year) || 0) + x.bandwidth() / 2)
       .attr('y', (d) => y(d.total) - 6)
       .attr('text-anchor', 'middle')
-      .attr('fill', '#1C1B18')
+      .attr('fill', 'var(--chart-ink)')
       .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
       .style('font-size', '11px')
       .style('font-weight', '700')
@@ -491,11 +491,11 @@ export function AlumniAnalyticsDashboard({
       .append('g')
       .attr('transform', `translate(0, ${innerHeight})`)
       .call(xAxis);
-    xAxisGroup.select('.domain').attr('stroke', '#E7E5E0');
+    xAxisGroup.select('.domain').attr('stroke', 'var(--chart-grid)');
     xAxisGroup
       .selectAll('text')
       .attr('dy', '1.2em')
-      .attr('fill', '#1C1B18')
+      .attr('fill', 'var(--chart-ink)')
       .style('font-size', '11px')
       .style('font-weight', '600');
   }, [yearData, activePathwayKeys, yearChartWidth, hoveredYear, yearFilter, onSelectYear]);
@@ -529,7 +529,7 @@ export function AlumniAnalyticsDashboard({
         .attr('x', width / 2)
         .attr('y', height / 2)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#6B675F')
+        .attr('fill', 'var(--chart-muted)')
         .style('font-size', '12px')
         .text('Belum ada data kampus tujuan.');
       return;
@@ -569,7 +569,7 @@ export function AlumniAnalyticsDashboard({
       .attr('width', innerWidth)
       .attr('height', y.bandwidth())
       .attr('rx', 4)
-      .attr('fill', '#F4F3F0');
+      .attr('fill', 'var(--chart-track)');
 
     // Data fill bar
     rows
@@ -580,7 +580,7 @@ export function AlumniAnalyticsDashboard({
       .attr('height', y.bandwidth())
       .attr('rx', 4)
       .attr('fill', (d) =>
-        campusFilter === d.kampus || hoveredCampus === d.kampus ? '#1C1B18' : '#0F766E'
+        campusFilter === d.kampus || hoveredCampus === d.kampus ? 'var(--chart-ink)' : '#0F766E'
       )
       .attr('opacity', (d) =>
         campusFilter !== 'Semua' && campusFilter !== d.kampus ? 0.4 : 0.92
@@ -592,7 +592,7 @@ export function AlumniAnalyticsDashboard({
       .attr('x', -10)
       .attr('y', (d) => (y(d.kampus) || 0) + y.bandwidth() / 2 + 4)
       .attr('text-anchor', 'end')
-      .attr('fill', '#1C1B18')
+      .attr('fill', 'var(--chart-ink)')
       .style('font-size', '11.5px')
       .style('font-weight', '600')
       .text((d) => {
@@ -606,7 +606,7 @@ export function AlumniAnalyticsDashboard({
       .attr('x', innerWidth + 8)
       .attr('y', (d) => (y(d.kampus) || 0) + y.bandwidth() / 2 + 4)
       .attr('text-anchor', 'start')
-      .attr('fill', '#4A4740')
+      .attr('fill', 'var(--chart-secondary)')
       .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
       .style('font-size', '11px')
       .style('font-weight', '600')
@@ -618,31 +618,31 @@ export function AlumniAnalyticsDashboard({
   return (
     <section
       aria-labelledby="alumni-analytics-heading"
-      className="rounded-xl border border-[#E7E5E0] bg-white print:hidden"
+      className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:hidden"
     >
       {/* Dashboard Top Bar */}
-      <div className="flex flex-col justify-between gap-3 border-b border-[#E7E5E0] p-5 sm:flex-row sm:items-center sm:px-6">
+      <div className="flex flex-col justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] p-5 sm:flex-row sm:items-center sm:px-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#6B675F]">
-            <BarChart3 className="h-3.5 w-3.5 text-teal-700" />
+          <div className="flex items-center gap-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
+            <BarChart3 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
             <span>Dashboard Analitik Alumni · Khusus Guru &amp; Admin</span>
           </div>
           <h2
             id="alumni-analytics-heading"
-            className="mt-1 font-serif text-lg font-bold text-[#1C1B18] sm:text-xl"
+            className="mt-1 font-serif text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-xl"
           >
             Visualisasi Sebaran Lulusan, Jalur Masuk &amp; Perguruan Tinggi
           </h2>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1 self-start sm:self-auto">
+        <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setScope('filtered')}
             className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               scope === 'filtered'
-                ? 'bg-white text-[#1C1B18] shadow-sm'
-                : 'text-[#6B675F] hover:text-[#1C1B18]'
+                ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
             }`}
           >
             Sesuai Filter ({filteredAlumni.length})
@@ -652,8 +652,8 @@ export function AlumniAnalyticsDashboard({
             onClick={() => setScope('all')}
             className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               scope === 'all'
-                ? 'bg-white text-[#1C1B18] shadow-sm'
-                : 'text-[#6B675F] hover:text-[#1C1B18]'
+                ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
             }`}
           >
             Semua Angkatan ({allAlumni.length})
@@ -662,43 +662,43 @@ export function AlumniAnalyticsDashboard({
       </div>
 
       {/* 4-Metric Summary Strip */}
-      <div className="grid grid-cols-2 divide-y divide-[#E7E5E0] border-b border-[#E7E5E0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-2 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] border-b border-[#E7E5E0] dark:border-[#2C2B27] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Total Alumni Tercatat</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Total Alumni Tercatat</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {summary.total}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F] font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
             {summary.majors} variasi program studi
           </p>
         </div>
 
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Sebaran Perguruan Tinggi</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-teal-800 tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Sebaran Perguruan Tinggi</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-teal-800 dark:text-teal-300 tabular-nums">
             {summary.campuses}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F]">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             kampus dalam &amp; luar negeri
           </p>
         </div>
 
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Diterima di PTN &amp; Kedinasan</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Diterima di PTN &amp; Kedinasan</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {summary.ptnPct}%
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F] font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
             {summary.ptnKedinasanCount} dari {summary.total} lulusan
           </p>
         </div>
 
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Angkatan Dominan</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Angkatan Dominan</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {summary.topYear}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F] font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
             {summary.topYearCount} alumni terdata
           </p>
         </div>
@@ -706,13 +706,13 @@ export function AlumniAnalyticsDashboard({
 
       {dataset.length === 0 ? (
         <div className="p-8 text-center">
-          <p className="text-sm font-medium text-[#1C1B18]">
+          <p className="text-sm font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
             Belum ada data alumni pada kombinasi filter saat ini.
           </p>
           <button
             type="button"
             onClick={onResetFilters}
-            className="mt-3 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+            className="mt-3 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
           >
             Reset Filter Alumni
           </button>
@@ -720,14 +720,14 @@ export function AlumniAnalyticsDashboard({
       ) : (
         <>
           {/* Row 1: Pathway Donut + Cohort Stacked Bar */}
-          <div className="grid divide-y divide-[#E7E5E0] border-b border-[#E7E5E0] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+          <div className="grid divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] border-b border-[#E7E5E0] dark:border-[#2C2B27] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
             {/* Left: D3 Donut Jalur Masuk */}
             <div className="p-5 sm:p-6 lg:col-span-5 space-y-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Proporsi Jalur Penerimaan
                 </h3>
-                <p className="text-xs text-[#6B675F]">
+                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Klik segmen atau legenda untuk menyaring tabel alumni berdasarkan jalur.
                 </p>
               </div>
@@ -742,7 +742,7 @@ export function AlumniAnalyticsDashboard({
                   />
                   {donutTooltip && (
                     <div
-                      className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md border border-[#D6D3CB] bg-[#1C1B18] px-2.5 py-1.5 text-[11px] text-white shadow-md whitespace-nowrap"
+                      className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#1C1B18] dark:bg-[#252420] px-2.5 py-1.5 text-[11px] text-white shadow-md whitespace-nowrap"
                       style={{ left: donutTooltip.x, top: Math.max(24, donutTooltip.y - 8) }}
                     >
                       <span className="font-semibold">{donutTooltip.slice.jalur}:</span>{' '}
@@ -767,20 +767,20 @@ export function AlumniAnalyticsDashboard({
                         }
                         className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
                           isSelected
-                            ? 'bg-[#F4F3F0] font-semibold'
-                            : 'hover:bg-[#FAF9F7]'
+                            ? 'bg-[#F4F3F0] dark:bg-[#252420] font-semibold'
+                            : 'hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                         }`}
                       >
-                        <span className="flex items-center gap-2 truncate text-[#1C1B18]">
+                        <span className="flex items-center gap-2 truncate text-[#1C1B18] dark:text-[#F3F2EE]">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-xs"
                             style={{ backgroundColor: slice.color }}
                           />
                           <span className="truncate">{slice.jalur}</span>
                         </span>
-                        <span className="font-mono tabular-nums text-[#4A4740] shrink-0">
-                          <span className="font-semibold text-[#1C1B18]">{slice.count}</span>{' '}
-                          <span className="text-[#6B675F]">({slice.percentage}%)</span>
+                        <span className="font-mono tabular-nums text-[#4A4740] dark:text-[#D5D2CA] shrink-0">
+                          <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{slice.count}</span>{' '}
+                          <span className="text-[#6B675F] dark:text-[#A09C92]">({slice.percentage}%)</span>
                         </span>
                       </button>
                     );
@@ -792,10 +792,10 @@ export function AlumniAnalyticsDashboard({
             {/* Right: D3 Stacked Bar Angkatan */}
             <div className="p-5 sm:p-6 lg:col-span-7 space-y-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Tren Lulusan per Angkatan &amp; Jalur
                 </h3>
-                <p className="text-xs text-[#6B675F]">
+                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Klik batang angkatan untuk menyaring tabel alumni berdasarkan tahun lulusan.
                 </p>
               </div>
@@ -809,7 +809,7 @@ export function AlumniAnalyticsDashboard({
                 />
                 {hoveredYear && yearTooltipPos && (
                   <div
-                    className="pointer-events-none absolute z-20 w-52 rounded-lg border border-[#D6D3CB] bg-[#1C1B18] p-2.5 text-[11px] text-white shadow-lg"
+                    className="pointer-events-none absolute z-20 w-52 rounded-lg border border-[#D6D3CB] dark:border-[#3A3833] bg-[#1C1B18] dark:bg-[#252420] p-2.5 text-[11px] text-white shadow-lg"
                     style={{
                       left: Math.min(
                         Math.max(8, yearTooltipPos.x - 104),
@@ -840,10 +840,10 @@ export function AlumniAnalyticsDashboard({
           <div className="p-5 sm:p-6 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Kampus / Perguruan Tinggi Tujuan Teratas
                 </h3>
-                <p className="text-xs text-[#6B675F]">
+                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Klik nama atau batang kampus untuk menampilkan daftar alumni dari kampus tersebut.
                 </p>
               </div>
@@ -851,7 +851,7 @@ export function AlumniAnalyticsDashboard({
                 <button
                   type="button"
                   onClick={() => onSelectCampus('Semua')}
-                  className="text-xs font-semibold text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                  className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                 >
                   Tampilkan Semua Kampus →
                 </button>

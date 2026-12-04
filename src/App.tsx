@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Lock, Menu, X } from 'lucide-react';
+import { Bell, Lock, Menu, Moon, Sun, X } from 'lucide-react';
 import { ActivityTableView } from './components/ActivityTableView';
 import { AdminModuleManager } from './components/AdminModuleManager';
 import { AlumniView } from './components/AlumniView';
@@ -10,6 +10,7 @@ import { CodeRegistryView } from './components/CodeRegistryView';
 import { CompetitionsView } from './components/CompetitionsView';
 import { DataKampusView } from './components/DataKampusView';
 import { DataOpdView } from './components/DataOpdView';
+import { DataPindahanView } from './components/DataPindahanView';
 import { DataPmView } from './components/DataPmView';
 import { DataUjianView } from './components/DataUjianView';
 import { DiknasCalendarView } from './components/DiknasCalendarView';
@@ -78,6 +79,7 @@ import type {
   StudentAttendanceItem,
   StudentDisciplineItem,
   StudentItem,
+  StudentTransferItem,
   StudentWorkItem,
   SubjectItem,
   TahsinTahfizItem,
@@ -98,6 +100,7 @@ const PAGE_LABELS: Record<PageId, string> = {
   'data-alumni': 'Data Alumni',
   'data-opd': 'Data OPD',
   'data-siswa': 'Data Siswa',
+  'data-pindahan': 'Data Pindahan',
   'profil-siswa': 'Profil Siswa',
   'data-guru': 'Data Guru & Staf',
   'data-kelas': 'Data Kelas',
@@ -133,6 +136,27 @@ export default function App() {
   const [activePage, setActivePage] = useState<PageId>('beranda');
   const [role, setRole] = useState<UserRole>('siswa');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
+        return 'dark';
+      }
+      return typeof window !== 'undefined' && window.localStorage.getItem('portal_theme') === 'dark'
+        ? 'dark'
+        : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      window.localStorage.setItem('portal_theme', theme);
+    } catch {
+      // Ignore storage failures
+    }
+  }, [theme]);
 
   // Global selected academic period ID
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(
@@ -154,6 +178,8 @@ export default function App() {
   const [preselectedProfileStudentId, setPreselectedProfileStudentId] = useState<string | null>(
     null
   );
+  const [preselectedTransferId, setPreselectedTransferId] = useState<string | null>(null);
+  const [highlightedStudentId, setHighlightedStudentId] = useState<string | null>(null);
   const [peekActivityId, setPeekActivityId] = useState<string | null>(null);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<GalleryItem | null>(null);
 
@@ -364,6 +390,7 @@ export default function App() {
       nextRole !== 'guru' &&
       (activePage === 'data-opd' ||
         activePage === 'data-siswa' ||
+        activePage === 'data-pindahan' ||
         activePage === 'profil-siswa' ||
         activePage === 'data-guru' ||
         activePage === 'data-pelatihan-guru' ||
@@ -1428,6 +1455,48 @@ export default function App() {
     await fetchPortal();
   }
 
+  async function addStudentTransfer(
+    payload: Omit<StudentTransferItem, 'id' | 'createdAt'>
+  ): Promise<StudentTransferItem | void> {
+    const res = await fetch('/api/transfers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menambahkan data pindahan siswa.')
+      );
+    }
+    const created = (await res.json()) as StudentTransferItem;
+    await fetchPortal();
+    return created;
+  }
+
+  async function updateStudentTransfer(id: string, patch: Partial<StudentTransferItem>) {
+    const res = await fetch(`/api/transfers/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal memperbarui data pindahan siswa.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function deleteStudentTransfer(id: string) {
+    const res = await fetch(`/api/transfers/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menghapus data pindahan siswa.')
+      );
+    }
+    await fetchPortal();
+  }
+
   async function addBlock(payload: Partial<NotionModuleBlock>) {
     const res = await fetch('/api/blocks', {
       method: 'POST',
@@ -1514,6 +1583,18 @@ export default function App() {
     setActivePage('profil-siswa');
   }
 
+  function handleOpenTransferRecord(transferIdOrStudent: string) {
+    if (!canAccessStaffMenus) return;
+    setPreselectedTransferId(transferIdOrStudent);
+    setActivePage('data-pindahan');
+  }
+
+  function handleOpenStudentInDataSiswa(studentIdOrName: string) {
+    if (!canAccessStaffMenus) return;
+    setHighlightedStudentId(studentIdOrName);
+    setActivePage('data-siswa');
+  }
+
   function handleNavigateFromExam(page: PageId, activityId?: string) {
     if (activityId) {
       const targetAct = portal.activities.find((a) => a.id === activityId);
@@ -1530,7 +1611,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] text-[#1C1B18] print:h-auto print:overflow-visible print:bg-white">
+    <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] dark:bg-[#141412] text-[#1C1B18] dark:text-[#F3F2EE] print:h-auto print:overflow-visible print:bg-white">
       <NotionSidebar
         settings={portal.settings}
         academicPeriods={portal.academicPeriods}
@@ -1552,28 +1633,28 @@ export default function App() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible">
-        {/* Top Bar Contract: Breadcrumb + Global Period Selector (Zone 1) — Nav Links (Zone 2) — 1 Primary Action (Zone 3) */}
-        <header className="flex items-center justify-between gap-8 border-b border-[#E7E5E0] bg-white px-4 py-3 sm:px-6 print:hidden">
+        {/* Top Bar Contract: Breadcrumb + Global Period Selector (Zone 1) — Nav Links (Zone 2) — Actions (Zone 3) */}
+        <header className="flex items-center justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-4 py-3 sm:px-6 print:hidden">
           <div className="flex min-w-0 items-center gap-2.5 text-sm">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="rounded-md p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] lg:hidden"
+              className="rounded-md p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#252420] lg:hidden"
               aria-label="Buka menu navigasi"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="hidden truncate font-medium text-[#6B675F] sm:inline whitespace-nowrap">
+            <span className="hidden truncate font-medium text-[#6B675F] dark:text-[#A09C92] sm:inline whitespace-nowrap">
               {portal.settings.schoolName}
             </span>
-            <span className="hidden text-[#9E9A90] sm:inline" aria-hidden="true">
+            <span className="hidden text-[#9E9A90] dark:text-[#78746C] sm:inline" aria-hidden="true">
               /
             </span>
             <select
               aria-label="Pilih Tahun Ajaran dan Semester"
               value={selectedPeriod.id}
               onChange={(e) => setSelectedPeriodId(e.target.value)}
-              className="max-w-[230px] truncate rounded-md border border-[#E7E5E0] bg-[#FAF9F7] px-2.5 py-1 text-xs font-semibold text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none whitespace-nowrap shrink-0"
+              className="max-w-[230px] truncate rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none whitespace-nowrap shrink-0"
             >
               {portal.academicPeriods.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -1581,61 +1662,61 @@ export default function App() {
                 </option>
               ))}
             </select>
-            <span className="text-[#9E9A90]" aria-hidden="true">
+            <span className="text-[#9E9A90] dark:text-[#78746C]" aria-hidden="true">
               /
             </span>
-            <span className="truncate font-semibold text-[#1C1B18] whitespace-nowrap">
+            <span className="truncate font-semibold text-[#1C1B18] dark:text-[#F3F2EE] whitespace-nowrap">
               {PAGE_LABELS[activePage]}
             </span>
           </div>
 
-          <nav className="hidden xl:flex items-center gap-5 text-sm font-medium text-[#4A4740]">
+          <nav className="hidden xl:flex items-center gap-5 text-sm font-medium text-[#4A4740] dark:text-[#D5D2CA]">
             <button
               type="button"
               onClick={() => setActivePage('kaldik')}
-              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+              className="hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
             >
               Kaldik
             </button>
             <button
               type="button"
               onClick={() => setActivePage('jadwal-pelajaran')}
-              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+              className="hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
             >
               Pelajaran
             </button>
             <button
               type="button"
               onClick={() => setActivePage('tahsin-tahfiz')}
-              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+              className="hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
             >
               Data Tahfiz
             </button>
             <button
               type="button"
               onClick={() => setActivePage('data-alumni')}
-              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+              className="hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
             >
               Alumni
             </button>
             <button
               type="button"
               onClick={() => setActivePage('tabel-kegiatan')}
-              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+              className="hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
             >
               Kegiatan
             </button>
             <button
               type="button"
               onClick={() => setActivePage('unduh-arsip')}
-              className="hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+              className="hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
             >
               Unduh Arsip
             </button>
             <button
               type="button"
               onClick={handleOpenNotifDrawer}
-              className="inline-flex items-center gap-1.5 hover:text-[#1C1B18] hover:underline whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] hover:underline whitespace-nowrap shrink-0"
             >
               <Bell className="h-3.5 w-3.5" />
               Notifikasi{unreadCount > 0 ? ` (${unreadCount})` : ''}
@@ -1645,8 +1726,22 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Ubah ke tampilan terang' : 'Ubah ke tampilan gelap'}
+              title={theme === 'dark' ? 'Tampilan Terang' : 'Tampilan Gelap'}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#22211E] px-2.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B27] transition-colors whitespace-nowrap shrink-0"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-[#4A4740]" />
+              )}
+              <span className="hidden sm:inline">{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+            </button>
+            <button
+              type="button"
               onClick={handleOpenNotifDrawer}
-              className="rounded-md border border-[#E7E5E0] p-2 text-[#4A4740] hover:bg-[#F4F3F0] xl:hidden"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] p-2 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#252420] xl:hidden"
               aria-label="Buka notifikasi real-time"
             >
               <Bell className="h-4 w-4" />
@@ -1656,7 +1751,7 @@ export default function App() {
               onClick={() =>
                 isAdmin ? setActivePage('admin-modul') : setActivePage('pendaftaran')
               }
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
             >
               {isAdmin ? 'Kelola Modul & TA' : 'Daftar Kegiatan'}
             </button>
@@ -1667,14 +1762,14 @@ export default function App() {
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 print:overflow-visible print:p-0">
           {loading ? (
             <div className="mx-auto max-w-5xl space-y-4">
-              <div className="h-52 animate-pulse rounded-xl bg-[#EAE7DF]" />
+              <div className="h-52 animate-pulse rounded-xl bg-[#EAE7DF] dark:bg-[#252420]" />
               <div className="grid grid-cols-4 gap-3">
-                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF]" />
-                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF]" />
-                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF]" />
-                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF]" />
+                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF] dark:bg-[#252420]" />
+                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF] dark:bg-[#252420]" />
+                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF] dark:bg-[#252420]" />
+                <div className="h-24 animate-pulse rounded-lg bg-[#EAE7DF] dark:bg-[#252420]" />
               </div>
-              <div className="h-64 animate-pulse rounded-xl bg-[#EAE7DF]" />
+              <div className="h-64 animate-pulse rounded-xl bg-[#EAE7DF] dark:bg-[#252420]" />
             </div>
           ) : (
             <>
@@ -1820,6 +1915,26 @@ export default function App() {
                   onAddStudent={addStudent}
                   onUpdateStudent={updateStudent}
                   onDeleteStudent={deleteStudent}
+                  onOpenStudentProfile={handleOpenStudentProfile}
+                  onOpenTransferRecord={handleOpenTransferRecord}
+                  highlightedStudentId={highlightedStudentId}
+                  onClearHighlightedStudent={() => setHighlightedStudentId(null)}
+                />
+              )}
+
+              {activePage === 'data-pindahan' && canAccessStaffMenus && (
+                <DataPindahanView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  transfers={portal.studentTransfers || []}
+                  students={portal.students || []}
+                  canManage={canAccessStaffMenus}
+                  preselectedTransferId={preselectedTransferId}
+                  onClearPreselectedTransfer={() => setPreselectedTransferId(null)}
+                  onAddTransfer={addStudentTransfer}
+                  onUpdateTransfer={updateStudentTransfer}
+                  onDeleteTransfer={deleteStudentTransfer}
+                  onOpenStudentInDataSiswa={handleOpenStudentInDataSiswa}
                   onOpenStudentProfile={handleOpenStudentProfile}
                 />
               )}
@@ -2231,24 +2346,24 @@ export default function App() {
       {liveToast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 w-full max-w-sm rounded-xl border border-[#D6D3CB] bg-white p-4 shadow-lg"
+          className="fixed bottom-5 right-5 z-50 w-full max-w-sm rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-4 shadow-lg"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-teal-700">
+              <p className="text-[11px] font-semibold text-teal-700 dark:text-teal-400">
                 Notifikasi Jadwal Real-Time · {liveToast.targetAudience}
               </p>
-              <p className="mt-1 text-sm font-semibold text-[#1C1B18]">
+              <p className="mt-1 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {liveToast.judul}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#4A4740]">
+              <p className="mt-1 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                 {liveToast.pesan}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setLiveToast(null)}
-              className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+              className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#252420]"
               aria-label="Tutup notifikasi"
             >
               <X className="h-4 w-4" />
@@ -2261,7 +2376,7 @@ export default function App() {
                 setLiveToast(null);
                 handleOpenNotifDrawer();
               }}
-              className="text-xs font-semibold text-teal-700 hover:underline"
+              className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
             >
               Buka Semua Notifikasi
             </button>
@@ -2273,7 +2388,7 @@ export default function App() {
       {adminModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-black/35"
+            className="fixed inset-0 bg-black/35 dark:bg-black/60"
             onClick={() => setAdminModalOpen(false)}
             aria-hidden="true"
           />
@@ -2282,35 +2397,35 @@ export default function App() {
               e.preventDefault();
               verifyAdminPin(adminPin);
             }}
-            className="relative z-10 w-full max-w-sm rounded-xl border border-[#E7E5E0] bg-white p-6 shadow-xl space-y-4"
+            className="relative z-10 w-full max-w-sm rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-[#1C1B18]" />
-                <h2 className="text-base font-semibold text-[#1C1B18]">
+                <Lock className="h-4 w-4 text-[#1C1B18] dark:text-[#F3F2EE]" />
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Masuk Mode Admin Sekolah
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setAdminModalOpen(false)}
-                className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#252420]"
                 aria-label="Tutup modal"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-xs leading-relaxed text-[#4A4740]">
+            <p className="text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
               Masukkan kode akses admin untuk menyunting modul Notion, mengelola tahun
               ajaran, menduplikasi agenda, dan menyiarkan notifikasi jadwal real-time.
             </p>
             {adminPinError && (
-              <p className="rounded bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+              <p className="rounded bg-rose-50 dark:bg-rose-950/50 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300">
                 {adminPinError}
               </p>
             )}
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Kode Akses Admin
               </label>
               <input
@@ -2319,20 +2434,20 @@ export default function App() {
                 value={adminPin}
                 onChange={(e) => setAdminPin(e.target.value)}
                 placeholder="Masukkan PIN (default: 2026)"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#171714] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
             <div className="flex items-center justify-between gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => verifyAdminPin('2026')}
-                className="text-xs font-medium text-teal-700 hover:underline"
+                className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
               >
                 Gunakan PIN Demo (2026)
               </button>
               <button
                 type="submit"
-                className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+                className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
               >
                 Aktifkan Mode Admin
               </button>

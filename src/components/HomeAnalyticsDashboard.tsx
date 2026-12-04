@@ -290,13 +290,13 @@ export function HomeAnalyticsDashboard({
       g.append('circle')
         .attr('r', (radius + innerRadius) / 2)
         .attr('fill', 'none')
-        .attr('stroke', '#E7E5E0')
+        .attr('stroke', 'var(--chart-grid)')
         .attr('stroke-width', radius - innerRadius);
 
       g.append('text')
         .attr('text-anchor', 'middle')
         .attr('dy', '0.35em')
-        .attr('fill', '#6B675F')
+        .attr('fill', 'var(--chart-muted)')
         .style('font-size', '12px')
         .text('Belum ada data');
       return;
@@ -379,7 +379,7 @@ export function HomeAnalyticsDashboard({
     g.append('text')
       .attr('text-anchor', 'middle')
       .attr('y', -4)
-      .attr('fill', '#1C1B18')
+      .attr('fill', 'var(--chart-ink)')
       .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
       .style('font-size', '22px')
       .style('font-weight', '700')
@@ -388,7 +388,7 @@ export function HomeAnalyticsDashboard({
     g.append('text')
       .attr('text-anchor', 'middle')
       .attr('y', 16)
-      .attr('fill', '#6B675F')
+      .attr('fill', 'var(--chart-muted)')
       .style('font-size', '11px')
       .style('font-weight', '500')
       .text(centerSecondary);
@@ -416,7 +416,7 @@ export function HomeAnalyticsDashboard({
         .attr('x', width / 2)
         .attr('y', height / 2)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#6B675F')
+        .attr('fill', 'var(--chart-muted)')
         .style('font-size', '12px')
         .text('Belum ada data perbandingan disiplin kelas pada filter ini.');
       return;
@@ -461,7 +461,7 @@ export function HomeAnalyticsDashboard({
       .attr('x2', innerWidth)
       .attr('y1', (d) => y(d))
       .attr('y2', (d) => y(d))
-      .attr('stroke', (d) => (d === 0 ? '#9E9A90' : '#ECE9E2'))
+      .attr('stroke', (d) => (d === 0 ? 'var(--chart-muted)' : 'var(--chart-grid-soft)'))
       .attr('stroke-width', (d) => (d === 0 ? 1.25 : 1))
       .attr('stroke-dasharray', (d) => (d === 0 ? 'none' : '2,2'));
 
@@ -476,7 +476,7 @@ export function HomeAnalyticsDashboard({
     yAxisGroup.select('.domain').remove();
     yAxisGroup
       .selectAll('text')
-      .attr('fill', '#6B675F')
+      .attr('fill', 'var(--chart-muted)')
       .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
       .style('font-size', '10.5px');
 
@@ -524,7 +524,7 @@ export function HomeAnalyticsDashboard({
         .attr('x', (d) => (x(d.kelas) || 0) + x.bandwidth() / 2)
         .attr('y', (d) => y(d.positivePoints) - 5)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#0F766E')
+        .attr('fill', 'var(--chart-pos-text)')
         .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
         .style('font-size', '10px')
         .style('font-weight', '600')
@@ -550,7 +550,7 @@ export function HomeAnalyticsDashboard({
         .attr('x', (d) => (x(d.kelas) || 0) + x.bandwidth() / 2)
         .attr('y', (d) => y(-d.negativePoints) + 12)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#BE123C')
+        .attr('fill', 'var(--chart-neg-text)')
         .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
         .style('font-size', '10px')
         .style('font-weight', '600')
@@ -577,7 +577,7 @@ export function HomeAnalyticsDashboard({
         .attr('x', (d) => (x(d.kelas) || 0) + x.bandwidth() / 2)
         .attr('y', (d) => (d.netPoints >= 0 ? y(d.netPoints) - 5 : y(d.netPoints) + 12))
         .attr('text-anchor', 'middle')
-        .attr('fill', (d) => (d.netPoints >= 0 ? '#0F766E' : '#BE123C'))
+        .attr('fill', (d) => (d.netPoints >= 0 ? 'var(--chart-pos-text)' : 'var(--chart-neg-text)'))
         .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
         .style('font-size', '10px')
         .style('font-weight', '600')
@@ -590,11 +590,11 @@ export function HomeAnalyticsDashboard({
       .append('g')
       .attr('transform', `translate(0, ${innerHeight})`)
       .call(xAxis);
-    xAxisGroup.select('.domain').attr('stroke', '#E7E5E0');
+    xAxisGroup.select('.domain').attr('stroke', 'var(--chart-grid)');
     xAxisGroup
       .selectAll<SVGTextElement, string>('text')
       .attr('dy', '1.1em')
-      .attr('fill', '#1C1B18')
+      .attr('fill', 'var(--chart-ink)')
       .style('font-size', classRows.length > 7 ? '10px' : '11px')
       .style('font-weight', '600');
 
@@ -629,13 +629,13 @@ export function HomeAnalyticsDashboard({
   return (
     <section
       aria-labelledby="home-d3-dashboard-heading"
-      className="mt-6 rounded-xl border border-[#E7E5E0] bg-white"
+      className="mt-6 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]"
     >
       {/* Header & Interactive Controls */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] p-5 sm:flex-row sm:items-center sm:px-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] p-5 sm:flex-row sm:items-center sm:px-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#6B675F]">
-            <BarChart3 className="h-3.5 w-3.5 text-teal-700" />
+          <div className="flex items-center gap-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
+            <BarChart3 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
             <span>
               Visualisasi D3.js ·{' '}
               {scopeMode === 'period'
@@ -645,7 +645,7 @@ export function HomeAnalyticsDashboard({
           </div>
           <h2
             id="home-d3-dashboard-heading"
-            className="mt-1 font-serif text-lg font-bold text-[#1C1B18] sm:text-xl"
+            className="mt-1 font-serif text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-xl"
           >
             Statistik Kehadiran Siswa &amp; Perbandingan Disiplin per Kelas
           </h2>
@@ -653,14 +653,14 @@ export function HomeAnalyticsDashboard({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Period Scope Switch */}
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setScopeMode('period')}
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 scopeMode === 'period'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Periode Ini
@@ -670,8 +670,8 @@ export function HomeAnalyticsDashboard({
               onClick={() => setScopeMode('all')}
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 scopeMode === 'all'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Semua Periode
@@ -679,7 +679,7 @@ export function HomeAnalyticsDashboard({
           </div>
 
           {/* Grade Level Filter */}
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             {(['Semua', '10', '11', '12'] as const).map((g) => (
               <button
                 key={g}
@@ -687,8 +687,8 @@ export function HomeAnalyticsDashboard({
                 onClick={() => setGradeFilter(g)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   gradeFilter === g
-                    ? 'bg-white text-[#1C1B18] shadow-sm'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 {g === 'Semua' ? 'Semua Kelas' : `Kelas ${g}`}
@@ -699,50 +699,50 @@ export function HomeAnalyticsDashboard({
       </div>
 
       {/* Top Summary Strip */}
-      <div className="grid grid-cols-2 divide-y divide-[#E7E5E0] border-b border-[#E7E5E0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-2 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] border-b border-[#E7E5E0] dark:border-[#2C2B27] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Ketidakhadiran Bulanan</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Ketidakhadiran Bulanan</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {attendanceStats.totalDays} Hari
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F] font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
             Izin {attendanceStats.izinDays} · Sakit {attendanceStats.sakitDays} · Alpa{' '}
             {attendanceStats.alpaDays}
           </p>
         </div>
 
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Total Poin Apresiasi</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Total Poin Apresiasi</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
             +{disciplineSummary.totalPos}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F] font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
             {scopedDiscipline.filter((d) => d.poin >= 0).length} catatan teladan
           </p>
         </div>
 
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Poin Pembinaan</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-rose-700 tabular-nums">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Poin Pembinaan</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-rose-700 dark:text-rose-400 tabular-nums">
             -{disciplineSummary.totalNeg}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F] font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
             {disciplineSummary.monitoring} kasus dalam pemantauan
           </p>
         </div>
 
         <div className="px-5 py-3.5 sm:px-6">
-          <p className="text-xs text-[#6B675F]">Skor Disiplin Bersih</p>
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Skor Disiplin Bersih</p>
           <p
             className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-              disciplineSummary.netScore >= 0 ? 'text-[#1C1B18]' : 'text-rose-700'
+              disciplineSummary.netScore >= 0 ? 'text-[#1C1B18] dark:text-[#F3F2EE]' : 'text-rose-700 dark:text-rose-400'
             }`}
           >
             {disciplineSummary.netScore > 0
               ? `+${disciplineSummary.netScore}`
               : disciplineSummary.netScore}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#6B675F] font-mono tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
             {classRows.length} kelas terpantau
           </p>
         </div>
@@ -750,7 +750,7 @@ export function HomeAnalyticsDashboard({
 
       {isEmpty ? (
         <div className="p-10 text-center">
-          <p className="text-sm font-medium text-[#1C1B18]">
+          <p className="text-sm font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
             Belum ada catatan kehadiran maupun kedisiplinan pada filter yang dipilih.
           </p>
           <button
@@ -759,21 +759,21 @@ export function HomeAnalyticsDashboard({
               setScopeMode('all');
               setGradeFilter('Semua');
             }}
-            className="mt-3 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+            className="mt-3 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
           >
             Tampilkan Semua Periode &amp; Kelas
           </button>
         </div>
       ) : (
-        <div className="grid divide-y divide-[#E7E5E0] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        <div className="grid divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
           {/* Left Panel: D3 Attendance Donut & Breakdown */}
           <div className="p-5 sm:p-6 lg:col-span-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Rekap Ketidakhadiran Bulanan
                 </h3>
-                <p className="text-xs text-[#6B675F]">
+                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Proporsi hari ketidakhadiran: Izin, Sakit &amp; Alpa
                 </p>
               </div>
@@ -781,7 +781,7 @@ export function HomeAnalyticsDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigate('kehadiran-siswa')}
-                  className="text-xs font-semibold text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                  className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                 >
                   Data Kehadiran →
                 </button>
@@ -798,7 +798,7 @@ export function HomeAnalyticsDashboard({
                 />
                 {donutTooltip && (
                   <div
-                    className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md border border-[#D6D3CB] bg-[#1C1B18] px-2.5 py-1.5 text-[11px] text-white shadow-md whitespace-nowrap"
+                    className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#1C1B18] dark:bg-[#252420] px-2.5 py-1.5 text-[11px] text-white shadow-md whitespace-nowrap"
                     style={{ left: donutTooltip.x, top: Math.max(24, donutTooltip.y - 8) }}
                   >
                     <span className="font-semibold">{donutTooltip.slice.status}:</span>{' '}
@@ -819,19 +819,19 @@ export function HomeAnalyticsDashboard({
                       onMouseEnter={() => setHoveredStatus(slice.status)}
                       onMouseLeave={() => setHoveredStatus(null)}
                       className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
-                        isActive ? 'bg-[#FAF9F7]' : 'hover:bg-[#FAF9F7]'
+                        isActive ? 'bg-[#FAF9F7] dark:bg-[#171714]' : 'hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                       }`}
                     >
-                      <span className="flex items-center gap-2 font-medium text-[#1C1B18]">
+                      <span className="flex items-center gap-2 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                         <span
                           className="h-2.5 w-2.5 shrink-0 rounded-xs"
                           style={{ backgroundColor: slice.color }}
                         />
                         {slice.status}
                       </span>
-                      <span className="font-mono tabular-nums text-[#4A4740]">
-                        <span className="font-semibold text-[#1C1B18]">{slice.count} hr</span>{' '}
-                        <span className="text-[#6B675F]">({slice.percentage}%)</span>
+                      <span className="font-mono tabular-nums text-[#4A4740] dark:text-[#D5D2CA]">
+                        <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{slice.count} hr</span>{' '}
+                        <span className="text-[#6B675F] dark:text-[#A09C92]">({slice.percentage}%)</span>
                       </span>
                     </button>
                   );
@@ -841,20 +841,20 @@ export function HomeAnalyticsDashboard({
 
             {/* Per-Class Monthly Absence Breakdown */}
             {classRows.length > 0 && (
-              <div className="border-t border-[#E7E5E0] pt-3">
-                <p className="mb-2 text-[11px] font-medium text-[#6B675F]">
+              <div className="border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
+                <p className="mb-2 text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                   Ketidakhadiran Bulanan per Kelas (Izin · Sakit · Alpa)
                 </p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                   {classRows.map((row) => (
                     <div key={row.kelas} className="space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-[#1C1B18]">{row.kelas}</span>
-                        <span className="font-mono text-[#4A4740] tabular-nums">
+                        <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{row.kelas}</span>
+                        <span className="font-mono text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                           {row.absenceDays > 0 ? `${row.absenceDays} hr` : '0 hr'}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECE9E2]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECE9E2] dark:bg-[#252420]">
                         <div
                           className="h-full bg-amber-600 transition-all"
                           style={{
@@ -877,23 +877,23 @@ export function HomeAnalyticsDashboard({
           <div className="p-5 sm:p-6 lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Perbandingan Disiplin per Kelas
                 </h3>
-                <p className="text-xs text-[#6B675F]">
+                <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Perbandingan poin apresiasi (+) dan poin pembinaan (-) antar kelas
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-md border border-[#E7E5E0] bg-[#F4F3F0] p-0.5">
+                <div className="inline-flex rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-0.5">
                   <button
                     type="button"
                     onClick={() => setDisciplineMode('diverging')}
                     className={`rounded px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       disciplineMode === 'diverging'
-                        ? 'bg-white text-[#1C1B18] shadow-xs'
-                        : 'text-[#6B675F] hover:text-[#1C1B18]'
+                        ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                        : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                     }`}
                   >
                     Positif vs Pembinaan
@@ -903,8 +903,8 @@ export function HomeAnalyticsDashboard({
                     onClick={() => setDisciplineMode('net')}
                     className={`rounded px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       disciplineMode === 'net'
-                        ? 'bg-white text-[#1C1B18] shadow-xs'
-                        : 'text-[#6B675F] hover:text-[#1C1B18]'
+                        ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                        : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                     }`}
                   >
                     Skor Bersih
@@ -915,7 +915,7 @@ export function HomeAnalyticsDashboard({
                   <button
                     type="button"
                     onClick={() => onNavigate('catatan-kedisiplinan')}
-                    className="text-xs font-semibold text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                    className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
                   >
                     Kedisiplinan →
                   </button>
@@ -923,7 +923,7 @@ export function HomeAnalyticsDashboard({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#4A4740]">
+            <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-xs bg-[#0F766E]" />
                 Poin Apresiasi (+)
@@ -932,7 +932,7 @@ export function HomeAnalyticsDashboard({
                 <span className="h-2.5 w-2.5 rounded-xs bg-[#E11D48]" />
                 Poin Pembinaan (-)
               </span>
-              <span className="text-[#6B675F]">
+              <span className="text-[#6B675F] dark:text-[#A09C92]">
                 Arahkan kursor ke batang kelas untuk rincian poin dan kehadiran.
               </span>
             </div>
@@ -946,7 +946,7 @@ export function HomeAnalyticsDashboard({
               />
               {hoveredClass && barTooltipPos && (
                 <div
-                  className="pointer-events-none absolute z-20 w-52 rounded-lg border border-[#D6D3CB] bg-[#1C1B18] p-2.5 text-[11px] text-white shadow-lg"
+                  className="pointer-events-none absolute z-20 w-52 rounded-lg border border-[#D6D3CB] dark:border-[#3A3833] bg-[#1C1B18] dark:bg-[#252420] p-2.5 text-[11px] text-white shadow-lg"
                   style={{
                     left: Math.min(Math.max(8, barTooltipPos.x - 104), Math.max(8, barWidth - 216)),
                     top: Math.max(8, barTooltipPos.y - 96),

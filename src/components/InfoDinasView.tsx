@@ -238,15 +238,15 @@ function formatTanggal(isoDate: string): string {
 function getCategoryAccentClass(kategori: DinasDocCategory): string {
   switch (kategori) {
     case 'Kurikulum SMA':
-      return 'text-sky-800';
+      return 'text-sky-800 dark:text-sky-300';
     case 'Regulasi & Permen':
-      return 'text-indigo-800';
+      return 'text-indigo-800 dark:text-indigo-300';
     case 'ANBK & Asesmen':
-      return 'text-teal-800';
+      return 'text-teal-800 dark:text-teal-300';
     case 'Buku & Panduan':
-      return 'text-rose-800';
+      return 'text-rose-800 dark:text-rose-300';
     case 'Dinas Pendidikan':
-      return 'text-amber-800';
+      return 'text-amber-800 dark:text-amber-300';
   }
 }
 
@@ -413,10 +413,10 @@ export function InfoDinasView({
       {/* Header Halaman */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-[#1F1E1B]">
+          <h1 className="text-[26px] font-semibold tracking-tight text-[#1F1E1B] dark:text-[#F3F2EE]">
             Info Dinas Pendidikan
           </h1>
-          <p className="mt-1 text-[13.5px] text-[#6B675E]">
+          <p className="mt-1 text-[13.5px] text-[#6B675E] dark:text-[#A09C92]">
             Portal resmi pendidikan nasional dan daerah serta daftar unduhan dokumen PDF SMA,
             Kurikulum, dan ANBK
             {schoolName ? ` untuk ${schoolName}` : ''}.
@@ -428,9 +428,9 @@ export function InfoDinasView({
             <button
               type="button"
               onClick={() => onNavigate('kalender-diknas')}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[#E7E5E0] bg-white px-3 text-[13px] font-medium text-[#2F2E2A] transition hover:bg-[#F7F6F3]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 text-[13px] font-medium text-[#2F2E2A] dark:text-[#F3F2EE] transition hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26]"
             >
-              <CalendarRange className="h-4 w-4 text-[#6B675E]" />
+              <CalendarRange className="h-4 w-4 text-[#6B675E] dark:text-[#A09C92]" />
               Kalender Diknas
             </button>
           )}
@@ -449,15 +449,15 @@ export function InfoDinasView({
 
       {/* Feedback Banner */}
       {feedback && (
-        <div className="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-[13px] text-teal-900">
+        <div className="flex items-center justify-between rounded-lg border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-4 py-2.5 text-[13px] text-teal-900 dark:text-teal-200">
           <div className="flex items-center gap-2">
-            <Check className="h-4 w-4 shrink-0 text-teal-700" />
+            <Check className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" />
             <span>{feedback}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-teal-700 hover:text-teal-900"
+            className="text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200"
             aria-label="Tutup pemberitahuan"
           >
             <X className="h-4 w-4" />
@@ -468,10 +468,10 @@ export function InfoDinasView({
       {/* Bagian 1: Tautan Portal Resmi (Hanya Logo, Nama, Website, dan Keterangan Singkat) */}
       <section aria-labelledby="heading-portal-resmi" className="space-y-3">
         <div className="flex items-baseline justify-between">
-          <h2 id="heading-portal-resmi" className="text-[15px] font-semibold text-[#1F1E1B]">
+          <h2 id="heading-portal-resmi" className="text-[15px] font-semibold text-[#1F1E1B] dark:text-[#F3F2EE]">
             Portal Resmi Pendidikan
           </h2>
-          <span className="text-[12px] text-[#7D7970] tabular-nums">
+          <span className="text-[12px] text-[#7D7970] dark:text-[#A09C92] tabular-nums">
             {OFFICIAL_PORTALS.length} portal utama
           </span>
         </div>
@@ -480,23 +480,23 @@ export function InfoDinasView({
           {OFFICIAL_PORTALS.map((portal) => (
             <div
               key={portal.id}
-              className="flex items-start gap-3.5 rounded-lg border border-[#E7E5E0] bg-white p-4 transition hover:border-[#CFCAC0]"
+              className="flex items-start gap-3.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 transition hover:border-[#CFCAC0] dark:hover:border-[#4A4740]"
             >
               {portal.logo}
               <div className="min-w-0 flex-1">
-                <h3 className="text-[14.5px] font-semibold leading-snug text-[#1F1E1B]">
+                <h3 className="text-[14.5px] font-semibold leading-snug text-[#1F1E1B] dark:text-[#F3F2EE]">
                   {portal.nama}
                 </h3>
                 <a
                   href={portal.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[12.5px] font-medium text-teal-700 hover:text-teal-900 hover:underline"
+                  className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[12.5px] font-medium text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline"
                 >
                   <span className="truncate">{formatWebsiteHost(portal.website)}</span>
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 </a>
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6B675E]">
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6B675E] dark:text-[#A09C92]">
                   {portal.keterangan}
                 </p>
               </div>
@@ -509,21 +509,21 @@ export function InfoDinasView({
       {canManage && showForm && (
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-lg border border-[#D8D4CC] bg-white p-5"
+          className="space-y-4 rounded-lg border border-[#D8D4CC] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5"
         >
-          <div className="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+          <div className="flex items-center justify-between border-b border-[#EFECE6] dark:border-[#2C2B27] pb-3">
             <div>
-              <h3 className="text-[15px] font-semibold text-[#1F1E1B]">
+              <h3 className="text-[15px] font-semibold text-[#1F1E1B] dark:text-[#F3F2EE]">
                 {editingId ? 'Perbarui Dokumen Unduhan Resmi' : 'Tambah Dokumen Unduhan Resmi'}
               </h3>
-              <p className="text-[12.5px] text-[#6B675E]">
+              <p className="text-[12.5px] text-[#6B675E] dark:text-[#A09C92]">
                 Lampirkan tautan resmi PDF SMA, regulasi kurikulum, panduan ANBK, atau edaran dinas.
               </p>
             </div>
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-md p-1.5 text-[#7D7970] hover:bg-[#F4F3EF] hover:text-[#1F1E1B]"
+              className="rounded-md p-1.5 text-[#7D7970] dark:text-[#A09C92] hover:bg-[#F4F3EF] dark:hover:bg-[#2C2B26] hover:text-[#1F1E1B] dark:hover:text-[#F3F2EE]"
               aria-label="Tutup formulir"
             >
               <X className="h-4 w-4" />
@@ -538,7 +538,7 @@ export function InfoDinasView({
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Judul Dokumen Resmi / PDF *
               </label>
               <input
@@ -547,12 +547,12 @@ export function InfoDinasView({
                 value={form.judul}
                 onChange={(e) => setForm((f) => ({ ...f, judul: e.target.value }))}
                 placeholder="Contoh: Panduan Kurikulum SMA Revisi 2025"
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Nomor / Kode Dokumen
               </label>
               <input
@@ -560,18 +560,18 @@ export function InfoDinasView({
                 value={form.kode}
                 onChange={(e) => setForm((f) => ({ ...f, kode: e.target.value }))}
                 placeholder="PERM-13/2025"
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">Kategori *</label>
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">Kategori *</label>
               <select
                 value={form.kategori}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, kategori: e.target.value as DinasDocCategory }))
                 }
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-2.5 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               >
                 {DOC_CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>
@@ -582,18 +582,18 @@ export function InfoDinasView({
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">Penerbit</label>
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">Penerbit</label>
               <input
                 type="text"
                 value={form.penerbit}
                 onChange={(e) => setForm((f) => ({ ...f, penerbit: e.target.value }))}
                 placeholder="BSKAP Kemendikdasmen"
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Jenjang / Sasaran
               </label>
               <input
@@ -601,12 +601,12 @@ export function InfoDinasView({
                 value={form.jenjang}
                 onChange={(e) => setForm((f) => ({ ...f, jenjang: e.target.value }))}
                 placeholder="SMA / MA"
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Edisi / Tahun Pembaruan
               </label>
               <input
@@ -614,24 +614,24 @@ export function InfoDinasView({
                 value={form.tahunAtauPembaruan}
                 onChange={(e) => setForm((f) => ({ ...f, tahunAtauPembaruan: e.target.value }))}
                 placeholder="Revisi 2025 / TA 2026/2027"
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Tanggal Update
               </label>
               <input
                 type="date"
                 value={form.tanggalUpdate}
                 onChange={(e) => setForm((f) => ({ ...f, tanggalUpdate: e.target.value }))}
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Tautan Unduhan PDF / Laman Resmi *
               </label>
               <input
@@ -640,12 +640,12 @@ export function InfoDinasView({
                 value={form.urlPdf}
                 onChange={(e) => setForm((f) => ({ ...f, urlPdf: e.target.value }))}
                 placeholder="https://kurikulum.kemendikdasmen.go.id/..."
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[12px] font-medium text-[#4A4740]">
+              <label className="mb-1 block text-[12px] font-medium text-[#4A4740] dark:text-[#D5D2CA]">
                 Keterangan Singkat
               </label>
               <input
@@ -653,7 +653,7 @@ export function InfoDinasView({
                 value={form.keterangan}
                 onChange={(e) => setForm((f) => ({ ...f, keterangan: e.target.value }))}
                 placeholder="Ringkasan isi atau peruntukan dokumen PDF..."
-                className="h-9 w-full rounded-md border border-[#DCD8CF] bg-white px-3 text-[13px] text-[#1F1E1B] outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
             </div>
           </div>
@@ -662,7 +662,7 @@ export function InfoDinasView({
             <button
               type="button"
               onClick={closeForm}
-              className="h-9 rounded-md border border-[#E7E5E0] bg-white px-3.5 text-[13px] font-medium text-[#4A4740] hover:bg-[#F7F6F3]"
+              className="h-9 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3.5 text-[13px] font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26]"
             >
               Batal
             </button>
@@ -681,29 +681,29 @@ export function InfoDinasView({
       <section aria-labelledby="heading-unduhan-resmi" className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2 id="heading-unduhan-resmi" className="text-[15px] font-semibold text-[#1F1E1B]">
+            <h2 id="heading-unduhan-resmi" className="text-[15px] font-semibold text-[#1F1E1B] dark:text-[#F3F2EE]">
               Tabel Unduhan Dokumen Resmi (PDF SMA &amp; Kurikulum)
             </h2>
-            <p className="mt-0.5 text-[12.5px] text-[#6B675E]">
+            <p className="mt-0.5 text-[12.5px] text-[#6B675E] dark:text-[#A09C92]">
               Kumpulan dokumen resmi terkait Kurikulum SMA, Capaian Pembelajaran, regulasi
               Kemendikdasmen, ANBK, buku teks SIBI, dan edaran Dinas Pendidikan.
             </p>
           </div>
 
           <div className="relative w-full lg:w-72 shrink-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C887E]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C887E] dark:text-[#A09C92]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari dokumen PDF, kurikulum, ANBK..."
-              className="h-9 w-full rounded-md border border-[#E7E5E0] bg-white pl-9 pr-8 text-[13px] text-[#1F1E1B] placeholder:text-[#9A958B] outline-none focus:border-teal-600"
+              className="h-9 w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] pl-9 pr-8 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] placeholder:text-[#9A958B] dark:placeholder:text-[#78746C] outline-none focus:border-teal-600"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C887E] hover:text-[#1F1E1B]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C887E] dark:text-[#A09C92] hover:text-[#1F1E1B] dark:hover:text-[#F3F2EE]"
                 aria-label="Hapus pencarian"
               >
                 <X className="h-3.5 w-3.5" />
@@ -713,7 +713,7 @@ export function InfoDinasView({
         </div>
 
         {/* Filter Segmented Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E7E5E0] pb-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
           {DOC_CATEGORIES.map((cat) => {
             const active = activeCategory === cat;
             const count = categoryCounts.get(cat) ?? 0;
@@ -724,14 +724,14 @@ export function InfoDinasView({
                 onClick={() => setActiveCategory(cat)}
                 className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md px-2.5 text-[12.5px] font-medium transition ${
                   active
-                    ? 'bg-[#1F1E1B] text-white'
-                    : 'bg-[#F4F3EF] text-[#55524B] hover:bg-[#EAE8E1] hover:text-[#1F1E1B]'
+                    ? 'bg-[#1F1E1B] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                    : 'bg-[#F4F3EF] dark:bg-[#252420] text-[#55524B] dark:text-[#D5D2CA] hover:bg-[#EAE8E1] dark:hover:bg-[#2C2B26] hover:text-[#1F1E1B] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 <span>{cat}</span>
                 <span
                   className={`tabular-nums text-[11.5px] ${
-                    active ? 'text-white/75' : 'text-[#8C887E]'
+                    active ? 'text-white/75 dark:text-[#181715]/75' : 'text-[#8C887E] dark:text-[#A09C92]'
                   }`}
                 >
                   {count}
@@ -742,10 +742,10 @@ export function InfoDinasView({
         </div>
 
         {/* Tabel Unduhan */}
-        <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] bg-white">
+        <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
           <table className="w-full min-w-[780px] border-collapse text-left text-[12.5px]">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#FAF9F6] text-[11.5px] font-semibold text-[#5C5952]">
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F6] dark:bg-[#171714] text-[11.5px] font-semibold text-[#5C5952] dark:text-[#D5D2CA]">
                 <th className="whitespace-nowrap px-3 py-2">Kode</th>
                 <th className="whitespace-nowrap px-3 py-2">Dokumen Resmi</th>
                 <th className="whitespace-nowrap px-3 py-2">Kategori</th>
@@ -755,12 +755,12 @@ export function InfoDinasView({
                 <th className="whitespace-nowrap px-3 py-2 text-right">Unduh</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFECE6]">
+            <tbody className="divide-y divide-[#EFECE6] dark:divide-[#2C2B27]">
               {filteredDocuments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#7D7970]">
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#7D7970] dark:text-[#A09C92]">
                     <div className="flex flex-col items-center gap-2">
-                      <FileText className="h-5 w-5 text-[#B4AFA5]" />
+                      <FileText className="h-5 w-5 text-[#B4AFA5] dark:text-[#8E8A80]" />
                       <span>Tidak ada dokumen resmi yang sesuai dengan filter atau pencarian.</span>
                     </div>
                   </td>
@@ -769,14 +769,14 @@ export function InfoDinasView({
                 filteredDocuments.map((doc) => (
                   <tr
                     key={doc.id}
-                    className="h-[40px] transition-colors hover:bg-[#FAF9F6]"
+                    className="h-[40px] transition-colors hover:bg-[#FAF9F6] dark:hover:bg-[#22211E]"
                   >
-                    <td className="whitespace-nowrap px-3 py-1.5 align-middle font-mono text-[11.5px] text-[#6B675E] tabular-nums">
+                    <td className="whitespace-nowrap px-3 py-1.5 align-middle font-mono text-[11.5px] text-[#6B675E] dark:text-[#A09C92] tabular-nums">
                       {doc.kode || '-'}
                     </td>
                     <td className="max-w-[340px] px-3 py-1.5 align-middle">
                       <p
-                        className="truncate font-medium text-[#1F1E1B]"
+                        className="truncate font-medium text-[#1F1E1B] dark:text-[#F3F2EE]"
                         title={doc.keterangan ? `${doc.judul} — ${doc.keterangan}` : doc.judul}
                       >
                         {doc.judul}
@@ -789,17 +789,17 @@ export function InfoDinasView({
                     >
                       {doc.kategori}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-1.5 align-middle text-[#3F3D37]">
+                    <td className="whitespace-nowrap px-3 py-1.5 align-middle text-[#3F3D37] dark:text-[#D5D2CA]">
                       {doc.jenjang}
                     </td>
                     <td className="max-w-[175px] px-3 py-1.5 align-middle">
-                      <p className="truncate text-[#4A4740]" title={doc.penerbit}>
+                      <p className="truncate text-[#4A4740] dark:text-[#D5D2CA]" title={doc.penerbit}>
                         {doc.penerbit}
                       </p>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-1.5 align-middle text-[12px] text-[#5C5952] tabular-nums">
+                    <td className="whitespace-nowrap px-3 py-1.5 align-middle text-[12px] text-[#5C5952] dark:text-[#D5D2CA] tabular-nums">
                       <span>{doc.tahunAtauPembaruan}</span>
-                      <span className="mx-1 text-[#B4AFA5]">·</span>
+                      <span className="mx-1 text-[#B4AFA5] dark:text-[#8E8A80]">·</span>
                       <span>{formatTanggal(doc.tanggalUpdate)}</span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5 align-middle text-right">
@@ -809,7 +809,7 @@ export function InfoDinasView({
                           target="_blank"
                           rel="noopener noreferrer"
                           title={`Buka ${doc.urlPdf}`}
-                          className="inline-flex h-7 items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-teal-200 bg-teal-50/70 px-2.5 text-[12px] font-medium text-teal-800 transition hover:bg-teal-100"
+                          className="inline-flex h-7 items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-2.5 text-[12px] font-medium text-teal-800 dark:text-teal-300 transition hover:bg-teal-100 dark:hover:bg-teal-950/75"
                         >
                           <Download className="h-3 w-3" />
                           <span>Unduh</span>
@@ -819,7 +819,7 @@ export function InfoDinasView({
                             <button
                               type="button"
                               onClick={() => openEditForm(doc)}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E7E5E0] bg-white text-[#5C5952] transition hover:bg-[#F4F3EF] hover:text-[#1F1E1B]"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] text-[#5C5952] dark:text-[#D5D2CA] transition hover:bg-[#F4F3EF] dark:hover:bg-[#2C2B26] hover:text-[#1F1E1B] dark:hover:text-[#F3F2EE]"
                               title="Sunting dokumen"
                               aria-label={`Sunting ${doc.judul}`}
                             >
@@ -829,7 +829,7 @@ export function InfoDinasView({
                               type="button"
                               disabled={deletingId === doc.id}
                               onClick={() => handleDelete(doc)}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E7E5E0] bg-white text-[#7D7970] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] text-[#7D7970] dark:text-[#A09C92] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                               title="Hapus dokumen"
                               aria-label={`Hapus ${doc.judul}`}
                             >

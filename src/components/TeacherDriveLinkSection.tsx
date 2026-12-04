@@ -336,15 +336,15 @@ export function TeacherDriveLinkSection({
   }
 
   return (
-    <div className="rounded-xl border border-[#D6D3CB] bg-[#FAF9F7] p-4 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E7E5E0] pb-2.5">
+    <div className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
         <div className="flex items-start gap-2">
-          <div className="mt-0.5 rounded-md border border-[#E7E5E0] bg-white p-1.5 text-[#1C1B18]">
+          <div className="mt-0.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-1.5 text-[#1C1B18] dark:text-[#F3F2EE]">
             <HardDrive className="h-3.5 w-3.5" />
           </div>
           <div>
-            <h3 className="text-xs font-semibold text-[#1C1B18]">{sectionHeading}</h3>
-            <p className="mt-0.5 text-[11px] text-[#6B675F]">{sectionHelper}</p>
+            <h3 className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{sectionHeading}</h3>
+            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{sectionHelper}</p>
           </div>
         </div>
 
@@ -357,7 +357,7 @@ export function TeacherDriveLinkSection({
               void loadDriveItems(driveToken, driveSearch);
             }
           }}
-          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
         >
           <HardDrive className="h-3 w-3" />
           {showPicker ? 'Tutup Browser Drive' : 'Pilih / Unggah Drive'}
@@ -366,9 +366,9 @@ export function TeacherDriveLinkSection({
 
       {/* Linked Google Drive Summary */}
       {hasValidLink && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-3 py-2.5 text-xs">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-teal-950">
+            <p className="truncate font-semibold text-teal-950 dark:text-teal-200">
               {driveLabel ||
                 driveFileName ||
                 (mode === 'pelatihan'
@@ -377,14 +377,14 @@ export function TeacherDriveLinkSection({
                   ? 'Materi & Hasil Rapat Drive'
                   : 'Berkas Karya Siswa di Google Drive')}
             </p>
-            <p className="truncate font-mono text-[11px] text-teal-800">{driveLink}</p>
+            <p className="truncate font-mono text-[11px] text-teal-800 dark:text-teal-300">{driveLink}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <a
               href={driveLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-md bg-[#1C1B18] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-1.5 text-[11px] font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
             >
               Lihat di Drive
               <ExternalLink className="h-3 w-3" />
@@ -392,14 +392,14 @@ export function TeacherDriveLinkSection({
             <button
               type="button"
               onClick={() => setEditingManual((v) => !v)}
-              className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
             >
               Ubah
             </button>
             <button
               type="button"
               onClick={() => setConfirmUnlink(true)}
-              className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+              className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
               title="Lepas tautan Drive"
               aria-label="Lepas tautan Drive"
             >
@@ -410,7 +410,7 @@ export function TeacherDriveLinkSection({
       )}
 
       {confirmUnlink && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 space-y-2">
+        <div className="rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/45 p-3 text-xs text-amber-950 dark:text-amber-200 space-y-2">
           <p className="font-medium">
             Lepaskan link Google Drive dari item ini? Berkas di Google Drive Anda tidak akan terhapus.
           </p>
@@ -418,7 +418,7 @@ export function TeacherDriveLinkSection({
             <button
               type="button"
               onClick={() => setConfirmUnlink(false)}
-              className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4A4740]"
+              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA]"
             >
               Batal
             </button>
@@ -439,22 +439,22 @@ export function TeacherDriveLinkSection({
         <form onSubmit={handleSaveManualUrl} className="space-y-2.5">
           <div className="grid gap-2 sm:grid-cols-12">
             <div className="sm:col-span-7">
-              <label className="block text-[11px] font-medium text-[#6B675F]">
+              <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Tautan Google Drive / Docs
               </label>
               <div className="relative mt-1">
-                <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+                <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
                 <input
                   type="url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder="https://drive.google.com/drive/folders/... atau .../file/d/..."
-                  className="w-full rounded-md border border-[#D6D3CB] bg-white py-1.5 pl-8 pr-2.5 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+                  className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] py-1.5 pl-8 pr-2.5 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
               </div>
             </div>
             <div className="sm:col-span-5">
-              <label className="block text-[11px] font-medium text-[#6B675F]">
+              <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Keterangan Tautan (opsional)
               </label>
               <input
@@ -462,7 +462,7 @@ export function TeacherDriveLinkSection({
                 value={labelInput}
                 onChange={(e) => setLabelInput(e.target.value)}
                 placeholder={defaultLabelPlaceholder}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
           </div>
@@ -476,7 +476,7 @@ export function TeacherDriveLinkSection({
                   setEditingManual(false);
                   setErrorMessage('');
                 }}
-                className="rounded border border-[#D6D3CB] bg-white px-3 py-1.5 text-[11px] font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
               >
                 Batal
               </button>
@@ -484,7 +484,7 @@ export function TeacherDriveLinkSection({
             <button
               type="submit"
               disabled={savingUrl}
-              className="rounded-md bg-[#1C1B18] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-1.5 text-[11px] font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {savingUrl ? 'Menyimpan...' : 'Simpan Link Google Drive'}
             </button>
@@ -494,10 +494,10 @@ export function TeacherDriveLinkSection({
 
       {/* Optional Google Drive Picker / Uploader */}
       {showPicker && (
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-3 space-y-3">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-3 space-y-3">
           {!driveToken ? (
             <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="text-xs text-[#4A4740]">
+              <div className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                 Hubungkan akun Google Anda untuk memilih berkas/folder atau mengunggah file langsung
                 ke Google Drive.
               </div>
@@ -506,7 +506,7 @@ export function TeacherDriveLinkSection({
           ) : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-teal-800">
+                <span className="text-[11px] font-medium text-teal-800 dark:text-teal-300">
                   Terhubung: {firebaseUser?.email || 'Akun Google'}
                 </span>
                 <div className="flex items-center gap-2">
@@ -523,7 +523,7 @@ export function TeacherDriveLinkSection({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     <Upload className="h-3 w-3" />
                     Unggah ke Drive
@@ -531,7 +531,7 @@ export function TeacherDriveLinkSection({
                   <button
                     type="button"
                     onClick={handleDisconnectDrive}
-                    className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] px-2 py-1 text-[11px] text-[#6B675F] hover:text-[#1C1B18]"
+                    className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-[11px] text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                   >
                     <LogOut className="h-3 w-3" />
                     Keluar
@@ -540,8 +540,8 @@ export function TeacherDriveLinkSection({
               </div>
 
               {pendingUploadFile && (
-                <div className="rounded-md border border-teal-200 bg-teal-50/70 p-2.5 text-xs space-y-2">
-                  <p className="font-medium text-teal-950">
+                <div className="rounded-md border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 p-2.5 text-xs space-y-2">
+                  <p className="font-medium text-teal-950 dark:text-teal-200">
                     Unggah &ldquo;{pendingUploadFile.name}&rdquo; ke Google Drive dan tautkan ke{' '}
                     {mode === 'pelatihan' ? 'pelatihan' : mode === 'rapat' ? 'rapat' : 'karya siswa'} ini?
                   </p>
@@ -549,7 +549,7 @@ export function TeacherDriveLinkSection({
                     <button
                       type="button"
                       onClick={() => setPendingUploadFile(null)}
-                      className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px]"
+                      className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px]"
                     >
                       Batal
                     </button>
@@ -557,7 +557,7 @@ export function TeacherDriveLinkSection({
                       type="button"
                       disabled={uploading}
                       onClick={() => void handleConfirmUpload()}
-                      className="rounded bg-[#1C1B18] px-2.5 py-1 text-[11px] font-medium text-white disabled:opacity-50"
+                      className="rounded bg-[#1C1B18] dark:bg-[#F3F2EE] px-2.5 py-1 text-[11px] font-medium text-white dark:text-[#181715] disabled:opacity-50"
                     >
                       {uploading ? 'Mengunggah...' : 'Unggah & Tautkan'}
                     </button>
@@ -567,7 +567,7 @@ export function TeacherDriveLinkSection({
 
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
                   <input
                     type="text"
                     value={driveSearch}
@@ -579,14 +579,14 @@ export function TeacherDriveLinkSection({
                       }
                     }}
                     placeholder="Cari folder atau dokumen materi di Google Drive..."
-                    className="w-full rounded border border-[#D6D3CB] py-1.5 pl-8 pr-2.5 text-xs"
+                    className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] py-1.5 pl-8 pr-2.5 text-xs"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => void loadDriveItems(driveToken, driveSearch)}
                   disabled={loadingDrive}
-                  className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   {loadingDrive ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -598,17 +598,17 @@ export function TeacherDriveLinkSection({
               </div>
 
               {driveFiles.length > 0 && (
-                <div className="max-h-44 divide-y divide-[#E7E5E0] overflow-y-auto rounded border border-[#E7E5E0]">
+                <div className="max-h-44 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] overflow-y-auto rounded border border-[#E7E5E0] dark:border-[#2C2B27]">
                   {driveFiles.map((file) => (
                     <div
                       key={file.id}
-                      className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs hover:bg-[#FAF9F7]"
+                      className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
                     >
                       <div className="flex min-w-0 items-center gap-2">
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                        <FileText className="h-3.5 w-3.5 shrink-0 text-[#6B675F] dark:text-[#A09C92]" />
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-[#1C1B18]">{file.name}</p>
-                          <p className="text-[10px] text-[#6B675F]">
+                          <p className="truncate font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{file.name}</p>
+                          <p className="text-[10px] text-[#6B675F] dark:text-[#A09C92]">
                             {file.mimeType === 'application/vnd.google-apps.folder'
                               ? 'Folder Google Drive'
                               : formatDriveMimeLabel(file.mimeType)}
@@ -619,7 +619,7 @@ export function TeacherDriveLinkSection({
                         type="button"
                         disabled={savingUrl}
                         onClick={() => void handlePickDriveItem(file)}
-                        className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap shrink-0"
+                        className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715] whitespace-nowrap shrink-0"
                       >
                         Tautkan
                       </button>
@@ -633,12 +633,12 @@ export function TeacherDriveLinkSection({
       )}
 
       {errorMessage && (
-        <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+        <p className="rounded-md border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs text-rose-800 dark:text-rose-300">
           {errorMessage}
         </p>
       )}
       {statusMessage && (
-        <p className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+        <p className="flex items-center gap-1.5 rounded-md border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span>{statusMessage}</span>
         </p>

@@ -170,15 +170,15 @@ export function FacilitiesView({
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             {schoolName} · Lingkungan Belajar Islam, Alam &amp; Sains
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Fasilitas Sekolah
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-[#4A4740]">
+          <p className="mt-1 max-w-2xl text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Galeri foto sarana prasarana dan zona pembelajaran di kawasan kampus hijau Sekolah Islam,
             Alam dan Sains Al-Jannah.
           </p>
@@ -188,7 +188,7 @@ export function FacilitiesView({
           <button
             type="button"
             onClick={openNewForm}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Tambah Fasilitas
@@ -198,7 +198,7 @@ export function FacilitiesView({
 
       {/* Interactive Zone Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+        <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
           {(['Semua', ...FACILITY_ZONES] as const).map((zone) => (
             <button
               key={zone}
@@ -209,15 +209,15 @@ export function FacilitiesView({
               }}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 zoneFilter === zone
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               {zone}
             </button>
           ))}
         </div>
-        <p className="font-mono text-xs text-[#6B675F] tabular-nums">
+        <p className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
           Menampilkan {filtered.length} fasilitas
         </p>
       </div>
@@ -226,14 +226,14 @@ export function FacilitiesView({
       {canManage && showForm && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {editingId ? 'Sunting Data Fasilitas Sekolah' : 'Tambah Fasilitas Sekolah Baru'}
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Lengkapi nama tempat, zona kampus, deskripsi singkat, dan unggah foto fasilitas.
               </p>
             </div>
@@ -243,7 +243,7 @@ export function FacilitiesView({
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
@@ -251,25 +251,25 @@ export function FacilitiesView({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Tempat / Fasilitas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Tempat / Fasilitas</label>
               <input
                 type="text"
                 required
                 value={formState.nama}
                 onChange={(e) => setFormState({ ...formState, nama: e.target.value })}
                 placeholder="Contoh: Masjid Al-Jannah"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Zona Fasilitas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Zona Fasilitas</label>
               <select
                 value={formState.zona}
                 onChange={(e) =>
                   setFormState({ ...formState, zona: e.target.value as FacilityZone })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {FACILITY_ZONES.map((z) => (
                   <option key={z} value={z}>
@@ -280,30 +280,30 @@ export function FacilitiesView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Lokasi di Kampus</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Lokasi di Kampus</label>
               <input
                 type="text"
                 value={formState.lokasi}
                 onChange={(e) => setFormState({ ...formState, lokasi: e.target.value })}
                 placeholder="Contoh: Kawasan Tengah Kampus"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kapasitas (Opsional)</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kapasitas (Opsional)</label>
               <input
                 type="text"
                 value={formState.kapasitas}
                 onChange={(e) => setFormState({ ...formState, kapasitas: e.target.value })}
                 placeholder="Contoh: 200 Siswa"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Unggah Foto Fasilitas</label>
-              <div className="mt-1 flex flex-wrap items-center gap-3 rounded-md border border-dashed border-[#C7C2B6] bg-[#FAF9F7] px-3 py-2">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Unggah Foto Fasilitas</label>
+              <div className="mt-1 flex flex-wrap items-center gap-3 rounded-md border border-dashed border-[#C7C2B6] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3 py-2">
                 <input
                   ref={photoInputRef}
                   type="file"
@@ -315,7 +315,7 @@ export function FacilitiesView({
                   type="button"
                   disabled={uploadingPhoto}
                   onClick={() => photoInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   {uploadingPhoto ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -324,7 +324,7 @@ export function FacilitiesView({
                   )}
                   Pilih Foto (PNG/JPG/WEBP)
                 </button>
-                <span className="text-xs text-[#6B675F] truncate">
+                <span className="text-xs text-[#6B675F] dark:text-[#A09C92] truncate">
                   {formState.imageUrl.startsWith('data:image/')
                     ? 'Foto unggahan baru siap disimpan'
                     : 'Atau gunakan foto bawaan sekolah'}
@@ -333,34 +333,34 @@ export function FacilitiesView({
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-medium text-[#6B675F]">Deskripsi Fasilitas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Deskripsi Fasilitas</label>
               <textarea
                 rows={2}
                 value={formState.deskripsi}
                 onChange={(e) => setFormState({ ...formState, deskripsi: e.target.value })}
                 placeholder="Jelaskan fungsi utama dan kegiatan siswa di fasilitas ini..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
           </div>
 
-          {formError && <p className="text-xs font-medium text-rose-700">{formError}</p>}
+          {formError && <p className="text-xs font-medium text-rose-700 dark:text-rose-400">{formError}</p>}
 
-          <div className="flex justify-end gap-2 border-t border-[#E7E5E0] pt-3">
+          <div className="flex justify-end gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
             <button
               type="button"
               onClick={() => {
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
             >
               {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Fasilitas'}
             </button>
@@ -370,9 +370,9 @@ export function FacilitiesView({
 
       {/* Gallery Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-12 text-center">
-          <Building2 className="mx-auto h-7 w-7 text-[#6B675F]" />
-          <p className="mt-2 text-sm font-medium text-[#1C1B18]">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-12 text-center">
+          <Building2 className="mx-auto h-7 w-7 text-[#6B675F] dark:text-[#A09C92]" />
+          <p className="mt-2 text-sm font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
             Belum ada data fasilitas pada zona ini.
           </p>
         </div>
@@ -386,12 +386,12 @@ export function FacilitiesView({
             return (
               <article
                 key={item.id}
-                className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] bg-white transition-colors hover:border-[#C9C5BA]"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
               >
                 <button
                   type="button"
                   onClick={() => setActiveIndex(idx)}
-                  className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#E7E5E0] bg-[#FAF9F7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1B18]"
+                  className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1B18]"
                 >
                   {!hasFailed ? (
                     <img
@@ -404,9 +404,9 @@ export function FacilitiesView({
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F3F0] to-[#E7E5E0] p-4 text-center text-[#6B675F]">
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F3F0] to-[#E7E5E0] p-4 text-center text-[#6B675F] dark:text-[#A09C92]">
                       <Building2 className="h-8 w-8 opacity-60" />
-                      <span className="mt-2 text-xs font-semibold text-[#1C1B18]">
+                      <span className="mt-2 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                         {item.nama}
                       </span>
                     </div>
@@ -414,7 +414,7 @@ export function FacilitiesView({
                 </button>
 
                 <div className="flex flex-1 flex-col p-4">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#6B675F]">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#6B675F] dark:text-[#A09C92]">
                     <span className="truncate">
                       <span className="font-mono tabular-nums">{orderLabel}</span> · {item.zona}
                     </span>
@@ -428,26 +428,26 @@ export function FacilitiesView({
                   <button
                     type="button"
                     onClick={() => setActiveIndex(idx)}
-                    className="mt-1.5 text-left font-serif text-lg font-semibold leading-snug text-[#1C1B18] hover:underline"
+                    className="mt-1.5 text-left font-serif text-lg font-semibold leading-snug text-[#1C1B18] dark:text-[#F3F2EE] hover:underline"
                   >
                     {item.nama}
                   </button>
 
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6B675F]">
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                     <MapPin className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{item.lokasi}</span>
                   </p>
 
-                  <p className="mt-2.5 line-clamp-2 flex-1 text-xs leading-relaxed text-[#4A4740]">
+                  <p className="mt-2.5 line-clamp-2 flex-1 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                     {item.deskripsi}
                   </p>
 
                   {canManage && (
-                    <div className="mt-3 flex items-center justify-end gap-2 border-t border-[#E7E5E0] pt-3">
+                    <div className="mt-3 flex items-center justify-end gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
                       <button
                         type="button"
                         onClick={() => openEditForm(item)}
-                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                       >
                         <Pencil className="h-3 w-3" />
                         Sunting
@@ -455,7 +455,7 @@ export function FacilitiesView({
                       <button
                         type="button"
                         onClick={() => void onDeleteFacility(item.id)}
-                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                       >
                         <Trash2 className="h-3 w-3" />
                         Hapus
@@ -483,8 +483,8 @@ export function FacilitiesView({
             aria-hidden="true"
           />
 
-          <div className="relative z-10 flex w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#D6D3CB] bg-white shadow-2xl">
-            <div className="relative aspect-[16/10] w-full bg-[#1C1B18]">
+          <div className="relative z-10 flex w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] shadow-2xl">
+            <div className="relative aspect-[16/10] w-full bg-[#1C1B18] dark:bg-[#252420]">
               {isSafeGalleryUrl(activeItem.imageUrl) && !failedImages[activeItem.id] ? (
                 <img
                   src={activeItem.imageUrl}
@@ -533,7 +533,7 @@ export function FacilitiesView({
             </div>
 
             <div className="space-y-2 p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675F]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B675F] dark:text-[#A09C92]">
                 <span>
                   <span className="font-mono tabular-nums">
                     {String(activeIndex + 1).padStart(2, '0')} /{' '}
@@ -547,14 +547,14 @@ export function FacilitiesView({
                   </span>
                 )}
               </div>
-              <h2 className="font-serif text-2xl font-bold text-[#1C1B18]">
+              <h2 className="font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {activeItem.nama}
               </h2>
-              <p className="flex items-center gap-1.5 text-xs font-medium text-[#6B675F]">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                 {activeItem.lokasi}
               </p>
-              <p className="pt-1 text-sm leading-relaxed text-[#4A4740]">
+              <p className="pt-1 text-sm leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                 {activeItem.deskripsi}
               </p>
             </div>

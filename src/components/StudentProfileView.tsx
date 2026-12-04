@@ -191,7 +191,7 @@ function StudentAvatar({
   if (!validUrl) {
     return (
       <div
-        className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg border border-[#D6D3CB] bg-[#EAE7DF] font-serif font-bold text-[#4A4740]`}
+        className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg border border-[#D6D3CB] dark:border-[#3A3833] bg-[#EAE7DF] dark:bg-[#252420] font-serif font-bold text-[#4A4740] dark:text-[#D5D2CA]`}
         aria-label={name}
       >
         {getInitials(name) || <User className="h-5 w-5" />}
@@ -205,7 +205,7 @@ function StudentAvatar({
       alt={`Foto ${name}`}
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
-      className={`${sizeClass} shrink-0 rounded-lg border border-[#D6D3CB] object-cover object-top bg-[#EAE7DF]`}
+      className={`${sizeClass} shrink-0 rounded-lg border border-[#D6D3CB] dark:border-[#3A3833] object-cover object-top bg-[#EAE7DF] dark:bg-[#252420]`}
     />
   );
 }
@@ -870,18 +870,18 @@ export function StudentProfileView({
     <div className="mx-auto max-w-6xl space-y-5 pb-16 print:max-w-none print:space-y-4 print:pb-0">
       {/* Dedicated Print Header */}
       {selectedStudent && (
-        <div className="hidden border-b-2 border-[#1C1B18] pb-3 print:block">
+        <div className="hidden border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 print:block">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
                 {settings.schoolName}
               </p>
-              <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+              <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                 PROFIL &amp; PORTOFOLIO TERPADU SISWA
               </h1>
             </div>
-            <div className="text-right text-[11px] text-[#4A4740]">
-              <p className="font-semibold text-[#1C1B18]">
+            <div className="text-right text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+              <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {selectedStudent.nama} · Kelas {selectedStudent.kelas}
               </p>
               <p className="mt-0.5 font-mono tabular-nums">
@@ -897,29 +897,29 @@ export function StudentProfileView({
       )}
 
       {/* Screen Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             Rekam Jejak Akademik, Ibadah &amp; Karakter (Guru &amp; Admin Sekolah)
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Profil Siswa Terpadu
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-[#4A4740]">
+          <p className="mt-1 max-w-3xl text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Tinjau foto, biodata lengkap &amp; kontak wali murid, capaian Tahsin Tahfiz, rekap
             kehadiran, daftar prestasi, dan catatan kedisiplinan setiap siswa dalam satu lembar.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setPeriodScope('aktif')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 periodScope === 'aktif'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               TA {selectedPeriod.tahunAjaran} · {selectedPeriod.semester}
@@ -929,8 +929,8 @@ export function StudentProfileView({
               onClick={() => setPeriodScope('semua')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 periodScope === 'semua'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Semua Periode
@@ -941,7 +941,7 @@ export function StudentProfileView({
             type="button"
             onClick={() => window.print()}
             disabled={!selectedStudent}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak Profil Siswa
@@ -951,22 +951,22 @@ export function StudentProfileView({
 
       {/* Admin-only Firebase Cloud Photo Sync Control */}
       {isAdmin && (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] text-[#1C1B18]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[#1C1B18] dark:text-[#F3F2EE]">
                 <Cloud className="h-4 w-4" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold text-[#1C1B18]">
+                  <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Penyimpanan Foto Siswa Online Firebase
                   </h2>
-                  <span className="font-mono text-[11px] text-[#6B675F]">
+                  <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                     ({firebaseProjectId})
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-[#4A4740]">
+                <p className="mt-0.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                   {firebaseUser
                     ? `Terhubung sebagai ${firebaseUser.email || 'Admin Sekolah'}. Foto yang diunggah di Profil Siswa otomatis tersimpan online di Firestore dan tampil di Data Siswa.`
                     : firestoreConn === 'offline'
@@ -989,7 +989,7 @@ export function StudentProfileView({
                     type="button"
                     onClick={() => handlePullPhotosFromFirebase()}
                     disabled={syncingFirebase}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     <RefreshCw
                       className={`h-3.5 w-3.5 ${syncingFirebase ? 'animate-spin' : ''}`}
@@ -1000,7 +1000,7 @@ export function StudentProfileView({
                     type="button"
                     onClick={handleSyncAllLocalPhotosToFirebase}
                     disabled={syncingFirebase}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     <Cloud className="h-3.5 w-3.5" />
                     Sinkronkan ke Firebase
@@ -1008,7 +1008,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={handleFirebaseSignOut}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] px-2.5 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap shrink-0"
                     title="Putuskan sesi Google Admin"
                   >
                     <LogOut className="h-3.5 w-3.5" />
@@ -1020,12 +1020,12 @@ export function StudentProfileView({
           </div>
 
           {photoFeedback && (
-            <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+            <p className="mt-3 rounded-md border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 px-3 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
               {photoFeedback}
             </p>
           )}
           {photoError && (
-            <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+            <p className="mt-3 rounded-md border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs font-medium text-rose-800 dark:text-rose-300">
               {photoError}
             </p>
           )}
@@ -1033,17 +1033,17 @@ export function StudentProfileView({
       )}
 
       {/* Student Selector Strip */}
-      <section className="rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+      <section className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-2.5">
             <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9E9A90]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9E9A90] dark:text-[#A09C92]" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari siswa menurut nama, NIS, atau NISN..."
-                className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] placeholder:text-[#9E9A90] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] placeholder:text-[#9E9A90] dark:placeholder:text-[#78746C] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
@@ -1051,7 +1051,7 @@ export function StudentProfileView({
               aria-label="Filter kelas siswa"
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
-              className="rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3 py-2 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
             >
               {classOptions.map((c) => (
                 <option key={c} value={c}>
@@ -1061,13 +1061,13 @@ export function StudentProfileView({
             </select>
           </div>
 
-          <p className="font-mono text-xs text-[#6B675F] tabular-nums whitespace-nowrap shrink-0">
+          <p className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums whitespace-nowrap shrink-0">
             {filteredStudents.length} siswa ditemukan
           </p>
         </div>
 
         {filteredStudents.length === 0 ? (
-          <p className="mt-3 text-sm text-[#6B675F]">
+          <p className="mt-3 text-sm text-[#6B675F] dark:text-[#A09C92]">
             Tidak ada siswa yang sesuai dengan kata kunci atau kelas terpilih.
           </p>
         ) : (
@@ -1081,8 +1081,8 @@ export function StudentProfileView({
                   onClick={() => setSelectedStudentId(st.id)}
                   className={`flex shrink-0 items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
                     isSelected
-                      ? 'border-[#1C1B18] bg-[#FAF9F7] text-[#1C1B18]'
-                      : 'border-[#E7E5E0] bg-white text-[#4A4740] hover:bg-[#FAF9F7]'
+                      ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#FAF9F7] dark:bg-[#171714] text-[#1C1B18] dark:text-[#F3F2EE]'
+                      : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                   }`}
                 >
                   <StudentAvatar
@@ -1091,10 +1091,10 @@ export function StudentProfileView({
                     sizeClass="h-9 w-9 text-xs"
                   />
                   <div className="min-w-0">
-                    <p className="max-w-[165px] truncate text-xs font-semibold text-[#1C1B18]">
+                    <p className="max-w-[165px] truncate text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                       {st.nama}
                     </p>
-                    <p className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                    <p className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                       {st.kelas} · {st.nis}
                     </p>
                   </div>
@@ -1106,14 +1106,14 @@ export function StudentProfileView({
       </section>
 
       {!selectedStudent ? (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white px-6 py-12 text-center text-sm text-[#6B675F]">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-6 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
           Belum ada data siswa yang tersedia. Tambahkan siswa terlebih dahulu melalui menu Data
           Siswa.
         </div>
       ) : (
         <>
           {/* Photo + Identity Hero Card + 4 KPI Strip */}
-          <section className="rounded-xl border border-[#E7E5E0] bg-white overflow-hidden">
+          <section className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] overflow-hidden">
             <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 <div className="flex flex-col items-start gap-2">
@@ -1137,7 +1137,7 @@ export function StudentProfileView({
                   {isSafeStudentPhotoUrl(selectedStudent.fotoUrl) &&
                     selectedStudent.fotoFirebaseSyncedAt && (
                       <span
-                        className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-800 print:hidden"
+                        className="inline-flex items-center gap-1 rounded border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:text-emerald-300 print:hidden"
                         title={`Tersimpan di Firebase: ${formatSyncDate(
                           selectedStudent.fotoFirebaseSyncedAt
                         )}`}
@@ -1161,7 +1161,7 @@ export function StudentProfileView({
                           type="button"
                           disabled={uploadingPhoto}
                           onClick={() => photoInputRef.current?.click()}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
                         >
                           {uploadingPhoto ? (
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -1179,7 +1179,7 @@ export function StudentProfileView({
                           type="button"
                           disabled={signingIn}
                           onClick={handleFirebaseSignIn}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
                         >
                           <Cloud className="h-3 w-3" />
                           {signingIn ? 'Menghubungkan...' : 'Masuk & Upload'}
@@ -1190,7 +1190,7 @@ export function StudentProfileView({
                           type="button"
                           disabled={uploadingPhoto}
                           onClick={() => handleRemoveStudentPhoto(selectedStudent)}
-                          className="text-[11px] text-[#6B675F] hover:text-rose-700 disabled:opacity-50 whitespace-nowrap"
+                          className="text-[11px] text-[#6B675F] dark:text-[#A09C92] hover:text-rose-700 dark:hover:text-rose-300 disabled:opacity-50 whitespace-nowrap"
                         >
                           Hapus
                         </button>
@@ -1200,44 +1200,44 @@ export function StudentProfileView({
                 </div>
 
                 <div className="min-w-0 space-y-1.5">
-                  <p className="text-xs font-medium text-[#6B675F]">
+                  <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                     Kelas {selectedStudent.kelas} · Angkatan {selectedStudent.tahunMasuk} ·{' '}
                     <span
                       className={
                         selectedStudent.status === 'Aktif'
-                          ? 'font-semibold text-emerald-700'
-                          : 'font-semibold text-amber-700'
+                          ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                          : 'font-semibold text-amber-700 dark:text-amber-400'
                       }
                     >
                       {selectedStudent.status}
                     </span>
                   </p>
-                  <h2 className="font-serif text-2xl font-bold text-[#1C1B18]">
+                  <h2 className="font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                     {selectedStudent.nama}
                   </h2>
-                  <p className="font-mono text-xs text-[#4A4740] tabular-nums">
+                  <p className="font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                     NIS {selectedStudent.nis}
                     {selectedStudent.nisn ? ` · NISN ${selectedStudent.nisn}` : ''} ·{' '}
                     {selectedStudent.jenisKelamin}
                   </p>
                   {selectedClassRoom && (
-                    <p className="text-xs text-[#4A4740]">
+                    <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                       Wali Kelas ({selectedClassRoom.ruang}):{' '}
-                      <strong className="font-medium text-[#1C1B18]">
+                      <strong className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                         {selectedClassRoom.waliKelas}
                       </strong>
                     </p>
                   )}
                   {selectedStudent.namaOrangTua && (
-                    <p className="text-xs text-[#4A4740]">
-                      Orang Tua/Wali: <strong className="font-medium text-[#1C1B18]">{selectedStudent.namaOrangTua}</strong>
+                    <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">
+                      Orang Tua/Wali: <strong className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{selectedStudent.namaOrangTua}</strong>
                       {selectedStudent.noHpOrangTua ? (
                         <span className="font-mono tabular-nums"> · {selectedStudent.noHpOrangTua}</span>
                       ) : null}
                     </p>
                   )}
                   {selectedStudent.catatanWaliKelas && (
-                    <p className="max-w-2xl pt-1 text-xs leading-relaxed text-[#4A4740]">
+                    <p className="max-w-2xl pt-1 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                       Catatan Wali Kelas: {selectedStudent.catatanWaliKelas}
                     </p>
                   )}
@@ -1252,7 +1252,7 @@ export function StudentProfileView({
                       setActiveSection('biodata');
                       setEditingBio((v) => !v);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     {editingBio ? 'Tutup Edit Biodata' : 'Sunting Biodata'}
@@ -1262,51 +1262,51 @@ export function StudentProfileView({
             </div>
 
             {/* 4 KPI Hairline Strip */}
-            <div className="grid grid-cols-2 border-t border-[#E7E5E0] bg-[#FAF9F7] sm:grid-cols-4">
-              <div className="border-b border-r border-[#E7E5E0] px-4 py-3 sm:border-b-0">
-                <p className="text-[11px] font-medium text-[#6B675F]">Capaian Tahfiz</p>
-                <p className="mt-0.5 font-mono text-lg font-bold text-[#1C1B18] tabular-nums">
+            <div className="grid grid-cols-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] sm:grid-cols-4">
+              <div className="border-b border-r border-[#E7E5E0] dark:border-[#2C2B27] px-4 py-3 sm:border-b-0">
+                <p className="text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Capaian Tahfiz</p>
+                <p className="mt-0.5 font-mono text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                   {kpi.maxJuz} Juz
                 </p>
-                <p className="text-[11px] text-[#6B675F]">{studentTahsin.length} catatan setoran</p>
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">{studentTahsin.length} catatan setoran</p>
               </div>
-              <div className="border-b border-[#E7E5E0] px-4 py-3 sm:border-b-0 sm:border-r">
-                <p className="text-[11px] font-medium text-[#6B675F]">Ketidakhadiran Bulanan</p>
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] px-4 py-3 sm:border-b-0 sm:border-r">
+                <p className="text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Ketidakhadiran Bulanan</p>
                 <p
                   className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
                     kpi.totalAbsenceDays === 0
-                      ? 'text-emerald-700'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : attendanceBreakdown.Alpa > 0
-                      ? 'text-rose-700'
-                      : 'text-amber-700'
+                      ? 'text-rose-700 dark:text-rose-400'
+                      : 'text-amber-700 dark:text-amber-400'
                   }`}
                 >
                   {kpi.totalAbsenceDays} Hari
                 </p>
-                <p className="text-[11px] text-[#6B675F] font-mono tabular-nums">
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92] font-mono tabular-nums">
                   Izin {attendanceBreakdown.Izin} · Sakit {attendanceBreakdown.Sakit} · Alpa{' '}
                   {attendanceBreakdown.Alpa}
                 </p>
               </div>
-              <div className="border-r border-[#E7E5E0] px-4 py-3">
-                <p className="text-[11px] font-medium text-[#6B675F]">Prestasi</p>
-                <p className="mt-0.5 font-mono text-lg font-bold text-[#1C1B18] tabular-nums">
+              <div className="border-r border-[#E7E5E0] dark:border-[#2C2B27] px-4 py-3">
+                <p className="text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Prestasi</p>
+                <p className="mt-0.5 font-mono text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                   {kpi.achCount} Capaian
                 </p>
-                <p className="text-[11px] text-[#6B675F]">
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                   {studentAchievements[0]?.peringkat || 'Belum ada entri periode ini'}
                 </p>
               </div>
               <div className="px-4 py-3">
-                <p className="text-[11px] font-medium text-[#6B675F]">Skor Kedisiplinan</p>
+                <p className="text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Skor Kedisiplinan</p>
                 <p
                   className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
-                    kpi.netDiscipline >= 0 ? 'text-teal-700' : 'text-rose-700'
+                    kpi.netDiscipline >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-700 dark:text-rose-400'
                   }`}
                 >
                   {kpi.netDiscipline > 0 ? `+${kpi.netDiscipline}` : kpi.netDiscipline} Poin
                 </p>
-                <p className="text-[11px] text-[#6B675F]">
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                   {selectedStudentDisciplineOnly.length} catatan karakter
                 </p>
               </div>
@@ -1315,7 +1315,7 @@ export function StudentProfileView({
 
           {/* Section Navigation Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-            <div className="inline-flex flex-wrap rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+            <div className="inline-flex flex-wrap rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
               {(
                 [
                   { id: 'semua', label: 'Semua Bagian' },
@@ -1339,8 +1339,8 @@ export function StudentProfileView({
                   onClick={() => setActiveSection(tab.id)}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     activeSection === tab.id
-                      ? 'bg-white text-[#1C1B18] shadow-sm'
-                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                      ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                      : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                   }`}
                 >
                   {tab.label}
@@ -1351,14 +1351,14 @@ export function StudentProfileView({
 
           {/* Section 1: Biodata & Wali */}
           <section
-            className={`rounded-xl border border-[#E7E5E0] bg-white overflow-hidden ${
+            className={`rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] overflow-hidden ${
               showSection('biodata') ? '' : 'hidden print:block'
             }`}
           >
-            <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+            <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
               <div className="flex items-center gap-2">
-                <User className="h-4 w-4 text-[#4A4740]" />
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <User className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Biodata Lengkap &amp; Kontak Orang Tua / Wali
                 </h3>
               </div>
@@ -1367,7 +1367,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('data-siswa')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
                   >
                     Kelola Data Siswa
                     <ArrowUpRight className="h-3 w-3" />
@@ -1377,7 +1377,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setEditingBio(true)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#1C1B18] hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:underline whitespace-nowrap"
                   >
                     <Pencil className="h-3 w-3" />
                     Sunting
@@ -1390,26 +1390,26 @@ export function StudentProfileView({
               <form onSubmit={handleSaveBiodata} className="p-5 space-y-4 print:hidden">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">NIS</label>
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">NIS</label>
                     <input
                       type="text"
                       value={bioForm.nis}
                       onChange={(e) => setBioForm({ ...bioForm, nis: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 font-mono text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 font-mono text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">NISN</label>
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">NISN</label>
                     <input
                       type="text"
                       value={bioForm.nisn}
                       onChange={(e) => setBioForm({ ...bioForm, nisn: e.target.value })}
                       placeholder="10 digit NISN"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 font-mono text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 font-mono text-sm"
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Nama Lengkap Siswa
                     </label>
                     <input
@@ -1417,15 +1417,15 @@ export function StudentProfileView({
                       required
                       value={bioForm.nama}
                       onChange={(e) => setBioForm({ ...bioForm, nama: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">Kelas</label>
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelas</label>
                     <select
                       value={bioForm.kelas}
                       onChange={(e) => setBioForm({ ...bioForm, kelas: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-sm"
                     >
                       {DEFAULT_CLASSES.map((c) => (
                         <option key={c} value={c}>
@@ -1435,7 +1435,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Jenis Kelamin
                     </label>
                     <select
@@ -1446,29 +1446,29 @@ export function StudentProfileView({
                           jenisKelamin: e.target.value as 'Laki-laki' | 'Perempuan',
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-sm"
                     >
                       <option value="Laki-laki">Laki-laki</option>
                       <option value="Perempuan">Perempuan</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">Tahun Masuk</label>
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tahun Masuk</label>
                     <input
                       type="text"
                       value={bioForm.tahunMasuk}
                       onChange={(e) => setBioForm({ ...bioForm, tahunMasuk: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 font-mono text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 font-mono text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
                     <select
                       value={bioForm.status}
                       onChange={(e) =>
                         setBioForm({ ...bioForm, status: e.target.value as StudentStatus })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-sm"
                     >
                       {STUDENT_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -1478,7 +1478,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Tempat Lahir
                     </label>
                     <input
@@ -1486,65 +1486,65 @@ export function StudentProfileView({
                       value={bioForm.tempatLahir}
                       onChange={(e) => setBioForm({ ...bioForm, tempatLahir: e.target.value })}
                       placeholder="Kota/Kabupaten"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Tanggal Lahir
                     </label>
                     <input
                       type="date"
                       value={bioForm.tanggalLahir}
                       onChange={(e) => setBioForm({ ...bioForm, tanggalLahir: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 font-mono text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 font-mono text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">Email Siswa</label>
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Email Siswa</label>
                     <input
                       type="email"
                       value={bioForm.emailSiswa}
                       onChange={(e) => setBioForm({ ...bioForm, emailSiswa: e.target.value })}
                       placeholder="nama@siswa.aljannah.sch.id"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Nama Orang Tua / Wali
                     </label>
                     <input
                       type="text"
                       value={bioForm.namaOrangTua}
                       onChange={(e) => setBioForm({ ...bioForm, namaOrangTua: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       No. HP Orang Tua / Wali
                     </label>
                     <input
                       type="text"
                       value={bioForm.noHpOrangTua}
                       onChange={(e) => setBioForm({ ...bioForm, noHpOrangTua: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 font-mono text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 font-mono text-sm"
                     />
                   </div>
                   <div className="sm:col-span-2 lg:col-span-3">
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Alamat Domisili
                     </label>
                     <input
                       type="text"
                       value={bioForm.alamat}
                       onChange={(e) => setBioForm({ ...bioForm, alamat: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 text-sm"
                     />
                   </div>
                   <div className="sm:col-span-2 lg:col-span-4">
-                    <label className="block text-xs font-medium text-[#6B675F]">
+                    <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Catatan Wali Kelas / Pembina
                     </label>
                     <textarea
@@ -1553,7 +1553,7 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setBioForm({ ...bioForm, catatanWaliKelas: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-1.5 text-sm"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-1.5 text-sm"
                     />
                   </div>
                 </div>
@@ -1561,14 +1561,14 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setEditingBio(false)}
-                    className="rounded-md border border-[#D6D3CB] px-3.5 py-2 text-xs font-medium text-[#4A4740]"
+                    className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={savingBio}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                   >
                     <Check className="h-3.5 w-3.5" />
                     {savingBio ? 'Menyimpan...' : 'Simpan Biodata'}
@@ -1576,11 +1576,11 @@ export function StudentProfileView({
                 </div>
               </form>
             ) : (
-              <dl className="grid divide-y divide-[#E7E5E0] sm:grid-cols-2 sm:divide-y-0">
+              <dl className="grid divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] sm:grid-cols-2 sm:divide-y-0">
                 <div className="space-y-3 p-5 sm:border-r sm:border-[#E7E5E0]">
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">Tempat, Tanggal Lahir</dt>
-                    <dd className="text-right font-medium text-[#1C1B18]">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">Tempat, Tanggal Lahir</dt>
+                    <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {selectedStudent.tempatLahir || '—'}
                       {selectedStudent.tanggalLahir
                         ? `, ${formatTanggal(selectedStudent.tanggalLahir)}`
@@ -1588,54 +1588,54 @@ export function StudentProfileView({
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">NIS / NISN</dt>
-                    <dd className="text-right font-mono font-medium text-[#1C1B18] tabular-nums">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">NIS / NISN</dt>
+                    <dd className="text-right font-mono font-medium text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                       {selectedStudent.nis} / {selectedStudent.nisn || '—'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">Email Siswa</dt>
-                    <dd className="text-right font-medium text-[#1C1B18]">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">Email Siswa</dt>
+                    <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {selectedStudent.emailSiswa || '—'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">Alamat Domisili</dt>
-                    <dd className="max-w-xs text-right font-medium text-[#1C1B18]">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">Alamat Domisili</dt>
+                    <dd className="max-w-xs text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {selectedStudent.alamat || 'Belum dilengkapi'}
                     </dd>
                   </div>
                 </div>
                 <div className="space-y-3 p-5">
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">Nama Orang Tua / Wali</dt>
-                    <dd className="text-right font-medium text-[#1C1B18]">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">Nama Orang Tua / Wali</dt>
+                    <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {selectedStudent.namaOrangTua || 'Belum dilengkapi'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">No. HP Orang Tua / Wali</dt>
-                    <dd className="text-right font-mono font-medium text-[#1C1B18] tabular-nums">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">No. HP Orang Tua / Wali</dt>
+                    <dd className="text-right font-mono font-medium text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                       {selectedStudent.noHpOrangTua || '—'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">Tahun Masuk &amp; Status</dt>
-                    <dd className="text-right font-medium text-[#1C1B18] tabular-nums">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">Tahun Masuk &amp; Status</dt>
+                    <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                       {selectedStudent.tahunMasuk} · {selectedStudent.status}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">Wali Kelas (Data Kelas)</dt>
-                    <dd className="text-right font-medium text-[#1C1B18]">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">Wali Kelas (Data Kelas)</dt>
+                    <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       {selectedClassRoom
                         ? `${selectedClassRoom.waliKelas} · ${selectedClassRoom.ruang}`
                         : '—'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 text-sm">
-                    <dt className="text-[#6B675F]">Catatan Wali Kelas</dt>
-                    <dd className="max-w-xs text-right text-[#4A4740]">
+                    <dt className="text-[#6B675F] dark:text-[#A09C92]">Catatan Wali Kelas</dt>
+                    <dd className="max-w-xs text-right text-[#4A4740] dark:text-[#D5D2CA]">
                       {selectedStudent.catatanWaliKelas || '—'}
                     </dd>
                   </div>
@@ -1646,17 +1646,17 @@ export function StudentProfileView({
 
           {/* Section 2: Catatan Tahfiz & Tahsin */}
           <section
-            className={`rounded-xl border border-[#E7E5E0] bg-white overflow-hidden ${
+            className={`rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] overflow-hidden ${
               showSection('tahfiz') ? '' : 'hidden print:block'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
               <div className="flex items-center gap-2">
-                <BookMarked className="h-4 w-4 text-emerald-700" />
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <BookMarked className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Catatan Tahsin &amp; Tahfiz Al-Qur’an
                 </h3>
-                <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+                <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   · Maks. {kpi.maxJuz} Juz
                 </span>
               </div>
@@ -1665,7 +1665,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('tahsin-tahfiz')}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-teal-800 hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     Buka Menu Data Tahfiz
                     <ArrowUpRight className="h-3 w-3" />
@@ -1675,7 +1675,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setShowTahsinForm((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Tambah Setoran Tahfiz
@@ -1687,17 +1687,17 @@ export function StudentProfileView({
             {canManage && showTahsinForm && (
               <form
                 onSubmit={handleQuickAddTahsin}
-                className="border-b border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3 print:hidden"
+                className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3 print:hidden"
               >
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Program</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Program</label>
                     <select
                       value={tahsinForm.program}
                       onChange={(e) =>
                         setTahsinForm({ ...tahsinForm, program: e.target.value as TahsinProgram })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       <option value="Tahsin & Tahfiz">Tahsin &amp; Tahfiz</option>
                       <option value="Tahfiz">Tahfiz</option>
@@ -1705,7 +1705,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Surah / Jilid Terakhir
                     </label>
                     <input
@@ -1716,11 +1716,11 @@ export function StudentProfileView({
                         setTahsinForm({ ...tahsinForm, surahAtauJilid: e.target.value })
                       }
                       placeholder="Contoh: Juz 30 · QS. Al-Mulk 1–30"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Capaian (Juz)
                     </label>
                     <input
@@ -1732,17 +1732,17 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setTahsinForm({ ...tahsinForm, juzTercapai: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 font-mono text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Predikat</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Predikat</label>
                     <select
                       value={tahsinForm.predikat}
                       onChange={(e) =>
                         setTahsinForm({ ...tahsinForm, predikat: e.target.value as TahsinPredikat })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       <option value="Mumtaz">Mumtaz</option>
                       <option value="Jayyid Jiddan">Jayyid Jiddan</option>
@@ -1751,7 +1751,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Status Target
                     </label>
                     <select
@@ -1762,7 +1762,7 @@ export function StudentProfileView({
                           statusTarget: e.target.value as TahsinTargetStatus,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       <option value="Melampaui Target">Melampaui Target</option>
                       <option value="Sesuai Target">Sesuai Target</option>
@@ -1770,7 +1770,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Tanggal Setoran
                     </label>
                     <input
@@ -1779,20 +1779,20 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setTahsinForm({ ...tahsinForm, tanggalSetoran: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 font-mono text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Pembina</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Pembina</label>
                     <input
                       type="text"
                       value={tahsinForm.pembina}
                       onChange={(e) => setTahsinForm({ ...tahsinForm, pembina: e.target.value })}
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Catatan Tajwid / Muraja’ah
                     </label>
                     <input
@@ -1800,7 +1800,7 @@ export function StudentProfileView({
                       value={tahsinForm.catatan}
                       onChange={(e) => setTahsinForm({ ...tahsinForm, catatan: e.target.value })}
                       placeholder="Catatan pengampu..."
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 </div>
@@ -1808,14 +1808,14 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setShowTahsinForm(false)}
-                    className="rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4740]"
+                    className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={submittingQuick}
-                    className="rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                   >
                     Simpan Catatan Tahfiz
                   </button>
@@ -1824,7 +1824,7 @@ export function StudentProfileView({
             )}
 
             {studentTahsin.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#6B675F]">
+              <p className="px-5 py-6 text-sm text-[#6B675F] dark:text-[#A09C92]">
                 Belum ada catatan setoran Tahsin/Tahfiz untuk {selectedStudent.nama} pada pilihan
                 periode ini.
               </p>
@@ -1832,7 +1832,7 @@ export function StudentProfileView({
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                    <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                       <th className="px-4 py-2.5">Tanggal</th>
                       <th className="px-4 py-2.5">Program</th>
                       <th className="px-4 py-2.5">Surah / Jilid</th>
@@ -1841,31 +1841,31 @@ export function StudentProfileView({
                       <th className="px-4 py-2.5">Pembina &amp; Catatan</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E5E0]">
+                  <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                     {studentTahsin.map((t) => (
-                      <tr key={t.id} className="hover:bg-[#FAF9F7]">
-                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] tabular-nums">
+                      <tr key={t.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                           {formatTanggal(t.tanggalSetoran)}
-                          <span className="block text-[11px] text-[#6B675F]">
+                          <span className="block text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                             {t.tahunAjaran} · {t.semester}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-xs font-medium text-[#1C1B18]">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                           {t.program}
                         </td>
-                        <td className="px-4 py-2.5 font-medium text-[#1C1B18]">
+                        <td className="px-4 py-2.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                           {t.surahAtauJilid}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 font-mono font-semibold text-emerald-700 tabular-nums">
+                        <td className="whitespace-nowrap px-4 py-2.5 font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           {t.juzTercapai} Juz
                         </td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-xs">
-                          <span className="font-semibold text-[#1C1B18]">{t.predikat}</span>
-                          <span className="block text-[11px] text-[#6B675F]">{t.statusTarget}</span>
+                          <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{t.predikat}</span>
+                          <span className="block text-[11px] text-[#6B675F] dark:text-[#A09C92]">{t.statusTarget}</span>
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-[#4A4740]">
-                          <p className="font-medium text-[#1C1B18]">{t.pembina}</p>
-                          {t.catatan && <p className="mt-0.5 text-[#6B675F]">{t.catatan}</p>}
+                        <td className="px-4 py-2.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
+                          <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{t.pembina}</p>
+                          {t.catatan && <p className="mt-0.5 text-[#6B675F] dark:text-[#A09C92]">{t.catatan}</p>}
                         </td>
                       </tr>
                     ))}
@@ -1877,17 +1877,17 @@ export function StudentProfileView({
 
           {/* Section 3: Rekap Ketidakhadiran Bulanan Siswa (Izin, Sakit, Alpa) */}
           <section
-            className={`rounded-xl border border-[#E7E5E0] bg-white overflow-hidden ${
+            className={`rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] overflow-hidden ${
               showSection('kehadiran') ? '' : 'hidden print:block'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <CalendarCheck2 className="h-4 w-4 text-teal-700" />
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <CalendarCheck2 className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Rekap Kehadiran Bulanan (Izin, Sakit, Alpa)
                 </h3>
-                <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+                <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   · Izin {attendanceBreakdown.Izin} hari · Sakit {attendanceBreakdown.Sakit} hari ·
                   Alpa {attendanceBreakdown.Alpa} hari
                 </span>
@@ -1897,7 +1897,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('kehadiran-siswa')}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-teal-800 hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     Buka Menu Data Kehadiran
                     <ArrowUpRight className="h-3 w-3" />
@@ -1907,7 +1907,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setShowAttendanceForm((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Catat Bulanan
@@ -1919,11 +1919,11 @@ export function StudentProfileView({
             {canManage && showAttendanceForm && (
               <form
                 onSubmit={handleQuickAddAttendance}
-                className="border-b border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3 print:hidden"
+                className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3 print:hidden"
               >
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Bulan</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Bulan</label>
                     <input
                       type="month"
                       required
@@ -1931,11 +1931,11 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setAttendanceForm({ ...attendanceForm, bulan: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 font-mono text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Jenis Ketidakhadiran
                     </label>
                     <select
@@ -1946,7 +1946,7 @@ export function StudentProfileView({
                           status: e.target.value as AttendanceStatus,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       <option value="Izin">Izin</option>
                       <option value="Sakit">Sakit</option>
@@ -1954,7 +1954,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Jumlah Hari
                     </label>
                     <input
@@ -1969,11 +1969,11 @@ export function StudentProfileView({
                           jumlahHari: Number(e.target.value) || 1,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 font-mono text-xs tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Dicatat Oleh
                     </label>
                     <input
@@ -1982,11 +1982,11 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setAttendanceForm({ ...attendanceForm, dicatatOleh: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Keterangan
                     </label>
                     <input
@@ -1996,11 +1996,11 @@ export function StudentProfileView({
                         setAttendanceForm({ ...attendanceForm, keterangan: e.target.value })
                       }
                       placeholder="Keterangan surat izin / sakit atau catatan bulanan..."
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Tindak Lanjut
                     </label>
                     <input
@@ -2010,7 +2010,7 @@ export function StudentProfileView({
                         setAttendanceForm({ ...attendanceForm, tindakLanjut: e.target.value })
                       }
                       placeholder="Misal: Konfirmasi orang tua..."
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 </div>
@@ -2018,14 +2018,14 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setShowAttendanceForm(false)}
-                    className="rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4740]"
+                    className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={submittingQuick}
-                    className="rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                   >
                     Simpan Rekap Bulanan
                   </button>
@@ -2034,34 +2034,34 @@ export function StudentProfileView({
             )}
 
             {studentAttendance.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#6B675F]">
+              <p className="px-5 py-6 text-sm text-[#6B675F] dark:text-[#A09C92]">
                 Nihil — belum ada catatan ketidakhadiran bulanan (Izin, Sakit, atau Alpa) untuk{' '}
                 {selectedStudent.nama} pada pilihan periode ini.
               </p>
             ) : (
-              <div className="divide-y divide-[#E7E5E0]">
+              <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                 {/* Ringkasan Akumulasi per Bulan */}
-                <div className="overflow-x-auto bg-[#FCFBF9]">
+                <div className="overflow-x-auto bg-[#FCFBF9] dark:bg-[#171714]">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E7E5E0] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                      <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                         <th className="px-4 py-2">Rekap per Bulan</th>
-                        <th className="px-4 py-2 text-amber-800">Izin</th>
-                        <th className="px-4 py-2 text-sky-800">Sakit</th>
-                        <th className="px-4 py-2 text-rose-800">Alpa</th>
+                        <th className="px-4 py-2 text-amber-800 dark:text-amber-300">Izin</th>
+                        <th className="px-4 py-2 text-sky-800 dark:text-sky-300">Sakit</th>
+                        <th className="px-4 py-2 text-rose-800 dark:text-rose-300">Alpa</th>
                         <th className="px-4 py-2">Total Hari</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E7E5E0] font-mono tabular-nums">
+                    <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] font-mono tabular-nums">
                       {monthlyAttendanceRecap.map((row) => (
                         <tr key={row.bulan}>
-                          <td className="px-4 py-2 font-sans font-semibold text-[#1C1B18]">
+                          <td className="px-4 py-2 font-sans font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {formatBulan(row.bulan)}
                           </td>
-                          <td className="px-4 py-2 text-amber-700">{row.Izin} hari</td>
-                          <td className="px-4 py-2 text-sky-700">{row.Sakit} hari</td>
-                          <td className="px-4 py-2 text-rose-700">{row.Alpa} hari</td>
-                          <td className="px-4 py-2 font-semibold text-[#1C1B18]">
+                          <td className="px-4 py-2 text-amber-700 dark:text-amber-400">{row.Izin} hari</td>
+                          <td className="px-4 py-2 text-sky-700 dark:text-sky-400">{row.Sakit} hari</td>
+                          <td className="px-4 py-2 text-rose-700 dark:text-rose-400">{row.Alpa} hari</td>
+                          <td className="px-4 py-2 font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {row.totalHari} hari
                           </td>
                         </tr>
@@ -2074,7 +2074,7 @@ export function StudentProfileView({
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                      <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                         <th className="px-4 py-2.5">Bulan</th>
                         <th className="px-4 py-2.5">Jenis Ketidakhadiran</th>
                         <th className="px-4 py-2.5">Jumlah Hari</th>
@@ -2082,37 +2082,37 @@ export function StudentProfileView({
                         <th className="px-4 py-2.5">Pencatat</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E7E5E0]">
+                    <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                       {studentAttendance.map((a) => (
-                        <tr key={a.id} className="hover:bg-[#FAF9F7]">
-                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-[#1C1B18] tabular-nums">
+                        <tr key={a.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                             {formatBulan((a.bulan || a.tanggal).slice(0, 7))}
                           </td>
                           <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold">
                             <span
                               className={
                                 a.status === 'Izin'
-                                  ? 'text-amber-700'
+                                  ? 'text-amber-700 dark:text-amber-400'
                                   : a.status === 'Sakit'
-                                  ? 'text-sky-700'
-                                  : 'text-rose-700'
+                                  ? 'text-sky-700 dark:text-sky-400'
+                                  : 'text-rose-700 dark:text-rose-400'
                               }
                             >
                               {a.status}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-[#1C1B18] tabular-nums">
+                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                             {Math.max(1, Number(a.jumlahHari) || 1)} hari
                           </td>
-                          <td className="px-4 py-2.5 text-xs text-[#4A4740]">
+                          <td className="px-4 py-2.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                             <p>{a.keterangan || '—'}</p>
                             {a.tindakLanjut && a.tindakLanjut !== 'Tidak ada' && (
-                              <p className="mt-0.5 text-[11px] text-amber-800">
+                              <p className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-300">
                                 Tindak lanjut: {a.tindakLanjut}
                               </p>
                             )}
                           </td>
-                          <td className="px-4 py-2.5 text-xs text-[#6B675F]">{a.dicatatOleh}</td>
+                          <td className="px-4 py-2.5 text-xs text-[#6B675F] dark:text-[#A09C92]">{a.dicatatOleh}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -2124,15 +2124,15 @@ export function StudentProfileView({
 
           {/* Section 4: Prestasi Siswa */}
           <section
-            className={`rounded-xl border border-[#E7E5E0] bg-white overflow-hidden ${
+            className={`rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] overflow-hidden ${
               showSection('prestasi') ? '' : 'hidden print:block'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
               <div className="flex items-center gap-2">
-                <Award className="h-4 w-4 text-amber-700" />
-                <h3 className="text-sm font-semibold text-[#1C1B18]">Prestasi &amp; Penghargaan</h3>
-                <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+                <Award className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Prestasi &amp; Penghargaan</h3>
+                <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   · {studentAchievements.length} capaian
                 </span>
               </div>
@@ -2141,7 +2141,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('prestasi-siswa')}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-teal-800 hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     Buka Menu Data Prestasi
                     <ArrowUpRight className="h-3 w-3" />
@@ -2151,7 +2151,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setShowAchievementForm((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Tambah Prestasi
@@ -2163,11 +2163,11 @@ export function StudentProfileView({
             {canManage && showAchievementForm && (
               <form
                 onSubmit={handleQuickAddAchievement}
-                className="border-b border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3 print:hidden"
+                className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3 print:hidden"
               >
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Nama Prestasi / Kejuaraan
                     </label>
                     <input
@@ -2178,11 +2178,11 @@ export function StudentProfileView({
                         setAchievementForm({ ...achievementForm, namaPrestasi: e.target.value })
                       }
                       placeholder="Contoh: Olimpiade Sains Kabupaten"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Kategori</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Kategori</label>
                     <select
                       value={achievementForm.kategori}
                       onChange={(e) =>
@@ -2191,7 +2191,7 @@ export function StudentProfileView({
                           kategori: e.target.value as AchievementCategory,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       <option value="Akademik & Sains">Akademik &amp; Sains</option>
                       <option value="Keagamaan & Tahfiz">Keagamaan &amp; Tahfiz</option>
@@ -2202,7 +2202,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Tingkat</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Tingkat</label>
                     <select
                       value={achievementForm.tingkat}
                       onChange={(e) =>
@@ -2211,7 +2211,7 @@ export function StudentProfileView({
                           tingkat: e.target.value as AchievementLevel,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       <option value="Sekolah">Sekolah</option>
                       <option value="Kabupaten/Kota">Kabupaten/Kota</option>
@@ -2221,7 +2221,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Peringkat
                     </label>
                     <select
@@ -2232,7 +2232,7 @@ export function StudentProfileView({
                           peringkat: e.target.value as AchievementRank,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       <option value="Juara 1 / Emas">Juara 1 / Emas</option>
                       <option value="Juara 2 / Perak">Juara 2 / Perak</option>
@@ -2242,7 +2242,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Penyelenggara
                     </label>
                     <input
@@ -2251,11 +2251,11 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setAchievementForm({ ...achievementForm, penyelenggara: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Pembimbing
                     </label>
                     <input
@@ -2264,11 +2264,11 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setAchievementForm({ ...achievementForm, pembimbing: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Tanggal Raih
                     </label>
                     <input
@@ -2277,7 +2277,7 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setAchievementForm({ ...achievementForm, tanggalRaih: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 font-mono text-xs"
                     />
                   </div>
                 </div>
@@ -2285,14 +2285,14 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setShowAchievementForm(false)}
-                    className="rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4740]"
+                    className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={submittingQuick}
-                    className="rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                   >
                     Simpan Prestasi
                   </button>
@@ -2301,14 +2301,14 @@ export function StudentProfileView({
             )}
 
             {studentAchievements.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#6B675F]">
+              <p className="px-5 py-6 text-sm text-[#6B675F] dark:text-[#A09C92]">
                 Belum ada catatan prestasi untuk {selectedStudent.nama} pada pilihan periode ini.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                    <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                       <th className="px-4 py-2.5">Tanggal</th>
                       <th className="px-4 py-2.5">Nama Prestasi</th>
                       <th className="px-4 py-2.5">Kategori &amp; Tingkat</th>
@@ -2316,28 +2316,28 @@ export function StudentProfileView({
                       <th className="px-4 py-2.5">Penyelenggara &amp; Pembimbing</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E5E0]">
+                  <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                     {studentAchievements.map((p) => (
-                      <tr key={p.id} className="hover:bg-[#FAF9F7]">
-                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] tabular-nums">
+                      <tr key={p.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                           {formatTanggal(p.tanggalRaih)}
                         </td>
-                        <td className="px-4 py-2.5 font-medium text-[#1C1B18]">
+                        <td className="px-4 py-2.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                           <p>{p.namaPrestasi}</p>
                           {p.catatan && (
-                            <p className="mt-0.5 text-xs font-normal text-[#6B675F]">{p.catatan}</p>
+                            <p className="mt-0.5 text-xs font-normal text-[#6B675F] dark:text-[#A09C92]">{p.catatan}</p>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-[#4A4740]">
-                          <span className="font-medium text-[#1C1B18]">{p.kategori}</span>
-                          <span className="block text-[11px] text-teal-700">{p.tingkat}</span>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
+                          <span className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{p.kategori}</span>
+                          <span className="block text-[11px] text-teal-700 dark:text-teal-400">{p.tingkat}</span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-emerald-700">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                           {p.peringkat}
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-[#4A4740]">
+                        <td className="px-4 py-2.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                           <p>{p.penyelenggara}</p>
-                          <p className="text-[11px] text-[#6B675F]">Pembimbing: {p.pembimbing}</p>
+                          <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">Pembimbing: {p.pembimbing}</p>
                         </td>
                       </tr>
                     ))}
@@ -2349,17 +2349,17 @@ export function StudentProfileView({
 
           {/* Section 5: Catatan Kedisiplinan */}
           <section
-            className={`rounded-xl border border-[#E7E5E0] bg-white overflow-hidden ${
+            className={`rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] overflow-hidden ${
               showSection('kedisiplinan') ? '' : 'hidden print:block'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-[#1C1B18]" />
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <ShieldAlert className="h-4 w-4 text-[#1C1B18] dark:text-[#F3F2EE]" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Catatan Kedisiplinan
                 </h3>
-                <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+                <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   · Skor Bersih {kpi.netDiscipline > 0 ? `+${kpi.netDiscipline}` : kpi.netDiscipline}
                 </span>
               </div>
@@ -2369,20 +2369,20 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('catatan-kedisiplinan')}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-teal-800 hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     Buka Menu Kedisiplinan
                     <ArrowUpRight className="h-3 w-3" />
                   </button>
                 )}
-                <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-white p-0.5">
+                <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-0.5">
                   <button
                     type="button"
                     onClick={() => setDisciplineScope('siswa')}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
                       disciplineScope === 'siswa'
-                        ? 'bg-[#1C1B18] text-white'
-                        : 'text-[#6B675F] hover:text-[#1C1B18]'
+                        ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                        : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                     }`}
                   >
                     Siswa Ini
@@ -2392,8 +2392,8 @@ export function StudentProfileView({
                     onClick={() => setDisciplineScope('semua')}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
                       disciplineScope === 'semua'
-                        ? 'bg-[#1C1B18] text-white'
-                        : 'text-[#6B675F] hover:text-[#1C1B18]'
+                        ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                        : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                     }`}
                   >
                     Semua Siswa
@@ -2410,7 +2410,7 @@ export function StudentProfileView({
                         : `kedisiplinan-semua-siswa-${selectedPeriod.tahunAjaran.replace('/', '-')}`
                     )
                   }
-                  className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Unduh CSV
@@ -2432,7 +2432,7 @@ export function StudentProfileView({
                     <button
                       type="button"
                       onClick={() => setShowDisciplineForm((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#1C1B18] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap"
+                      className="inline-flex items-center gap-1 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-2.5 py-1 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Tambah Kedisiplinan
@@ -2445,34 +2445,34 @@ export function StudentProfileView({
             {canManage && showDisciplineForm && (
               <form
                 onSubmit={handleQuickAddDiscipline}
-                className="border-b border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3 print:hidden"
+                className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3 print:hidden"
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#1C1B18]">
+                  <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Catat Kedisiplinan untuk {selectedStudent.nama} ({selectedStudent.kelas})
                   </p>
                   <button
                     type="button"
                     onClick={() => setShowDisciplineForm(false)}
-                    className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+                    className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Tanggal</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal</label>
                     <input
                       type="date"
                       value={disciplineForm.tanggal}
                       onChange={(e) =>
                         setDisciplineForm({ ...disciplineForm, tanggal: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 font-mono text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Kategori Kedisiplinan
                     </label>
                     <input
@@ -2483,11 +2483,11 @@ export function StudentProfileView({
                         setDisciplineForm({ ...disciplineForm, kategori: e.target.value })
                       }
                       placeholder="Misal: Ketertiban & Ibadah Pagi"
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Jenis</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Jenis</label>
                     <select
                       value={disciplineForm.jenis}
                       onChange={(e) =>
@@ -2496,7 +2496,7 @@ export function StudentProfileView({
                           jenis: e.target.value as DisciplineType,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       {DISCIPLINE_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -2506,7 +2506,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Besar Poin (angka)
                     </label>
                     <input
@@ -2515,11 +2515,11 @@ export function StudentProfileView({
                       onChange={(e) =>
                         setDisciplineForm({ ...disciplineForm, poin: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 font-mono text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Status</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
                     <select
                       value={disciplineForm.status}
                       onChange={(e) =>
@@ -2528,7 +2528,7 @@ export function StudentProfileView({
                           status: e.target.value as DisciplineStatus,
                         })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     >
                       {DISCIPLINE_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -2538,7 +2538,7 @@ export function StudentProfileView({
                     </select>
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Deskripsi Kejadian / Apresiasi
                     </label>
                     <input
@@ -2548,11 +2548,11 @@ export function StudentProfileView({
                         setDisciplineForm({ ...disciplineForm, deskripsi: e.target.value })
                       }
                       placeholder="Uraian singkat perilaku atau apresiasi..."
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[11px] font-medium text-[#6B675F]">
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                       Tindak Lanjut Pembinaan
                     </label>
                     <input
@@ -2562,18 +2562,18 @@ export function StudentProfileView({
                         setDisciplineForm({ ...disciplineForm, tindakLanjut: e.target.value })
                       }
                       placeholder="Langkah pembinaan atau apresiasi..."
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#6B675F]">Pelapor</label>
+                    <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">Pelapor</label>
                     <input
                       type="text"
                       value={disciplineForm.pelapor}
                       onChange={(e) =>
                         setDisciplineForm({ ...disciplineForm, pelapor: e.target.value })
                       }
-                      className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 </div>
@@ -2581,14 +2581,14 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => setShowDisciplineForm(false)}
-                    className="rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4740]"
+                    className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={submittingQuick}
-                    className="rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                    className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                   >
                     Simpan Catatan Kedisiplinan
                   </button>
@@ -2597,14 +2597,14 @@ export function StudentProfileView({
             )}
 
             {studentDiscipline.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#6B675F]">
+              <p className="px-5 py-6 text-sm text-[#6B675F] dark:text-[#A09C92]">
                 Belum ada catatan kedisiplinan pada filter yang dipilih.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                    <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                       <th className="px-4 py-2.5">Tanggal</th>
                       {disciplineScope === 'semua' && <th className="px-4 py-2.5">Siswa</th>}
                       <th className="px-4 py-2.5">Kategori &amp; Jenis</th>
@@ -2614,28 +2614,28 @@ export function StudentProfileView({
                       {canManage && <th className="px-4 py-2.5 print:hidden">Aksi</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E5E0]">
+                  <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                     {studentDiscipline.map((d) => (
-                      <tr key={d.id} className="hover:bg-[#FAF9F7]">
-                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] tabular-nums">
+                      <tr key={d.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                           {formatTanggal(d.tanggal)}
-                          <span className="block text-[11px] text-[#6B675F]">{d.pelapor}</span>
+                          <span className="block text-[11px] text-[#6B675F] dark:text-[#A09C92]">{d.pelapor}</span>
                         </td>
                         {disciplineScope === 'semua' && (
                           <td className="whitespace-nowrap px-4 py-2.5 text-xs">
-                            <p className="font-semibold text-[#1C1B18]">{d.namaSiswa}</p>
-                            <p className="text-[#6B675F]">{d.kelas}</p>
+                            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{d.namaSiswa}</p>
+                            <p className="text-[#6B675F] dark:text-[#A09C92]">{d.kelas}</p>
                           </td>
                         )}
                         <td className="px-4 py-2.5 text-xs">
-                          <p className="font-semibold text-[#1C1B18]">{d.kategori}</p>
+                          <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{d.kategori}</p>
                           <p
                             className={
                               d.jenis === 'Apresiasi / Poin Positif'
-                                ? 'text-emerald-700 font-medium'
+                                ? 'text-emerald-700 dark:text-emerald-400 font-medium'
                                 : d.jenis === 'Pembinaan Ringan'
-                                ? 'text-amber-700 font-medium'
-                                : 'text-rose-700 font-medium'
+                                ? 'text-amber-700 dark:text-amber-400 font-medium'
+                                : 'text-rose-700 dark:text-rose-400 font-medium'
                             }
                           >
                             {d.jenis}
@@ -2643,15 +2643,15 @@ export function StudentProfileView({
                         </td>
                         <td
                           className={`whitespace-nowrap px-4 py-2.5 font-mono text-xs font-bold tabular-nums ${
-                            d.poin >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                            d.poin >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                           }`}
                         >
                           {d.poin > 0 ? `+${d.poin}` : d.poin}
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-[#4A4740]">
+                        <td className="px-4 py-2.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                           <p>{d.deskripsi || '—'}</p>
                           {d.tindakLanjut && (
-                            <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                               Tindak lanjut: {d.tindakLanjut}
                             </p>
                           )}
@@ -2667,7 +2667,7 @@ export function StudentProfileView({
                                     status: e.target.value as DisciplineStatus,
                                   })
                                 }
-                                className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs text-[#1C1B18] print:hidden"
+                                className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs text-[#1C1B18] dark:text-[#F3F2EE] print:hidden"
                               >
                                 {DISCIPLINE_STATUSES.map((st) => (
                                   <option key={st} value={st}>
@@ -2675,12 +2675,12 @@ export function StudentProfileView({
                                   </option>
                                 ))}
                               </select>
-                              <span className="hidden print:inline font-medium text-[#1C1B18]">
+                              <span className="hidden print:inline font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                                 {d.status}
                               </span>
                             </>
                           ) : (
-                            <span className="font-medium text-[#1C1B18]">{d.status}</span>
+                            <span className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{d.status}</span>
                           )}
                         </td>
                         {canManage && (
@@ -2688,7 +2688,7 @@ export function StudentProfileView({
                             <button
                               type="button"
                               onClick={() => onDeleteDiscipline(d.id)}
-                              className="rounded p-1 text-[#6B675F] hover:bg-rose-50 hover:text-rose-700"
+                              className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                               title="Hapus catatan kedisiplinan"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -2705,17 +2705,17 @@ export function StudentProfileView({
 
           {/* Section 6: Data Magang & Kegiatan Terdaftar */}
           <section
-            className={`rounded-xl border border-[#E7E5E0] bg-white overflow-hidden ${
+            className={`rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] overflow-hidden ${
               showSection('magang-kegiatan') ? '' : 'hidden print:block'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Briefcase className="h-4 w-4 text-teal-700" />
-                <h3 className="text-sm font-semibold text-[#1C1B18]">
+                <Briefcase className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Riwayat Magang &amp; Kegiatan Sekolah Terdaftar
                 </h3>
-                <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+                <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   · {studentInternships.length} magang · {studentRegistrations.length} kegiatan
                 </span>
               </div>
@@ -2724,7 +2724,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('data-magang')}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-teal-800 hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     Buka Data Magang
                     <ArrowUpRight className="h-3 w-3" />
@@ -2732,7 +2732,7 @@ export function StudentProfileView({
                   <button
                     type="button"
                     onClick={() => onNavigateMenu('pendaftaran')}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                   >
                     Buka Pendaftaran
                     <ArrowUpRight className="h-3 w-3" />
@@ -2742,17 +2742,17 @@ export function StudentProfileView({
             </div>
 
             {studentInternships.length === 0 && studentRegistrations.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#6B675F]">
+              <p className="px-5 py-6 text-sm text-[#6B675F] dark:text-[#A09C92]">
                 Belum ada penempatan magang atau pendaftaran kegiatan sekolah untuk{' '}
                 {selectedStudent.nama}.
               </p>
             ) : (
-              <div className="divide-y divide-[#E7E5E0]">
+              <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                 {studentInternships.length > 0 && (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                        <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                           <th className="px-4 py-2.5">Instansi / Mitra Magang</th>
                           <th className="px-4 py-2.5">Bidang</th>
                           <th className="px-4 py-2.5">Periode</th>
@@ -2760,22 +2760,22 @@ export function StudentProfileView({
                           <th className="px-4 py-2.5">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E7E5E0]">
+                      <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                         {studentInternships.map((m) => (
-                          <tr key={m.id} className="hover:bg-[#FAF9F7]">
-                            <td className="px-4 py-2.5 font-medium text-[#1C1B18]">
+                          <tr key={m.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                            <td className="px-4 py-2.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                               {m.instansi}
                             </td>
-                            <td className="whitespace-nowrap px-4 py-2.5 text-xs text-teal-800 font-medium">
+                            <td className="whitespace-nowrap px-4 py-2.5 text-xs text-teal-800 dark:text-teal-300 font-medium">
                               {m.bidang}
                             </td>
-                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740]">
+                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                               {m.periode}
                             </td>
-                            <td className="px-4 py-2.5 text-xs text-[#4A4740]">
+                            <td className="px-4 py-2.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                               {m.pembimbingSekolah}
                             </td>
-                            <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-emerald-700">
+                            <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                               {m.status}
                             </td>
                           </tr>
@@ -2789,26 +2789,26 @@ export function StudentProfileView({
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                        <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                           <th className="px-4 py-2.5">Kegiatan Terdaftar (Pendaftaran Daring)</th>
                           <th className="px-4 py-2.5">Periode</th>
                           <th className="px-4 py-2.5">Catatan Pendaftar</th>
                           <th className="px-4 py-2.5">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E7E5E0]">
+                      <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                         {studentRegistrations.map((r) => (
-                          <tr key={r.id} className="hover:bg-[#FAF9F7]">
-                            <td className="px-4 py-2.5 font-medium text-[#1C1B18]">
+                          <tr key={r.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                            <td className="px-4 py-2.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                               {r.activityName}
                             </td>
-                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740]">
+                            <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                               {r.tahunAjaran} · {r.semester}
                             </td>
-                            <td className="px-4 py-2.5 text-xs text-[#4A4740]">
+                            <td className="px-4 py-2.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                               {r.alasan || '—'}
                             </td>
-                            <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-teal-700">
+                            <td className="whitespace-nowrap px-4 py-2.5 text-xs font-semibold text-teal-700 dark:text-teal-400">
                               {r.status}
                             </td>
                           </tr>
@@ -2830,15 +2830,15 @@ export function StudentProfileView({
           onClick={() => setShowPhotoModal(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-xl border border-[#E7E5E0] bg-white shadow-xl"
+            className="w-full max-w-md overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#E7E5E0] px-4 py-3">
-              <h3 className="text-sm font-semibold text-[#1C1B18]">Pratinjau Foto Siswa</h3>
+            <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] px-4 py-3">
+              <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Pratinjau Foto Siswa</h3>
               <button
                 type="button"
                 onClick={() => setShowPhotoModal(false)}
-                className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                 aria-label="Tutup pratinjau"
               >
                 <X className="h-4 w-4" />
@@ -2855,31 +2855,31 @@ export function StudentProfileView({
               </div>
 
               <div className="space-y-1 text-center">
-                <p className="font-mono text-xs text-[#6B675F] tabular-nums">
+                <p className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   NIS {selectedStudent.nis}
                   {selectedStudent.nisn ? ` · NISN ${selectedStudent.nisn}` : ''}
                 </p>
-                <h4 className="font-serif text-lg font-bold text-[#1C1B18]">
+                <h4 className="font-serif text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {selectedStudent.nama}
                 </h4>
-                <p className="text-xs font-semibold text-teal-800">
+                <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
                   Kelas {selectedStudent.kelas} · {selectedStudent.status}
                 </p>
                 {selectedStudent.fotoFirebaseSyncedAt && (
-                  <p className="pt-1 text-[11px] text-emerald-700">
+                  <p className="pt-1 text-[11px] text-emerald-700 dark:text-emerald-400">
                     Tersimpan online di Firebase · {formatSyncDate(selectedStudent.fotoFirebaseSyncedAt)}
                   </p>
                 )}
               </div>
 
               {isAdmin && (
-                <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#E7E5E0] pt-4">
+                <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-4">
                   {firebaseUser ? (
                     <button
                       type="button"
                       onClick={() => photoInputRef.current?.click()}
                       disabled={uploadingPhoto}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                     >
                       <Camera className="h-3.5 w-3.5" />
                       {isSafeStudentPhotoUrl(selectedStudent.fotoUrl)
@@ -2891,7 +2891,7 @@ export function StudentProfileView({
                       type="button"
                       onClick={handleFirebaseSignIn}
                       disabled={signingIn}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                     >
                       <Cloud className="h-3.5 w-3.5" />
                       Masuk Google Admin untuk Upload
@@ -2903,7 +2903,7 @@ export function StudentProfileView({
                       type="button"
                       onClick={() => handleRemoveStudentPhoto(selectedStudent)}
                       disabled={uploadingPhoto}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/75 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Hapus Foto

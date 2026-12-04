@@ -341,9 +341,9 @@ export function StudentAchievementsView({
   }
 
   function getLevelColor(level: AchievementLevel): string {
-    if (level === 'Internasional' || level === 'Nasional') return 'text-emerald-700';
-    if (level === 'Provinsi') return 'text-teal-700';
-    return 'text-[#4A4740]';
+    if (level === 'Internasional' || level === 'Nasional') return 'text-emerald-700 dark:text-emerald-400';
+    if (level === 'Provinsi') return 'text-teal-700 dark:text-teal-400';
+    return 'text-[#4A4740] dark:text-[#D5D2CA]';
   }
 
   const headingMeta = isAdmin
@@ -361,18 +361,18 @@ export function StudentAchievementsView({
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-16 print:max-w-none print:space-y-4 print:pb-0">
       {/* Dedicated Print Header */}
-      <div className="hidden border-b-2 border-[#1C1B18] pb-3 print:block">
+      <div className="hidden border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 print:block">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
               {settings.schoolName}
             </p>
-            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
               LAPORAN DATA PRESTASI
             </h1>
           </div>
-          <div className="text-right text-[11px] text-[#4A4740]">
-            <p className="font-semibold text-[#1C1B18]">
+          <div className="text-right text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               TA {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester}
             </p>
             <p className="mt-0.5 font-mono tabular-nums">
@@ -380,36 +380,36 @@ export function StudentAchievementsView({
             </p>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] pt-2 text-[11px] text-[#4A4740]">
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-2 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
           <span>
-            <strong className="text-[#1C1B18]">Kelas:</strong> {classFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Kelas:</strong> {classFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Kategori:</strong> {categoryFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Kategori:</strong> {categoryFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Tingkat:</strong> {levelFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Tingkat:</strong> {levelFilter}
           </span>
         </div>
       </div>
 
       {/* Screen Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             {headingMeta.eyebrow} · TA {selectedPeriod.tahunAjaran} ({selectedPeriod.semester})
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             {headingMeta.title}
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-[#4A4740]">{headingMeta.desc}</p>
+          <p className="mt-1 max-w-3xl text-sm text-[#4A4740] dark:text-[#D5D2CA]">{headingMeta.desc}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleBroadcastAchievementHighlight}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#BFE0DA] bg-[#F2F9F7] px-3.5 py-2 text-xs font-medium text-teal-900 hover:bg-[#E4F4EF] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#BFE0DA] dark:border-teal-800/80 bg-[#F2F9F7] dark:bg-teal-950/45 px-3.5 py-2 text-xs font-medium text-teal-900 dark:text-teal-200 hover:bg-[#E4F4EF] dark:hover:bg-teal-950/75 whitespace-nowrap shrink-0"
           >
             <Bell className="h-3.5 w-3.5" />
             {announceFeedback ? 'Apresiasi Terkirim' : 'Kirim Apresiasi Prestasi'}
@@ -418,7 +418,7 @@ export function StudentAchievementsView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak Rekap
@@ -432,7 +432,7 @@ export function StudentAchievementsView({
                 `prestasi-siswa-${selectedPeriod.tahunAjaran.replace('/', '-')}`
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
@@ -452,7 +452,7 @@ export function StudentAchievementsView({
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Input Prestasi
@@ -463,27 +463,27 @@ export function StudentAchievementsView({
       {/* KPI Summary Cards + Admin Governance Panel */}
       <section className="space-y-4 print:hidden">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Total Prestasi Tercatat</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Total Prestasi Tercatat</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {summary.total}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Juara 1 / Medali Emas</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-amber-700 tabular-nums">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Juara 1 / Medali Emas</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
               {summary.goldCount}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Provinsi – Internasional</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Provinsi – Internasional</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
               {summary.highLevelCount}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-            <p className="text-xs font-medium text-[#6B675F]">Akademik & Keagamaan</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+            <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Akademik & Keagamaan</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
               {summary.islamicScienceCount}
             </p>
           </div>
@@ -491,8 +491,8 @@ export function StudentAchievementsView({
 
         {/* Guru quick guideline */}
         {!isAdmin && (
-          <div className="rounded-xl border border-[#E9D8B4] bg-[#FCF8EE] p-4 text-xs leading-relaxed text-[#4A4740]">
-            <span className="font-semibold text-[#1C1B18]">Arahan Target Prestasi Sekolah: </span>
+          <div className="rounded-xl border border-[#E9D8B4] dark:border-amber-800/80 bg-[#FCF8EE] dark:bg-amber-950/40 p-4 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
+            <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Arahan Target Prestasi Sekolah: </span>
             {adminTargetNote}
           </div>
         )}
@@ -502,48 +502,48 @@ export function StudentAchievementsView({
           <div className="grid gap-4 lg:grid-cols-12">
             <form
               onSubmit={handleSavePolicy}
-              className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-3 lg:col-span-6"
+              className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-3 lg:col-span-6"
             >
-              <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-2.5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
-                  <Target className="h-4 w-4 text-teal-700" />
+              <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  <Target className="h-4 w-4 text-teal-700 dark:text-teal-400" />
                   Kebijakan & Target Prestasi Sekolah (Admin)
                 </h2>
                 {policySaved && (
-                  <span className="text-xs font-semibold text-emerald-700">Tersimpan</span>
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Tersimpan</span>
                 )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#6B675F]">
+                <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                   Catatan Arah Pembinaan Lomba & Prestasi Siswa
                 </label>
                 <textarea
                   rows={3}
                   value={adminTargetNote}
                   onChange={(e) => setAdminTargetNote(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-xs text-[#1C1B18]"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs text-[#1C1B18] dark:text-[#F3F2EE]"
                 />
               </div>
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={savingPolicy}
-                  className="rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                  className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                 >
                   {savingPolicy ? 'Menyimpan...' : 'Simpan Kebijakan Prestasi'}
                 </button>
               </div>
             </form>
 
-            <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 lg:col-span-6">
-              <div className="border-b border-[#E7E5E0] pb-2.5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
-                  <Trophy className="h-4 w-4 text-[#4A4740]" />
+            <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 lg:col-span-6">
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  <Trophy className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
                   Rekap Prestasi per Kelas (Admin)
                 </h2>
               </div>
               {classBreakdown.length === 0 ? (
-                <p className="py-6 text-center text-xs text-[#6B675F]">
+                <p className="py-6 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Belum ada data prestasi pada periode ini.
                 </p>
               ) : (
@@ -551,17 +551,17 @@ export function StudentAchievementsView({
                   {classBreakdown.map((item) => (
                     <div
                       key={item.kelas}
-                      className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-2.5"
+                      className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-2.5"
                     >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono font-semibold text-[#1C1B18]">
+                        <span className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                           {item.kelas}
                         </span>
-                        <span className="font-mono text-[11px] font-semibold text-amber-800 tabular-nums">
+                        <span className="font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                           {item.gold} emas
                         </span>
                       </div>
-                      <p className="mt-1 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                      <p className="mt-1 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                         {item.total} prestasi · {item.nationalUp} nasional+
                       </p>
                     </div>
@@ -577,24 +577,24 @@ export function StudentAchievementsView({
       {showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18]">
-              <Award className="h-4 w-4 text-teal-700" />
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+              <Award className="h-4 w-4 text-teal-700 dark:text-teal-400" />
               Input Data Prestasi ({selectedPeriod.tahunAjaran} - {selectedPeriod.semester})
             </h2>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Siswa</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Siswa</label>
               <input
                 type="text"
                 required
@@ -602,7 +602,7 @@ export function StudentAchievementsView({
                 value={formState.namaSiswa}
                 onChange={(e) => handleStudentNameChange(e.target.value, 'add')}
                 placeholder="Nama lengkap siswa peraih prestasi"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
               <datalist id="achievements-students-list">
                 {studentSuggestions.map((s) => (
@@ -613,11 +613,11 @@ export function StudentAchievementsView({
               </datalist>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kelas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelas</label>
               <select
                 value={formState.kelas}
                 onChange={(e) => setFormState({ ...formState, kelas: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {CLASSES.map((c) => (
                   <option key={c} value={c}>
@@ -627,13 +627,13 @@ export function StudentAchievementsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kategori</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kategori</label>
               <select
                 value={formState.kategori}
                 onChange={(e) =>
                   setFormState({ ...formState, kategori: e.target.value as AchievementCategory })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {CATEGORIES.filter((c) => c !== 'Semua').map((c) => (
                   <option key={c} value={c}>
@@ -644,7 +644,7 @@ export function StudentAchievementsView({
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Nama Prestasi / Ajang Lomba
               </label>
               <input
@@ -653,17 +653,17 @@ export function StudentAchievementsView({
                 value={formState.namaPrestasi}
                 onChange={(e) => setFormState({ ...formState, namaPrestasi: e.target.value })}
                 placeholder="Contoh: Olimpiade Sains Nasional (OSN) Fisika"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tingkat</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tingkat</label>
               <select
                 value={formState.tingkat}
                 onChange={(e) =>
                   setFormState({ ...formState, tingkat: e.target.value as AchievementLevel })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {LEVELS.filter((l) => l !== 'Semua').map((l) => (
                   <option key={l} value={l}>
@@ -673,13 +673,13 @@ export function StudentAchievementsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Peringkat / Medali</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Peringkat / Medali</label>
               <select
                 value={formState.peringkat}
                 onChange={(e) =>
                   setFormState({ ...formState, peringkat: e.target.value as AchievementRank })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {RANKS.map((r) => (
                   <option key={r} value={r}>
@@ -690,42 +690,42 @@ export function StudentAchievementsView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Penyelenggara</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Penyelenggara</label>
               <input
                 type="text"
                 value={formState.penyelenggara}
                 onChange={(e) => setFormState({ ...formState, penyelenggara: e.target.value })}
                 placeholder="Kemenag / Puspresnas / Univ"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Guru Pembimbing</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Guru Pembimbing</label>
               <input
                 type="text"
                 value={formState.pembimbing}
                 onChange={(e) => setFormState({ ...formState, pembimbing: e.target.value })}
                 placeholder="Nama guru pembimbing"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Raih</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal Raih</label>
               <input
                 type="date"
                 value={formState.tanggalRaih}
                 onChange={(e) => setFormState({ ...formState, tanggalRaih: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Catatan</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Catatan</label>
               <input
                 type="text"
                 value={formState.catatan}
                 onChange={(e) => setFormState({ ...formState, catatan: e.target.value })}
                 placeholder="Nomor piagam / keterangan"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -733,7 +733,7 @@ export function StudentAchievementsView({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Data Prestasi'}
             </button>
@@ -742,15 +742,15 @@ export function StudentAchievementsView({
       )}
 
       {/* Filter Bar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-[#E7E5E0] bg-white p-4 lg:flex-row lg:items-center lg:justify-between print:hidden">
+      <div className="flex flex-col gap-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 lg:flex-row lg:items-center lg:justify-between print:hidden">
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama siswa, prestasi, penyelenggara, atau pembimbing..."
-            className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+            className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
           />
         </div>
 
@@ -759,7 +759,7 @@ export function StudentAchievementsView({
             aria-label="Filter Kelas Prestasi"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
           >
             {classOptions.map((c) => (
               <option key={c} value={c}>
@@ -774,7 +774,7 @@ export function StudentAchievementsView({
             onChange={(e) =>
               setCategoryFilter(e.target.value as 'Semua' | AchievementCategory)
             }
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -787,7 +787,7 @@ export function StudentAchievementsView({
             aria-label="Filter Tingkat Prestasi"
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value as 'Semua' | AchievementLevel)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
           >
             {LEVELS.map((l) => (
               <option key={l} value={l}>
@@ -803,7 +803,7 @@ export function StudentAchievementsView({
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-md border border-[#E7E5E0] px-3 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-3 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Reset Filter
             </button>
@@ -812,10 +812,10 @@ export function StudentAchievementsView({
       </div>
 
       {/* Achievements Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
+      <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
         <table className="w-full min-w-[940px] border-collapse text-left text-sm print:min-w-0 print:text-xs">
           <thead>
-            <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+            <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
               <th className="px-4 py-3 print:px-2.5 print:py-2">Siswa & Kelas</th>
               <th className="px-4 py-3 print:px-2.5 print:py-2">Prestasi & Penyelenggara</th>
               <th className="px-4 py-3 print:px-2.5 print:py-2">Kategori</th>
@@ -824,10 +824,10 @@ export function StudentAchievementsView({
               <th className="px-4 py-3 text-right print:hidden">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E7E5E0]">
+          <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#6B675F]">
+                <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
                   Belum ada catatan prestasi siswa yang sesuai dengan filter saat ini.
                 </td>
               </tr>
@@ -835,7 +835,7 @@ export function StudentAchievementsView({
               filtered.map((item) => {
                 const isEditing = editingId === item.id;
                 return (
-                  <tr key={item.id} className="hover:bg-[#FAF9F7] break-inside-avoid">
+                  <tr key={item.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] break-inside-avoid">
                     {isEditing ? (
                       <>
                         <td className="px-3 py-2 space-y-1">
@@ -844,14 +844,14 @@ export function StudentAchievementsView({
                             list="achievements-students-list"
                             value={editState.namaSiswa}
                             onChange={(e) => handleStudentNameChange(e.target.value, 'edit')}
-                            className="w-full min-w-[140px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full min-w-[140px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                           <select
                             value={editState.kelas}
                             onChange={(e) =>
                               setEditState({ ...editState, kelas: e.target.value })
                             }
-                            className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                           >
                             {CLASSES.map((c) => (
                               <option key={c} value={c}>
@@ -867,7 +867,7 @@ export function StudentAchievementsView({
                             onChange={(e) =>
                               setEditState({ ...editState, namaPrestasi: e.target.value })
                             }
-                            className="w-full min-w-[170px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full min-w-[170px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                           <input
                             type="text"
@@ -876,7 +876,7 @@ export function StudentAchievementsView({
                               setEditState({ ...editState, penyelenggara: e.target.value })
                             }
                             placeholder="Penyelenggara"
-                            className="w-full rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                           <input
                             type="text"
@@ -885,7 +885,7 @@ export function StudentAchievementsView({
                               setEditState({ ...editState, catatan: e.target.value })
                             }
                             placeholder="Catatan"
-                            className="w-full rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -897,7 +897,7 @@ export function StudentAchievementsView({
                                 kategori: e.target.value as AchievementCategory,
                               })
                             }
-                            className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                            className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                           >
                             {CATEGORIES.filter((c) => c !== 'Semua').map((c) => (
                               <option key={c} value={c}>
@@ -915,7 +915,7 @@ export function StudentAchievementsView({
                                 tingkat: e.target.value as AchievementLevel,
                               })
                             }
-                            className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                           >
                             {LEVELS.filter((l) => l !== 'Semua').map((l) => (
                               <option key={l} value={l}>
@@ -931,7 +931,7 @@ export function StudentAchievementsView({
                                 peringkat: e.target.value as AchievementRank,
                               })
                             }
-                            className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                           >
                             {RANKS.map((r) => (
                               <option key={r} value={r}>
@@ -947,7 +947,7 @@ export function StudentAchievementsView({
                             onChange={(e) =>
                               setEditState({ ...editState, pembimbing: e.target.value })
                             }
-                            className="w-full rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                           />
                           <input
                             type="date"
@@ -955,14 +955,14 @@ export function StudentAchievementsView({
                             onChange={(e) =>
                               setEditState({ ...editState, tanggalRaih: e.target.value })
                             }
-                            className="w-full rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs"
+                            className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs"
                           />
                         </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap print:hidden">
                           <button
                             type="button"
                             onClick={() => saveEdit(item.id)}
-                            className="mr-1 rounded p-1.5 text-emerald-700 hover:bg-emerald-50"
+                            className="mr-1 rounded p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/65"
                             title="Simpan perubahan"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -970,7 +970,7 @@ export function StudentAchievementsView({
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="rounded p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                            className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                             title="Batal"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -980,36 +980,36 @@ export function StudentAchievementsView({
                     ) : (
                       <>
                         <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <p className="font-medium text-[#1C1B18]">{item.namaSiswa}</p>
-                          <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#6B675F]">
+                          <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{item.namaSiswa}</p>
+                          <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                             {item.kelas}
                           </p>
                         </td>
                         <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <p className="text-xs font-semibold text-[#1C1B18]">
+                          <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {item.namaPrestasi}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-[#4A4740]">
+                          <p className="mt-0.5 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
                             {item.penyelenggara}
                           </p>
                           {item.catatan && (
-                            <p className="mt-0.5 text-[11px] text-[#6B675F]">{item.catatan}</p>
+                            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{item.catatan}</p>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-xs font-medium text-[#4A4740] whitespace-nowrap print:px-2.5 print:py-2">
+                        <td className="px-4 py-3 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap print:px-2.5 print:py-2">
                           {item.kategori}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap print:px-2.5 print:py-2">
                           <p className={`text-xs font-semibold ${getLevelColor(item.tingkat)}`}>
                             {item.tingkat}
                           </p>
-                          <p className="mt-0.5 text-[11px] font-semibold text-[#1C1B18]">
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {item.peringkat}
                           </p>
                         </td>
                         <td className="px-4 py-3 print:px-2.5 print:py-2">
-                          <p className="text-xs text-[#4A4740]">{item.pembimbing}</p>
-                          <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                          <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">{item.pembimbing}</p>
+                          <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                             {formatTanggal(item.tanggalRaih)}
                           </p>
                         </td>
@@ -1018,7 +1018,7 @@ export function StudentAchievementsView({
                             <button
                               type="button"
                               onClick={() => onOpenStudentProfile(item.namaSiswa)}
-                              className="mr-1.5 inline-flex items-center gap-1 rounded border border-[#E7E5E0] bg-white px-2 py-1 text-[11px] font-medium text-teal-800 hover:bg-[#F4F3F0] whitespace-nowrap"
+                              className="mr-1.5 inline-flex items-center gap-1 rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2 py-1 text-[11px] font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                               title="Buka Profil Siswa"
                             >
                               <ContactRound className="h-3 w-3" />
@@ -1028,7 +1028,7 @@ export function StudentAchievementsView({
                           <button
                             type="button"
                             onClick={() => startEdit(item)}
-                            className="mr-1 rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                            className="mr-1 rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                             title="Sunting prestasi"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1036,7 +1036,7 @@ export function StudentAchievementsView({
                           <button
                             type="button"
                             onClick={() => onDeleteRecord(item.id)}
-                            className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                            className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                             title="Hapus prestasi"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

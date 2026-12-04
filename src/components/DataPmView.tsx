@@ -61,12 +61,12 @@ function deriveDayName(dateStr: string): string {
 function getStatusAccent(status: PmSessionStatus): string {
   switch (status) {
     case 'Berlangsung':
-      return 'text-teal-700';
+      return 'text-teal-700 dark:text-teal-400';
     case 'Selesai':
-      return 'text-emerald-700';
+      return 'text-emerald-700 dark:text-emerald-400';
     case 'Terjadwal':
     default:
-      return 'text-[#4A4740]';
+      return 'text-[#4A4740] dark:text-[#D5D2CA]';
   }
 }
 
@@ -327,18 +327,18 @@ export function DataPmView({
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 lg:flex-row lg:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 lg:flex-row lg:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} · Mitra
             Resmi: Bimbel Ruangguru ({ruangguruMoU?.kodeMoU || RUANGGURU_MOU_FALLBACK})
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Data PM
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Jadwal Pemantapan Materi (PM) SMA Al-Jannah bekerja sama dengan{' '}
-            <strong className="font-semibold text-[#1C1B18]">Bimbel Ruangguru</strong> — lengkap
+            <strong className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Bimbel Ruangguru</strong> — lengkap
             dengan mata pelajaran, pengajar, kelas, waktu, dan ruang pelaksanaan.
           </p>
         </div>
@@ -347,7 +347,7 @@ export function DataPmView({
           <button
             type="button"
             onClick={() => onNavigate('data-ujian')}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <BookOpenCheck className="h-3.5 w-3.5" />
             Data Ujian
@@ -355,7 +355,7 @@ export function DataPmView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
@@ -363,7 +363,7 @@ export function DataPmView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak
@@ -372,7 +372,7 @@ export function DataPmView({
             <button
               type="button"
               onClick={() => (showForm && !editingId ? setShowForm(false) : openCreateForm())}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
             >
               {showForm && !editingId ? (
                 <X className="h-3.5 w-3.5" />
@@ -386,12 +386,12 @@ export function DataPmView({
       </div>
 
       {/* Print Header */}
-      <div className="hidden print:block border-b-2 border-[#1C1B18] pb-3 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740]">
+      <div className="hidden print:block border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 text-center">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
           YAYASAN MASDALIFAH · JADWAL PEMANTAPAN MATERI (BIMBEL RUANGGURU)
         </p>
-        <h1 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18]">{schoolName}</h1>
-        <p className="mt-1 text-xs font-semibold text-[#1C1B18]">
+        <h1 className="mt-0.5 text-lg font-bold uppercase text-[#1C1B18] dark:text-[#F3F2EE]">{schoolName}</h1>
+        <p className="mt-1 text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
           Jadwal Data PM bersama Bimbel Ruangguru · TA {selectedPeriod.tahunAjaran} ({ruangguruMoU?.kodeMoU || RUANGGURU_MOU_FALLBACK})
         </p>
       </div>
@@ -401,8 +401,8 @@ export function DataPmView({
         <div
           className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs print:hidden ${
             feedback.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-rose-200 bg-rose-50 text-rose-900'
+              ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-900 dark:text-emerald-200'
+              : 'border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200'
           }`}
         >
           <span>{feedback.text}</span>
@@ -419,15 +419,15 @@ export function DataPmView({
 
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F]">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             <span>Total Jadwal PM</span>
             <CalendarClock className="h-3.5 w-3.5" />
           </div>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {summary.total}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             {periodScope === 'ta'
               ? `TA ${selectedPeriod.tahunAjaran}`
               : periodScope === 'semester'
@@ -436,37 +436,37 @@ export function DataPmView({
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F]">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             <span>Mitra Resmi PM</span>
             <Handshake className="h-3.5 w-3.5" />
           </div>
-          <p className="mt-1 text-base font-bold text-teal-700 truncate">Bimbel Ruangguru</p>
-          <p className="mt-1 font-mono text-[11px] text-[#6B675F]">
+          <p className="mt-1 text-base font-bold text-teal-700 dark:text-teal-400 truncate">Bimbel Ruangguru</p>
+          <p className="mt-1 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             {ruangguruMoU?.kodeMoU || RUANGGURU_MOU_FALLBACK} · Aktif
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F]">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             <span>Mata Pelajaran PM</span>
             <GraduationCap className="h-3.5 w-3.5" />
           </div>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {summary.uniqueSubjects}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">AKM, TKA &amp; UTBK-SNBT</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">AKM, TKA &amp; UTBK-SNBT</p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F]">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             <span>Sesi Berjalan / Selesai</span>
             <BookOpenCheck className="h-3.5 w-3.5" />
           </div>
-          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {summary.activeOrScheduled} / {summary.completed}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Terjadwal · Terlaksana</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Terjadwal · Terlaksana</p>
         </div>
       </div>
 
@@ -474,14 +474,14 @@ export function DataPmView({
       {showForm && canManage && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex flex-col gap-2 border-b border-[#E7E5E0] pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-[#1C1B18]">
+              <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {editingId ? 'Sunting Jadwal Data PM' : 'Tambah Jadwal Data PM (Bimbel Ruangguru)'}
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Lengkapi jadwal pelaksanaan, mata pelajaran, pengajar dari Bimbel Ruangguru, kelas,
                 dan ruang/platform.
               </p>
@@ -492,7 +492,7 @@ export function DataPmView({
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="self-start rounded-md border border-[#E7E5E0] px-2.5 py-1 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap"
+              className="self-start rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-1 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
             >
               Batal
             </button>
@@ -500,22 +500,22 @@ export function DataPmView({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kode Jadwal</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kode Jadwal</label>
               <input
                 type="text"
                 required
                 value={form.kode}
                 onChange={(e) => setForm({ ...form, kode: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tahun Ajaran</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tahun Ajaran</label>
               <select
                 value={form.tahunAjaran}
                 onChange={(e) => setForm({ ...form, tahunAjaran: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {availableYears.map((yr) => (
                   <option key={yr} value={yr}>
@@ -526,13 +526,13 @@ export function DataPmView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Semester</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Semester</label>
               <select
                 value={form.semester}
                 onChange={(e) =>
                   setForm({ ...form, semester: e.target.value as 'Ganjil' | 'Genap' })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 <option value="Ganjil">Ganjil</option>
                 <option value="Genap">Genap</option>
@@ -540,13 +540,13 @@ export function DataPmView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
               <select
                 value={form.status}
                 onChange={(e) =>
                   setForm({ ...form, status: e.target.value as PmSessionStatus })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 <option value="Terjadwal">Terjadwal</option>
                 <option value="Berlangsung">Berlangsung</option>
@@ -555,7 +555,7 @@ export function DataPmView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal</label>
               <input
                 type="date"
                 required
@@ -567,16 +567,16 @@ export function DataPmView({
                     hari: deriveDayName(e.target.value),
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Hari</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Hari</label>
               <select
                 value={form.hari}
                 onChange={(e) => setForm({ ...form, hari: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 {HARI_OPTIONS.map((h) => (
                   <option key={h} value={h}>
@@ -587,41 +587,41 @@ export function DataPmView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Waktu</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Waktu</label>
               <input
                 type="text"
                 value={form.waktu}
                 onChange={(e) => setForm({ ...form, waktu: e.target.value })}
                 placeholder="14:30 - 16:30 WIB"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Sasaran Kelas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Sasaran Kelas</label>
               <input
                 type="text"
                 value={form.sasaranKelas}
                 onChange={(e) => setForm({ ...form, sasaranKelas: e.target.value })}
                 placeholder="Kelas XII IPA & IPS"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Mata Pelajaran</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Mata Pelajaran</label>
               <input
                 type="text"
                 required
                 value={form.mataPelajaran}
                 onChange={(e) => setForm({ ...form, mataPelajaran: e.target.value })}
                 placeholder="Contoh: Matematika Lanjut & Penalaran Matematika / AKM Numerasi"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Pengajar (Bimbel Ruangguru)
               </label>
               <input
@@ -630,12 +630,12 @@ export function DataPmView({
                 value={form.fasilitatorMitra}
                 onChange={(e) => setForm({ ...form, fasilitatorMitra: e.target.value })}
                 placeholder="Kak Dimas Pratama, M.Si. (Master Teacher Ruangguru)"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Judul / Fokus Materi</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Judul / Fokus Materi</label>
               <input
                 type="text"
                 value={form.materiUtama}
@@ -647,23 +647,23 @@ export function DataPmView({
                   })
                 }
                 placeholder="Contoh: Drilling Soal HOTS Kalkulus & Try Out UTBK"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Ruang / Platform</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Ruang / Platform</label>
               <input
                 type="text"
                 value={form.lokasiAtauPlatform}
                 onChange={(e) => setForm({ ...form, lokasiAtauPlatform: e.target.value })}
                 placeholder="Ruang XII-A & Aplikasi Ruangguru"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Jumlah Peserta</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Jumlah Peserta</label>
               <input
                 type="number"
                 min={0}
@@ -674,20 +674,20 @@ export function DataPmView({
                     jumlahPeserta: Math.max(0, Number(e.target.value) || 0),
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm text-[#1C1B18]"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
               />
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-xs text-[#4A4740]">
+          <div className="flex flex-col gap-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">
               Mitra Kerja Sama:{' '}
-              <strong className="text-teal-700">Bimbel Ruangguru (PT Ruang Raya Indonesia)</strong>
+              <strong className="text-teal-700 dark:text-teal-400">Bimbel Ruangguru (PT Ruang Raya Indonesia)</strong>
             </span>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1C1B18] px-5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <Check className="h-3.5 w-3.5" />
               {submitting ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Jadwal PM'}
@@ -697,16 +697,16 @@ export function DataPmView({
       )}
 
       {/* Search & Filters */}
-      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1 self-start">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1 self-start">
             <button
               type="button"
               onClick={() => setPeriodScope('ta')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 periodScope === 'ta'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               TA {selectedPeriod.tahunAjaran}
@@ -716,8 +716,8 @@ export function DataPmView({
               onClick={() => setPeriodScope('semester')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 periodScope === 'semester'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Semester {selectedPeriod.semester}
@@ -727,8 +727,8 @@ export function DataPmView({
               onClick={() => setPeriodScope('semua')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 periodScope === 'semua'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Semua Periode
@@ -738,7 +738,7 @@ export function DataPmView({
           <button
             type="button"
             onClick={() => onNavigate('data-kerja-sama')}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 hover:underline self-start lg:self-auto whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline self-start lg:self-auto whitespace-nowrap"
           >
             <Handshake className="h-3.5 w-3.5" />
             Kerja Sama Bimbel Ruangguru ({ruangguruMoU?.kodeMoU || RUANGGURU_MOU_FALLBACK})
@@ -748,13 +748,13 @@ export function DataPmView({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari mata pelajaran, pengajar Ruangguru, materi, hari, kelas, atau ruang..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
             />
           </div>
 
@@ -762,7 +762,7 @@ export function DataPmView({
             <select
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
-              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               {classOptions.map((cls) => (
                 <option key={cls} value={cls}>
@@ -774,7 +774,7 @@ export function DataPmView({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'Semua' | PmSessionStatus)}
-              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               {SESSION_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -787,11 +787,11 @@ export function DataPmView({
       </div>
 
       {/* Jadwal PM Table */}
-      <div className="overflow-hidden rounded-xl border border-[#E7E5E0] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] bg-[#FAF9F7] px-4 py-2.5 print:hidden">
-          <span className="text-xs font-medium text-[#4A4740]">
+      <div className="overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-4 py-2.5 print:hidden">
+          <span className="text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]">
             Menampilkan{' '}
-            <strong className="font-mono text-[#1C1B18] tabular-nums">
+            <strong className="font-mono text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
               {filteredSessions.length}
             </strong>{' '}
             jadwal PM bersama Bimbel Ruangguru (klik baris untuk rincian materi &amp; peserta)
@@ -800,10 +800,10 @@ export function DataPmView({
 
         {filteredSessions.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-2">
-            <p className="text-sm font-semibold text-[#1C1B18]">
+            <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Belum ada jadwal PM yang cocok dengan filter saat ini
             </p>
-            <p className="text-xs text-[#6B675F]">
+            <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
               Ubah filter kelas/periode atau tambahkan jadwal Pemantapan Materi Ruangguru baru.
             </p>
           </div>
@@ -811,7 +811,7 @@ export function DataPmView({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+                <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
                   <th className="px-2.5 py-2 whitespace-nowrap">Kode</th>
                   <th className="px-2.5 py-2 whitespace-nowrap">Hari &amp; Tanggal</th>
                   <th className="px-2.5 py-2 whitespace-nowrap">Waktu</th>
@@ -823,7 +823,7 @@ export function DataPmView({
                   <th className="px-2.5 py-2 text-right whitespace-nowrap print:hidden">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E5E0]">
+              <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                 {filteredSessions.map((item) => {
                   const mapel = item.mataPelajaran || item.judulSesi;
                   const hariLabel = item.hari || deriveDayName(item.tanggal);
@@ -831,41 +831,41 @@ export function DataPmView({
                     <tr
                       key={item.id}
                       onClick={() => setDetailId(item.id)}
-                      className="h-[40px] cursor-pointer transition-colors hover:bg-[#FAF9F7]"
+                      className="h-[40px] cursor-pointer transition-colors hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
                     >
-                      <td className="px-2.5 py-1.5 align-middle font-mono font-semibold text-[#1C1B18] tabular-nums whitespace-nowrap">
+                      <td className="px-2.5 py-1.5 align-middle font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums whitespace-nowrap">
                         {item.kode}
                       </td>
                       <td className="px-2.5 py-1.5 align-middle whitespace-nowrap">
-                        <span className="font-medium text-[#1C1B18]">{hariLabel}</span>
-                        <span className="text-[#6B675F]">, </span>
-                        <span className="font-mono text-[#4A4740] tabular-nums">
+                        <span className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{hariLabel}</span>
+                        <span className="text-[#6B675F] dark:text-[#A09C92]">, </span>
+                        <span className="font-mono text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                           {formatTanggal(item.tanggal)}
                         </span>
                       </td>
-                      <td className="px-2.5 py-1.5 align-middle font-mono text-[#4A4740] tabular-nums whitespace-nowrap">
+                      <td className="px-2.5 py-1.5 align-middle font-mono text-[#4A4740] dark:text-[#D5D2CA] tabular-nums whitespace-nowrap">
                         {item.waktu}
                       </td>
                       <td className="px-2.5 py-1.5 align-middle max-w-[230px]">
-                        <p className="truncate font-semibold text-[#1C1B18]" title={mapel}>
+                        <p className="truncate font-semibold text-[#1C1B18] dark:text-[#F3F2EE]" title={mapel}>
                           {mapel}
                         </p>
                       </td>
                       <td className="px-2.5 py-1.5 align-middle max-w-[210px]">
                         <p
-                          className="truncate font-medium text-teal-700"
+                          className="truncate font-medium text-teal-700 dark:text-teal-400"
                           title={item.fasilitatorMitra}
                         >
                           {item.fasilitatorMitra}
                         </p>
                       </td>
                       <td className="px-2.5 py-1.5 align-middle max-w-[130px]">
-                        <p className="truncate text-[#4A4740]" title={item.sasaranKelas}>
+                        <p className="truncate text-[#4A4740] dark:text-[#D5D2CA]" title={item.sasaranKelas}>
                           {item.sasaranKelas}
                         </p>
                       </td>
                       <td className="px-2.5 py-1.5 align-middle max-w-[175px]">
-                        <p className="truncate text-[#4A4740]" title={item.lokasiAtauPlatform}>
+                        <p className="truncate text-[#4A4740] dark:text-[#D5D2CA]" title={item.lokasiAtauPlatform}>
                           {item.lokasiAtauPlatform}
                         </p>
                       </td>
@@ -882,7 +882,7 @@ export function DataPmView({
                           <button
                             type="button"
                             onClick={() => setDetailId(item.id)}
-                            className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                            className="rounded p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                             title="Lihat rincian jadwal PM"
                             aria-label={`Detail ${mapel}`}
                           >
@@ -893,7 +893,7 @@ export function DataPmView({
                               <button
                                 type="button"
                                 onClick={() => openEditForm(item)}
-                                className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                                className="rounded p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                                 title="Sunting jadwal PM"
                                 aria-label={`Sunting ${mapel}`}
                               >
@@ -902,7 +902,7 @@ export function DataPmView({
                               <button
                                 type="button"
                                 onClick={() => void onDeleteSession(item.id)}
-                                className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                                className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 title="Hapus jadwal PM"
                                 aria-label={`Hapus ${mapel}`}
                               >
@@ -929,21 +929,21 @@ export function DataPmView({
             onClick={() => setDetailId(null)}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[#E7E5E0] bg-white shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] px-5 py-4">
+          <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] shadow-xl">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] px-5 py-4">
               <div className="min-w-0">
-                <p className="font-mono text-xs font-semibold text-[#6B675F]">
+                <p className="font-mono text-xs font-semibold text-[#6B675F] dark:text-[#A09C92]">
                   {detailSession.kode} · {detailSession.hari || deriveDayName(detailSession.tanggal)},{' '}
                   {formatTanggal(detailSession.tanggal)}
                 </p>
-                <h2 className="mt-1 font-serif text-lg font-bold text-[#1C1B18]">
+                <h2 className="mt-1 font-serif text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {detailSession.mataPelajaran || detailSession.judulSesi}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailId(null)}
-                className="rounded-md p-1.5 text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                className="rounded-md p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                 aria-label="Tutup panel rincian"
               >
                 <X className="h-4 w-4" />
@@ -951,59 +951,59 @@ export function DataPmView({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3">
+              <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3">
                 <div>
-                  <p className="text-[11px] text-[#6B675F]">Mitra Bimbel</p>
-                  <p className="mt-0.5 font-semibold text-teal-700">Bimbel Ruangguru</p>
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">Mitra Bimbel</p>
+                  <p className="mt-0.5 font-semibold text-teal-700 dark:text-teal-400">Bimbel Ruangguru</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[#6B675F]">Status</p>
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">Status</p>
                   <p className={`mt-0.5 font-semibold ${getStatusAccent(detailSession.status)}`}>
                     {detailSession.status}
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-[11px] text-[#6B675F]">Pengajar</p>
-                  <p className="mt-0.5 font-medium text-[#1C1B18]">
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">Pengajar</p>
+                  <p className="mt-0.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailSession.fasilitatorMitra}
                   </p>
                 </div>
               </div>
 
-              <dl className="divide-y divide-[#E7E5E0] border-y border-[#E7E5E0]">
+              <dl className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] border-y border-[#E7E5E0] dark:border-[#2C2B27]">
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Waktu</dt>
-                  <dd className="text-right font-mono font-medium text-[#1C1B18] tabular-nums">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Waktu</dt>
+                  <dd className="text-right font-mono font-medium text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                     {detailSession.waktu}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Sasaran Kelas</dt>
-                  <dd className="text-right font-medium text-[#1C1B18]">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Sasaran Kelas</dt>
+                  <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailSession.sasaranKelas}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Ruang / Platform</dt>
-                  <dd className="text-right font-medium text-[#1C1B18]">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Ruang / Platform</dt>
+                  <dd className="text-right font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailSession.lokasiAtauPlatform}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Jumlah Peserta</dt>
-                  <dd className="text-right font-mono font-medium text-[#1C1B18] tabular-nums">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Jumlah Peserta</dt>
+                  <dd className="text-right font-mono font-medium text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                     {detailSession.jumlahPeserta} siswa
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">Catatan / Rata-rata Skor</dt>
-                  <dd className="text-right font-mono font-semibold text-[#1C1B18]">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">Catatan / Rata-rata Skor</dt>
+                  <dd className="text-right font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     {detailSession.rataRataSkor || '-'}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-4">
-                  <dt className="text-[#6B675F] shrink-0">No. MoU Kemitraan</dt>
-                  <dd className="text-right font-mono font-medium text-[#1C1B18]">
+                  <dt className="text-[#6B675F] dark:text-[#A09C92] shrink-0">No. MoU Kemitraan</dt>
+                  <dd className="text-right font-mono font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                     {ruangguruMoU?.kodeMoU || RUANGGURU_MOU_FALLBACK}
                   </dd>
                 </div>
@@ -1011,10 +1011,10 @@ export function DataPmView({
 
               {(detailSession.materiUtama || detailSession.judulSesi) && (
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B675F] dark:text-[#A09C92]">
                     Materi &amp; Agenda Pembahasan
                   </p>
-                  <p className="mt-1 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3 text-[#1C1B18] leading-relaxed">
+                  <p className="mt-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 text-[#1C1B18] dark:text-[#F3F2EE] leading-relaxed">
                     {detailSession.materiUtama || detailSession.judulSesi}
                   </p>
                 </div>
@@ -1022,7 +1022,7 @@ export function DataPmView({
             </div>
 
             {canManage && (
-              <div className="flex items-center justify-between gap-2 border-t border-[#E7E5E0] bg-[#FAF9F7] px-5 py-3">
+              <div className="flex items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -1030,7 +1030,7 @@ export function DataPmView({
                     setDetailId(null);
                     void onDeleteSession(id);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Hapus
@@ -1042,7 +1042,7 @@ export function DataPmView({
                     setDetailId(null);
                     openEditForm(target);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Sunting Jadwal

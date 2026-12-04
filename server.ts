@@ -52,12 +52,15 @@ import type {
   StudentAttendanceItem,
   StudentDisciplineItem,
   StudentItem,
+  StudentTransferItem,
   StudentWorkItem,
   SubjectItem,
   TahsinTahfizItem,
   TeacherMeetingItem,
   TeacherStaffItem,
   TeacherTrainingItem,
+  TransferDirection,
+  TransferStatus,
 } from './src/types/portal.ts';
 
 const PORT = 3000;
@@ -248,6 +251,8 @@ function ensureDb(): PortalState {
       Array.isArray(parsed.dinasDocuments) && parsed.dinasDocuments.length > 0;
     const hasOpdApplicants =
       Array.isArray(parsed.opdApplicants) && parsed.opdApplicants.length > 0;
+    const hasStudentTransfers =
+      Array.isArray(parsed.studentTransfers) && parsed.studentTransfers.length > 0;
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -258,7 +263,9 @@ function ensureDb(): PortalState {
           const needsBackfill =
             (st.fotoUrl === undefined && seed.fotoUrl !== undefined) ||
             (st.nisn === undefined && seed.nisn !== undefined) ||
-            (st.namaOrangTua === undefined && seed.namaOrangTua !== undefined);
+            (st.namaOrangTua === undefined && seed.namaOrangTua !== undefined) ||
+            (st.isPindahan === undefined && seed.isPindahan !== undefined) ||
+            (st.pindahanId === undefined && seed.pindahanId !== undefined);
           if (!needsBackfill) return st;
           studentsEnriched = true;
           return {
@@ -272,9 +279,27 @@ function ensureDb(): PortalState {
             noHpOrangTua: st.noHpOrangTua ?? seed.noHpOrangTua,
             emailSiswa: st.emailSiswa ?? seed.emailSiswa,
             catatanWaliKelas: st.catatanWaliKelas ?? seed.catatanWaliKelas,
+            keterangan: st.keterangan ?? seed.keterangan,
+            isPindahan: st.isPindahan ?? seed.isPindahan,
+            pindahanId: st.pindahanId ?? seed.pindahanId,
+            jenisPindahan: st.jenisPindahan ?? seed.jenisPindahan,
+            asalAtauTujuanSekolah: st.asalAtauTujuanSekolah ?? seed.asalAtauTujuanSekolah,
           };
         })
       : structuredClone(INITIAL_PORTAL_DATA.students);
+
+    if (hasStudents && !hasStudentTransfers) {
+      for (const seedStudent of INITIAL_PORTAL_DATA.students) {
+        if (
+          seedStudent.isPindahan &&
+          seedStudent.jenisPindahan === 'Masuk' &&
+          !migratedStudents.some((s) => s.id === seedStudent.id)
+        ) {
+          migratedStudents.push(structuredClone(seedStudent));
+          studentsEnriched = true;
+        }
+      }
+    }
 
     let attendanceEnriched = false;
     let baseAttendance: StudentAttendanceItem[] = hasAttendance
@@ -429,6 +454,9 @@ function ensureDb(): PortalState {
       opdApplicants: hasOpdApplicants
         ? parsed.opdApplicants!
         : structuredClone(INITIAL_PORTAL_DATA.opdApplicants),
+      studentTransfers: hasStudentTransfers
+        ? parsed.studentTransfers!
+        : structuredClone(INITIAL_PORTAL_DATA.studentTransfers),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
@@ -567,6 +595,84 @@ function ensureDb(): PortalState {
         )
       : false;
 
+    let transfersReconciled = false;
+    const transferList = migrated.studentTransfers || [];
+    const keluarTransferIds = new Set(
+      transferList.filter((t) => t.jenis === 'Keluar').map((t) => t.id)
+    );
+    const filteredOutKeluarStudents = migrated.students.filter((s) => {
+      if (s.jenisPindahan === 'Keluar') return false;
+      if (s.pindahanId && keluarTransferIds.has(s.pindahanId)) return false;
+      return true;
+    });
+    if (filteredOutKeluarStudents.length !== migrated.students.length) {
+      migrated.students = filteredOutKeluarStudents;
+      transfersReconciled = true;
+    }
+
+    for (const tr of transferList) {
+      if (tr.jenis === 'Keluar') {
+        if (tr.studentId) {
+          tr.studentId = undefined;
+          transfersReconciled = true;
+        }
+        continue;
+      }
+      if (tr.status === 'Dibatalkan') continue;
+      const targetKey = tr.namaSiswa.trim().toLowerCase();
+      const targetNis = tr.nis.trim();
+      const studentIdx = migrated.students.findIndex(
+        (s) =>
+          (tr.studentId && s.id === tr.studentId) ||
+          (targetNis && s.nis.trim() === targetNis) ||
+          s.nama.trim().toLowerCase() === targetKey
+      );
+      if (studentIdx >= 0) {
+        const existing = migrated.students[studentIdx];
+        if (
+          tr.studentId !== existing.id ||
+          !existing.isPindahan ||
+          existing.pindahanId !== tr.id ||
+          existing.jenisPindahan !== 'Masuk' ||
+          existing.keterangan !== 'Pindahan' ||
+          existing.status !== 'Aktif'
+        ) {
+          migrated.students[studentIdx] = {
+            ...existing,
+            status: 'Aktif',
+            keterangan: 'Pindahan',
+            isPindahan: true,
+            pindahanId: tr.id,
+            jenisPindahan: 'Masuk',
+            asalAtauTujuanSekolah: tr.asalSekolah,
+          };
+          tr.studentId = existing.id;
+          transfersReconciled = true;
+        }
+      } else {
+        const newStudentId = tr.studentId || makeId('std');
+        migrated.students.push({
+          id: newStudentId,
+          nis: tr.nis,
+          ...(tr.nisn ? { nisn: tr.nisn } : {}),
+          nama: tr.namaSiswa,
+          kelas: tr.masukKeKelas,
+          jenisKelamin: tr.jenisKelamin,
+          tahunMasuk: tr.tahunMasuk || String(new Date().getFullYear()),
+          status: 'Aktif',
+          keterangan: 'Pindahan',
+          isPindahan: true,
+          pindahanId: tr.id,
+          jenisPindahan: 'Masuk',
+          asalAtauTujuanSekolah: tr.asalSekolah,
+          catatanWaliKelas: tr.catatan || `Siswa pindahan masuk dari ${tr.asalSekolah}.`,
+          createdAt: tr.createdAt || new Date().toISOString(),
+        });
+        tr.studentId = newStudentId;
+        transfersReconciled = true;
+      }
+    }
+
     if (
       !hasSchoolProfile ||
       !hasPeriods ||
@@ -606,6 +712,8 @@ function ensureDb(): PortalState {
       !hasPmSessions ||
       !hasDinasDocuments ||
       !hasOpdApplicants ||
+      !hasStudentTransfers ||
+      transfersReconciled ||
       dinasDocsMigrated ||
       campusesMigrated ||
       pmMigrated ||
@@ -1430,6 +1538,15 @@ async function startServer() {
       ...(body.catatanWaliKelas
         ? { catatanWaliKelas: String(body.catatanWaliKelas).trim().slice(0, 280) }
         : {}),
+      ...(body.keterangan ? { keterangan: String(body.keterangan).trim().slice(0, 80) } : {}),
+      ...(typeof body.isPindahan === 'boolean' ? { isPindahan: body.isPindahan } : {}),
+      ...(body.pindahanId ? { pindahanId: String(body.pindahanId).trim().slice(0, 80) } : {}),
+      ...(body.jenisPindahan === 'Masuk' || body.jenisPindahan === 'Keluar'
+        ? { jenisPindahan: body.jenisPindahan }
+        : {}),
+      ...(body.asalAtauTujuanSekolah
+        ? { asalAtauTujuanSekolah: String(body.asalAtauTujuanSekolah).trim().slice(0, 160) }
+        : {}),
       createdAt: new Date().toISOString(),
     };
     state.students = [item, ...(state.students || [])];
@@ -1511,6 +1628,24 @@ async function startServer() {
         body.catatanWaliKelas !== undefined
           ? String(body.catatanWaliKelas).trim().slice(0, 280)
           : prev.catatanWaliKelas,
+      keterangan:
+        body.keterangan !== undefined
+          ? String(body.keterangan).trim().slice(0, 80) || undefined
+          : prev.keterangan,
+      isPindahan:
+        typeof body.isPindahan === 'boolean' ? body.isPindahan : prev.isPindahan,
+      pindahanId:
+        body.pindahanId !== undefined
+          ? String(body.pindahanId).trim().slice(0, 80) || undefined
+          : prev.pindahanId,
+      jenisPindahan:
+        body.jenisPindahan === 'Masuk' || body.jenisPindahan === 'Keluar'
+          ? body.jenisPindahan
+          : prev.jenisPindahan,
+      asalAtauTujuanSekolah:
+        body.asalAtauTujuanSekolah !== undefined
+          ? String(body.asalAtauTujuanSekolah).trim().slice(0, 160) || undefined
+          : prev.asalAtauTujuanSekolah,
     };
     list[idx] = updated;
     state.students = list;
@@ -5114,6 +5249,268 @@ async function startServer() {
     state.opdApplicants = (state.opdApplicants || []).filter(
       (item) => item.id !== req.params.id
     );
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Data Pindahan Siswa (Masuk / Keluar) CRUD with bidirectional Data Siswa sync
+  const VALID_TRANSFER_TYPES = new Set<TransferDirection>(['Masuk', 'Keluar']);
+  const VALID_TRANSFER_STATUSES = new Set<TransferStatus>([
+    'Terverifikasi',
+    'Proses Administrasi',
+    'Dibatalkan',
+  ]);
+
+  function syncTransferToStudents(transfer: StudentTransferItem): string | undefined {
+    const studentsList = [...(state.students || [])];
+    const normName = transfer.namaSiswa.trim().toLowerCase();
+    const normNis = transfer.nis.trim();
+    const idx = studentsList.findIndex(
+      (s) =>
+        (transfer.studentId && s.id === transfer.studentId) ||
+        s.pindahanId === transfer.id ||
+        (normNis && s.nis.trim() === normNis) ||
+        s.nama.trim().toLowerCase() === normName
+    );
+
+    // Siswa pindahan keluar cukup tercatat di Data Pindahan, tidak ditampilkan di Data Siswa
+    if (transfer.jenis === 'Keluar') {
+      if (idx >= 0) {
+        const removedId = studentsList[idx].id;
+        state.students = studentsList.filter((s) => s.id !== removedId);
+      }
+      return undefined;
+    }
+
+    const isCancelled = transfer.status === 'Dibatalkan';
+    if (idx >= 0) {
+      const prev = studentsList[idx];
+      studentsList[idx] = {
+        ...prev,
+        nis: transfer.nis || prev.nis,
+        nisn: transfer.nisn || prev.nisn,
+        nama: transfer.namaSiswa,
+        kelas: transfer.masukKeKelas || prev.kelas,
+        jenisKelamin: transfer.jenisKelamin,
+        tahunMasuk: transfer.tahunMasuk || prev.tahunMasuk,
+        status: isCancelled ? prev.status : 'Aktif',
+        keterangan: isCancelled ? 'Pindahan (Dibatalkan)' : 'Pindahan',
+        isPindahan: !isCancelled,
+        pindahanId: transfer.id,
+        jenisPindahan: 'Masuk',
+        asalAtauTujuanSekolah: transfer.asalSekolah,
+      };
+      state.students = studentsList;
+      return studentsList[idx].id;
+    }
+
+    if (!isCancelled) {
+      const createdStudent: StudentItem = {
+        id: transfer.studentId || makeId('std'),
+        nis: transfer.nis,
+        ...(transfer.nisn ? { nisn: transfer.nisn } : {}),
+        nama: transfer.namaSiswa,
+        kelas: transfer.masukKeKelas || '10 X',
+        jenisKelamin: transfer.jenisKelamin,
+        tahunMasuk: transfer.tahunMasuk || String(new Date().getFullYear()),
+        status: 'Aktif',
+        keterangan: 'Pindahan',
+        isPindahan: true,
+        pindahanId: transfer.id,
+        jenisPindahan: 'Masuk',
+        asalAtauTujuanSekolah: transfer.asalSekolah,
+        catatanWaliKelas:
+          transfer.catatan ||
+          `Siswa pindahan masuk dari ${transfer.asalSekolah}.`,
+        createdAt: new Date().toISOString(),
+      };
+      state.students = [createdStudent, ...studentsList];
+      return createdStudent.id;
+    }
+    return transfer.studentId;
+  }
+
+  app.post('/api/transfers', (req, res) => {
+    const body = req.body as Partial<StudentTransferItem>;
+    const namaSiswa = String(body.namaSiswa || '').trim().slice(0, 140);
+    const masukKeKelas = String(body.masukKeKelas || '').trim().slice(0, 32);
+    if (!namaSiswa || !masukKeKelas) {
+      return res
+        .status(400)
+        .json({ message: 'Nama siswa dan kelas tujuan/asal wajib diisi.' });
+    }
+    const jenis: TransferDirection = VALID_TRANSFER_TYPES.has(
+      body.jenis as TransferDirection
+    )
+      ? (body.jenis as TransferDirection)
+      : 'Masuk';
+    const status: TransferStatus = VALID_TRANSFER_STATUSES.has(
+      body.status as TransferStatus
+    )
+      ? (body.status as TransferStatus)
+      : 'Terverifikasi';
+    const list = state.studentTransfers || [];
+    const schoolNameShort = 'SMA IAS Al-Jannah';
+    const asalSekolah =
+      String(body.asalSekolah || '').trim().slice(0, 160) ||
+      (jenis === 'Keluar' ? schoolNameShort : '-');
+    const tujuanSekolah =
+      String(body.tujuanSekolah || '').trim().slice(0, 160) ||
+      (jenis === 'Masuk' ? schoolNameShort : '-');
+
+    const item: StudentTransferItem = {
+      id: makeId('pdh'),
+      kode:
+        String(body.kode || '').trim().slice(0, 32) ||
+        `PDH-26${String(list.length + 1).padStart(2, '0')}`,
+      tahunAjaran:
+        String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20) ||
+        state.settings.academicYear,
+      jenis,
+      ...(body.studentId ? { studentId: String(body.studentId).trim().slice(0, 60) } : {}),
+      nis:
+        String(body.nis || '').trim().slice(0, 30) ||
+        `2627${Math.floor(1000 + Math.random() * 8999)}`,
+      ...(body.nisn ? { nisn: String(body.nisn).trim().slice(0, 24) } : {}),
+      namaSiswa,
+      jenisKelamin: body.jenisKelamin === 'Perempuan' ? 'Perempuan' : 'Laki-laki',
+      asalSekolah,
+      tujuanSekolah,
+      masukKeKelas,
+      tahunMasuk:
+        String(body.tahunMasuk || new Date().getFullYear()).trim().slice(0, 10) ||
+        String(new Date().getFullYear()),
+      tanggalPindah:
+        String(body.tanggalPindah || '').slice(0, 10) ||
+        new Date().toISOString().slice(0, 10),
+      nomorSuratMutasi: body.nomorSuratMutasi
+        ? String(body.nomorSuratMutasi).trim().slice(0, 100)
+        : '',
+      alasanPindah:
+        String(body.alasanPindah || 'Kepindahan domisili / penugasan orang tua')
+          .trim()
+          .slice(0, 200),
+      status,
+      catatan: body.catatan ? String(body.catatan).trim().slice(0, 400) : '',
+      createdAt: new Date().toISOString(),
+    };
+
+    const syncedStudentId = syncTransferToStudents(item);
+    if (syncedStudentId) item.studentId = syncedStudentId;
+
+    state.studentTransfers = [item, ...list];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/transfers/:id', (req, res) => {
+    const list = state.studentTransfers || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data pindahan siswa tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<StudentTransferItem>;
+    const updated: StudentTransferItem = {
+      ...prev,
+      kode:
+        body.kode !== undefined
+          ? String(body.kode).trim().slice(0, 32) || prev.kode
+          : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      jenis:
+        body.jenis && VALID_TRANSFER_TYPES.has(body.jenis)
+          ? body.jenis
+          : prev.jenis,
+      studentId:
+        body.studentId !== undefined
+          ? String(body.studentId).trim().slice(0, 60) || prev.studentId
+          : prev.studentId,
+      nis:
+        body.nis !== undefined
+          ? String(body.nis).trim().slice(0, 30) || prev.nis
+          : prev.nis,
+      nisn:
+        body.nisn !== undefined
+          ? String(body.nisn).trim().slice(0, 24)
+          : prev.nisn,
+      namaSiswa:
+        body.namaSiswa !== undefined
+          ? String(body.namaSiswa).trim().slice(0, 140) || prev.namaSiswa
+          : prev.namaSiswa,
+      jenisKelamin:
+        body.jenisKelamin === 'Perempuan' || body.jenisKelamin === 'Laki-laki'
+          ? body.jenisKelamin
+          : prev.jenisKelamin,
+      asalSekolah:
+        body.asalSekolah !== undefined
+          ? String(body.asalSekolah).trim().slice(0, 160) || prev.asalSekolah
+          : prev.asalSekolah,
+      tujuanSekolah:
+        body.tujuanSekolah !== undefined
+          ? String(body.tujuanSekolah).trim().slice(0, 160) || prev.tujuanSekolah
+          : prev.tujuanSekolah,
+      masukKeKelas:
+        body.masukKeKelas !== undefined
+          ? String(body.masukKeKelas).trim().slice(0, 32) || prev.masukKeKelas
+          : prev.masukKeKelas,
+      tahunMasuk:
+        body.tahunMasuk !== undefined
+          ? String(body.tahunMasuk).trim().slice(0, 10) || prev.tahunMasuk
+          : prev.tahunMasuk,
+      tanggalPindah:
+        body.tanggalPindah !== undefined
+          ? String(body.tanggalPindah).slice(0, 10) || prev.tanggalPindah
+          : prev.tanggalPindah,
+      nomorSuratMutasi:
+        body.nomorSuratMutasi !== undefined
+          ? String(body.nomorSuratMutasi).trim().slice(0, 100)
+          : prev.nomorSuratMutasi,
+      alasanPindah:
+        body.alasanPindah !== undefined
+          ? String(body.alasanPindah).trim().slice(0, 200) || prev.alasanPindah
+          : prev.alasanPindah,
+      status:
+        body.status && VALID_TRANSFER_STATUSES.has(body.status)
+          ? body.status
+          : prev.status,
+      catatan:
+        body.catatan !== undefined
+          ? String(body.catatan).trim().slice(0, 400)
+          : prev.catatan,
+    };
+
+    const syncedStudentId = syncTransferToStudents(updated);
+    if (syncedStudentId) updated.studentId = syncedStudentId;
+
+    list[idx] = updated;
+    state.studentTransfers = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/transfers/:id', (req, res) => {
+    const targetId = req.params.id;
+    state.studentTransfers = (state.studentTransfers || []).filter(
+      (item) => item.id !== targetId
+    );
+    state.students = (state.students || []).map((st) => {
+      if (st.pindahanId !== targetId) return st;
+      return {
+        ...st,
+        isPindahan: false,
+        pindahanId: undefined,
+        jenisPindahan: undefined,
+        keterangan: undefined,
+        asalAtauTujuanSekolah: undefined,
+      };
+    });
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  ArrowLeftRight,
   Camera,
   Check,
   Cloud,
@@ -48,6 +49,9 @@ interface StudentsViewProps {
   onUpdateStudent: (id: string, patch: Partial<StudentItem>) => Promise<void>;
   onDeleteStudent: (id: string) => Promise<void>;
   onOpenStudentProfile?: (studentIdOrName: string) => void;
+  onOpenTransferRecord?: (transferIdOrStudent: string) => void;
+  highlightedStudentId?: string | null;
+  onClearHighlightedStudent?: () => void;
 }
 
 const DEFAULT_CLASSES = [
@@ -63,6 +67,20 @@ const DEFAULT_CLASSES = [
 ];
 
 const STUDENT_STATUSES: StudentStatus[] = ['Aktif', 'Mutasi', 'Lulus', 'Cuti'];
+
+function isStudentPindahan(item: StudentItem): boolean {
+  return Boolean(
+    item.isPindahan ||
+      item.pindahanId ||
+      (item.keterangan && /pindahan/i.test(item.keterangan))
+  );
+}
+
+function getStudentPindahanLabel(item: StudentItem): string {
+  if (!isStudentPindahan(item)) return item.keterangan || 'Reguler';
+  if (item.jenisPindahan) return `Pindahan (${item.jenisPindahan})`;
+  return item.keterangan || 'Pindahan';
+}
 
 function getStudentInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -133,7 +151,7 @@ function StudentAvatar({
   if (validUrl) {
     return (
       <div
-        className={`shrink-0 overflow-hidden border border-[#D6D3CB] bg-[#F4F3F0] ${className}`}
+        className={`shrink-0 overflow-hidden border border-[#D6D3CB] dark:border-[#3A3833] bg-[#F4F3F0] dark:bg-[#252420] ${className}`}
       >
         <img
           src={validUrl}
@@ -148,7 +166,7 @@ function StudentAvatar({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center border border-[#D6D3CB] bg-[#F4F3F0] font-serif font-semibold text-[#4A4740] ${className} ${textClassName}`}
+      className={`flex shrink-0 items-center justify-center border border-[#D6D3CB] dark:border-[#3A3833] bg-[#F4F3F0] dark:bg-[#252420] font-serif font-semibold text-[#4A4740] dark:text-[#D5D2CA] ${className} ${textClassName}`}
       aria-label={`Inisial ${nama}`}
     >
       {getStudentInitials(nama)}
@@ -165,6 +183,9 @@ export function StudentsView({
   onUpdateStudent,
   onDeleteStudent,
   onOpenStudentProfile,
+  onOpenTransferRecord,
+  highlightedStudentId,
+  onClearHighlightedStudent,
 }: StudentsViewProps) {
   const [viewMode, setViewMode] = useState<'foto' | 'tabel' | 'matriks'>('foto');
   const [search, setSearch] = useState('');
@@ -172,6 +193,8 @@ export function StudentsView({
   const [genderFilter, setGenderFilter] = useState<string>('Semua');
   const [yearFilter, setYearFilter] = useState<string>('Semua');
   const [statusFilter, setStatusFilter] = useState<string>('Semua');
+  const [keteranganFilter, setKeteranganFilter] = useState<string>('Semua');
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -182,6 +205,7 @@ export function StudentsView({
     jenisKelamin: 'Laki-laki' as 'Laki-laki' | 'Perempuan',
     tahunMasuk: String(new Date().getFullYear()),
     status: 'Aktif' as StudentStatus,
+    keterangan: '',
   });
   const [newStudentPhoto, setNewStudentPhoto] = useState<CompressedStudentPhoto | null>(null);
 
@@ -193,6 +217,7 @@ export function StudentsView({
     jenisKelamin: 'Laki-laki' as 'Laki-laki' | 'Perempuan',
     tahunMasuk: '',
     status: 'Aktif' as StudentStatus,
+    keterangan: '',
   });
 
   // Firebase Photo Storage states (Upload/Sync enabled for Admin)
@@ -209,6 +234,33 @@ export function StudentsView({
   const uploadTargetStudentRef = useRef<StudentItem | null>(null);
   const newStudentFileRef = useRef<HTMLInputElement | null>(null);
   const hasAutoPulledRef = useRef(false);
+  const studentRowRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  useEffect(() => {
+    if (!highlightedStudentId) return;
+    const match = students.find(
+      (s) =>
+        s.id === highlightedStudentId ||
+        s.nama.trim().toLowerCase() === highlightedStudentId.trim().toLowerCase()
+    );
+    if (match) {
+      setSearch('');
+      setClassFilter('Semua');
+      setGenderFilter('Semua');
+      setYearFilter('Semua');
+      setStatusFilter('Semua');
+      setKeteranganFilter('Semua');
+      setViewMode('tabel');
+      setActiveHighlightId(match.id);
+      window.setTimeout(() => {
+        studentRowRefs.current[match.id]?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 90);
+    }
+    onClearHighlightedStudent?.();
+  }, [highlightedStudentId, students, onClearHighlightedStudent]);
 
   const studentsRef = useRef(students);
   studentsRef.current = students;
@@ -320,17 +372,26 @@ export function StudentsView({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return students
+      .filter((s) => s.jenisPindahan !== 'Keluar')
       .filter((s) => (classFilter === 'Semua' ? true : s.kelas === classFilter))
       .filter((s) => (genderFilter === 'Semua' ? true : s.jenisKelamin === genderFilter))
       .filter((s) => (yearFilter === 'Semua' ? true : s.tahunMasuk === yearFilter))
       .filter((s) => (statusFilter === 'Semua' ? true : s.status === statusFilter))
+      .filter((s) => {
+        if (keteranganFilter === 'Semua') return true;
+        const pindahan = isStudentPindahan(s);
+        if (keteranganFilter === 'Pindahan') return pindahan;
+        return !pindahan;
+      })
       .filter((s) => {
         if (!q) return true;
         return (
           s.nama.toLowerCase().includes(q) ||
           s.nis.toLowerCase().includes(q) ||
           s.kelas.toLowerCase().includes(q) ||
-          s.tahunMasuk.toLowerCase().includes(q)
+          s.tahunMasuk.toLowerCase().includes(q) ||
+          (s.keterangan || '').toLowerCase().includes(q) ||
+          (s.asalAtauTujuanSekolah || '').toLowerCase().includes(q)
         );
       })
       .sort((a, b) => {
@@ -338,7 +399,15 @@ export function StudentsView({
         if (clsCmp !== 0) return clsCmp;
         return a.nama.localeCompare(b.nama, 'id');
       });
-  }, [students, search, classFilter, genderFilter, yearFilter, statusFilter]);
+  }, [
+    students,
+    search,
+    classFilter,
+    genderFilter,
+    yearFilter,
+    statusFilter,
+    keteranganFilter,
+  ]);
 
   const visibleClasses = useMemo(() => {
     const classesInFiltered = Array.from(new Set(filtered.map((s) => s.kelas))).sort((a, b) => {
@@ -358,7 +427,8 @@ export function StudentsView({
     classFilter !== 'Semua' ||
     genderFilter !== 'Semua' ||
     yearFilter !== 'Semua' ||
-    statusFilter !== 'Semua';
+    statusFilter !== 'Semua' ||
+    keteranganFilter !== 'Semua';
 
   function resetFilters() {
     setSearch('');
@@ -366,6 +436,7 @@ export function StudentsView({
     setGenderFilter('Semua');
     setYearFilter('Semua');
     setStatusFilter('Semua');
+    setKeteranganFilter('Semua');
   }
 
   function handlePrint() {
@@ -545,6 +616,12 @@ export function StudentsView({
         jenisKelamin: formState.jenisKelamin,
         tahunMasuk: formState.tahunMasuk.trim() || String(new Date().getFullYear()),
         status: formState.status,
+        ...(formState.keterangan.trim()
+          ? {
+              keterangan: formState.keterangan.trim(),
+              isPindahan: /pindahan/i.test(formState.keterangan),
+            }
+          : {}),
         ...(isAdmin && newStudentPhoto
           ? {
               fotoUrl: newStudentPhoto.dataUrl,
@@ -567,7 +644,7 @@ export function StudentsView({
         setPhotoFeedback(`Data dan foto ${created.nama} berhasil disimpan ke Firebase.`);
       }
 
-      setFormState((prev) => ({ ...prev, nis: '', nama: '' }));
+      setFormState((prev) => ({ ...prev, nis: '', nama: '', keterangan: '' }));
       setNewStudentPhoto(null);
       setShowAddForm(false);
     } catch (err) {
@@ -586,6 +663,7 @@ export function StudentsView({
       jenisKelamin: item.jenisKelamin,
       tahunMasuk: item.tahunMasuk,
       status: item.status,
+      keterangan: item.keterangan || '',
     });
   }
 
@@ -598,6 +676,8 @@ export function StudentsView({
       jenisKelamin: editState.jenisKelamin,
       tahunMasuk: editState.tahunMasuk.trim(),
       status: editState.status,
+      keterangan: editState.keterangan.trim(),
+      isPindahan: /pindahan/i.test(editState.keterangan),
     });
     setEditingId(null);
   }
@@ -628,64 +708,64 @@ export function StudentsView({
       )}
 
       {/* Dedicated Print Header */}
-      <div className="hidden border-b-2 border-[#1C1B18] pb-3 print:block">
+      <div className="hidden border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 print:block">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
               {schoolName}
             </p>
-            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
               DATA INDUK SISWA — {printModeLabel}
             </h1>
           </div>
-          <div className="text-right text-[11px] text-[#4A4740]">
-            <p className="font-semibold text-[#1C1B18]">Buku Induk Siswa Aktif &amp; Angkatan</p>
+          <div className="text-right text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Buku Induk Siswa Aktif &amp; Angkatan</p>
             <p className="mt-0.5 font-mono tabular-nums">
               Total ditampilkan: {filtered.length} siswa ({activeCount} aktif)
             </p>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] pt-2 text-[11px] text-[#4A4740]">
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-2 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
           <span>
-            <strong className="text-[#1C1B18]">Kelas:</strong> {classFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Kelas:</strong> {classFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Jenis Kelamin:</strong> {genderFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Jenis Kelamin:</strong> {genderFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Angkatan:</strong> {yearFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Angkatan:</strong> {yearFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Status:</strong> {statusFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Status:</strong> {statusFilter}
           </span>
         </div>
       </div>
 
       {/* Screen Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F] tabular-nums">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92] tabular-nums">
             {filtered.length} siswa ditampilkan · {activeCount} aktif · {photoCount} memiliki foto
             profil
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Data Siswa Sekolah
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Direktori foto profil, kelas, angkatan masuk, dan status peserta didik yang terhubung
             langsung dengan Profil Siswa.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setViewMode('foto')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'foto'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Galeri Foto
@@ -695,8 +775,8 @@ export function StudentsView({
               onClick={() => setViewMode('tabel')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'tabel'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Tampilan Tabel
@@ -706,8 +786,8 @@ export function StudentsView({
               onClick={() => setViewMode('matriks')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'matriks'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Matriks Kelas
@@ -719,7 +799,7 @@ export function StudentsView({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Cetak {viewMode === 'foto' ? 'Foto' : viewMode === 'tabel' ? 'Tabel' : 'Matriks'}
@@ -735,7 +815,7 @@ export function StudentsView({
                       : `data-siswa-${classFilter.toLowerCase().replace(/\s+/g, '-')}`
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" />
                 Unduh CSV
@@ -755,7 +835,7 @@ export function StudentsView({
               <button
                 type="button"
                 onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Data Siswa
@@ -767,22 +847,22 @@ export function StudentsView({
 
       {/* Admin-only Firebase Cloud Photo Sync Control */}
       {isAdmin && (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] text-[#1C1B18]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[#1C1B18] dark:text-[#F3F2EE]">
                 <Cloud className="h-4 w-4" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold text-[#1C1B18]">
+                  <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Penyimpanan Foto Siswa Online Firebase
                   </h2>
-                  <span className="font-mono text-[11px] text-[#6B675F]">
+                  <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                     ({firebaseProjectId})
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-[#4A4740]">
+                <p className="mt-0.5 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                   {firebaseUser
                     ? `Terhubung sebagai ${firebaseUser.email || 'Admin Sekolah'}. Foto siswa yang diunggah otomatis tersimpan online di Firestore dan sinkron ke Profil Siswa.`
                     : firestoreConn === 'offline'
@@ -805,7 +885,7 @@ export function StudentsView({
                     type="button"
                     onClick={() => handlePullPhotosFromFirebase()}
                     disabled={syncingFirebase}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     <RefreshCw
                       className={`h-3.5 w-3.5 ${syncingFirebase ? 'animate-spin' : ''}`}
@@ -816,7 +896,7 @@ export function StudentsView({
                     type="button"
                     onClick={handleSyncAllLocalPhotosToFirebase}
                     disabled={syncingFirebase}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     <Cloud className="h-3.5 w-3.5" />
                     Sinkronkan ke Firebase
@@ -824,7 +904,7 @@ export function StudentsView({
                   <button
                     type="button"
                     onClick={handleFirebaseSignOut}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] px-2.5 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap shrink-0"
                     title="Putuskan sesi Google Admin"
                   >
                     <LogOut className="h-3.5 w-3.5" />
@@ -836,12 +916,12 @@ export function StudentsView({
           </div>
 
           {photoFeedback && (
-            <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+            <p className="mt-3 rounded-md border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 px-3 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
               {photoFeedback}
             </p>
           )}
           {photoError && (
-            <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+            <p className="mt-3 rounded-md border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs font-medium text-rose-800 dark:text-rose-300">
               {photoError}
             </p>
           )}
@@ -852,46 +932,46 @@ export function StudentsView({
       {canManage && showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-            <h2 className="text-sm font-semibold text-[#1C1B18]">Input Data Siswa Baru</h2>
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+            <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Input Data Siswa Baru</h2>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">NIS / NISN</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">NIS / NISN</label>
               <input
                 type="text"
                 value={formState.nis}
                 onChange={(e) => setFormState({ ...formState, nis: e.target.value })}
                 placeholder="Contoh: 26271001"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Lengkap Siswa</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Lengkap Siswa</label>
               <input
                 type="text"
                 required
                 value={formState.nama}
                 onChange={(e) => setFormState({ ...formState, nama: e.target.value })}
                 placeholder="Contoh: Ahmad Fauzan Ramadhan"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kelas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelas</label>
               <select
                 value={formState.kelas}
                 onChange={(e) => setFormState({ ...formState, kelas: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {DEFAULT_CLASSES.map((c) => (
                   <option key={c} value={c}>
@@ -901,7 +981,7 @@ export function StudentsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Jenis Kelamin</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Jenis Kelamin</label>
               <select
                 value={formState.jenisKelamin}
                 onChange={(e) =>
@@ -910,26 +990,26 @@ export function StudentsView({
                     jenisKelamin: e.target.value as 'Laki-laki' | 'Perempuan',
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 <option value="Laki-laki">Laki-laki</option>
                 <option value="Perempuan">Perempuan</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tahun Masuk</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tahun Masuk</label>
               <input
                 type="text"
                 value={formState.tahunMasuk}
                 onChange={(e) => setFormState({ ...formState, tahunMasuk: e.target.value })}
                 placeholder="2026"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
           </div>
 
           {isAdmin && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-3.5 py-3">
               <div className="flex items-center gap-3">
                 <StudentAvatar
                   nama={formState.nama || 'Siswa'}
@@ -937,10 +1017,10 @@ export function StudentsView({
                   className="h-12 w-12 rounded-lg"
                 />
                 <div>
-                  <p className="text-xs font-semibold text-[#1C1B18]">
+                  <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     Foto Profil Siswa (Opsional)
                   </p>
-                  <p className="text-[11px] text-[#6B675F]">
+                  <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                     {newStudentPhoto
                       ? `${newStudentPhoto.fileName} (${Math.round(
                           newStudentPhoto.sizeBytes / 1024
@@ -962,7 +1042,7 @@ export function StudentsView({
                 <button
                   type="button"
                   onClick={() => newStudentFileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   {newStudentPhoto ? 'Ganti Foto' : 'Pilih Foto'}
@@ -971,7 +1051,7 @@ export function StudentsView({
                   <button
                     type="button"
                     onClick={() => setNewStudentPhoto(null)}
-                    className="rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs text-[#6B675F] hover:text-[#1C1B18]"
+                    className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                   >
                     Batal Foto
                   </button>
@@ -981,14 +1061,15 @@ export function StudentsView({
           )}
 
           <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-[#6B675F]">Status:</label>
+              <label className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status:</label>
               <select
                 value={formState.status}
                 onChange={(e) =>
                   setFormState({ ...formState, status: e.target.value as StudentStatus })
                 }
-                className="rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs"
+                className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs"
               >
                 {STUDENT_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -997,28 +1078,42 @@ export function StudentsView({
                 ))}
               </select>
             </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
-            >
-              {submitting ? 'Menyimpan...' : 'Simpan Data Siswa'}
-            </button>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Keterangan:</label>
+              <select
+                value={formState.keterangan}
+                onChange={(e) =>
+                  setFormState({ ...formState, keterangan: e.target.value })
+                }
+                className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs"
+              >
+                <option value="">Reguler</option>
+                <option value="Pindahan">Pindahan</option>
+              </select>
+            </div>
           </div>
-        </form>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
+          >
+            {submitting ? 'Menyimpan...' : 'Simpan Data Siswa'}
+          </button>
+        </div>
+      </form>
       )}
 
       {/* Multi-Filter Bar */}
-      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
           <div className="relative lg:col-span-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama siswa, NIS, atau kelas..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+              placeholder="Cari nama siswa, NIS, kelas, atau keterangan..."
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
             />
           </div>
 
@@ -1026,7 +1121,7 @@ export function StudentsView({
             aria-label="Filter Kelas"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
           >
             {classOptions.map((c) => (
               <option key={c} value={c}>
@@ -1039,7 +1134,7 @@ export function StudentsView({
             aria-label="Filter Jenis Kelamin"
             value={genderFilter}
             onChange={(e) => setGenderFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
           >
             <option value="Semua">Gender: Semua</option>
             <option value="Laki-laki">Laki-laki</option>
@@ -1047,23 +1142,10 @@ export function StudentsView({
           </select>
 
           <select
-            aria-label="Filter Angkatan Masuk"
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-2"
-          >
-            {yearOptions.map((y) => (
-              <option key={y} value={y}>
-                {y === 'Semua' ? 'Angkatan: Semua' : `Masuk ${y}`}
-              </option>
-            ))}
-          </select>
-
-          <select
             aria-label="Filter Status Siswa"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
           >
             <option value="Semua">Status: Semua</option>
             {STUDENT_STATUSES.map((st) => (
@@ -1072,10 +1154,21 @@ export function StudentsView({
               </option>
             ))}
           </select>
+
+          <select
+            aria-label="Filter Keterangan Pindahan"
+            value={keteranganFilter}
+            onChange={(e) => setKeteranganFilter(e.target.value)}
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
+          >
+            <option value="Semua">Keterangan: Semua</option>
+            <option value="Pindahan">Siswa Pindahan</option>
+            <option value="Reguler">Siswa Reguler</option>
+          </select>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             {classOptions.map((cls) => (
               <button
                 key={cls}
@@ -1083,8 +1176,8 @@ export function StudentsView({
                 onClick={() => setClassFilter(cls)}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   classFilter === cls
-                    ? 'bg-white text-[#1C1B18] shadow-sm'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 {cls === 'Semua' ? 'Semua Kelas' : cls}
@@ -1096,7 +1189,7 @@ export function StudentsView({
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-md border border-[#E7E5E0] px-3 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-3 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap shrink-0"
             >
               Reset Filter
             </button>
@@ -1107,7 +1200,7 @@ export function StudentsView({
       {/* View Mode 1: Student Photo Gallery Cards */}
       {viewMode === 'foto' ? (
         filtered.length === 0 ? (
-          <div className="rounded-xl border border-[#E7E5E0] bg-white px-4 py-12 text-center text-sm text-[#6B675F]">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
             Tidak ada data siswa yang sesuai dengan filter saat ini.
           </div>
         ) : (
@@ -1118,7 +1211,7 @@ export function StudentsView({
               return (
                 <article
                   key={item.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#E7E5E0] bg-white break-inside-avoid print:border-[#D6D3CB]"
+                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] break-inside-avoid print:border-[#D6D3CB]"
                 >
                   <div className="p-4">
                     <div className="flex items-start gap-3.5">
@@ -1142,12 +1235,12 @@ export function StudentsView({
 
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-mono text-[11px] text-[#6B675F] tabular-nums">
+                          <span className="truncate font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                             {item.nis}
                           </span>
                           {hasPhoto && item.fotoFirebaseSyncedAt && (
                             <span
-                              className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 rounded border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:text-emerald-300 whitespace-nowrap shrink-0"
                               title={`Tersimpan di Firebase: ${formatSyncDate(
                                 item.fotoFirebaseSyncedAt
                               )}`}
@@ -1157,35 +1250,50 @@ export function StudentsView({
                             </span>
                           )}
                         </div>
-                        <h3 className="font-serif text-base font-bold leading-snug text-[#1C1B18]">
+                        <h3 className="font-serif text-base font-bold leading-snug text-[#1C1B18] dark:text-[#F3F2EE]">
                           {item.nama}
                         </h3>
-                        <p className="text-xs font-semibold text-teal-800">
+                        <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
                           Kelas {item.kelas}
                         </p>
-                        <p className="text-xs text-[#4A4740]">
+                        <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                           {item.jenisKelamin} · Angkatan {item.tahunMasuk}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3 text-xs">
-                      <span
-                        className={`font-semibold ${
-                          item.status === 'Aktif'
-                            ? 'text-emerald-700'
-                            : item.status === 'Lulus'
-                              ? 'text-teal-700'
-                              : 'text-amber-700'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`font-semibold ${
+                            item.status === 'Aktif'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : item.status === 'Lulus'
+                                ? 'text-teal-700 dark:text-teal-400'
+                                : 'text-amber-700 dark:text-amber-400'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                        {isStudentPindahan(item) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenTransferRecord?.(item.pindahanId || item.id)
+                            }
+                            className="inline-flex items-center gap-1 rounded border border-teal-200 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 px-2 py-0.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/55 print:hidden whitespace-nowrap shrink-0"
+                            title="Buka data pindahan terintegrasi"
+                          >
+                            <ArrowLeftRight className="h-3 w-3" />
+                            {getStudentPindahanLabel(item)}
+                          </button>
+                        )}
+                      </div>
                       {onOpenStudentProfile && (
                         <button
                           type="button"
                           onClick={() => onOpenStudentProfile(item.id)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-teal-800 hover:underline print:hidden whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:underline print:hidden whitespace-nowrap shrink-0"
                         >
                           <ContactRound className="h-3.5 w-3.5" />
                           Profil Lengkap
@@ -1195,11 +1303,11 @@ export function StudentsView({
                   </div>
 
                   {/* Card Footer Actions */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] bg-[#FAF9F7] px-4 py-2.5 print:hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-4 py-2.5 print:hidden">
                     <button
                       type="button"
                       onClick={() => setPreviewStudentId(item.id)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4A4740] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap shrink-0"
                     >
                       <ImageIcon className="h-3.5 w-3.5" />
                       {hasPhoto ? 'Lihat Foto' : 'Pratinjau Profil'}
@@ -1212,7 +1320,7 @@ export function StudentsView({
                             type="button"
                             onClick={() => triggerPhotoPicker(item)}
                             disabled={isUploading}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
                           >
                             {isUploading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1230,7 +1338,7 @@ export function StudentsView({
                             type="button"
                             onClick={handleFirebaseSignIn}
                             disabled={signingIn}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50 whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
                           >
                             <Cloud className="h-3.5 w-3.5" />
                             Masuk &amp; Upload
@@ -1242,7 +1350,7 @@ export function StudentsView({
                             type="button"
                             onClick={() => handleRemoveStudentPhoto(item)}
                             disabled={isUploading}
-                            className="rounded-md p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                            className="rounded-md p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65 disabled:opacity-50"
                             title="Hapus foto siswa"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1258,26 +1366,27 @@ export function StudentsView({
         )
       ) : viewMode === 'tabel' ? (
         /* View Mode 2: Structured Table with Photo Thumbnails */
-        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
-          <table className="w-full min-w-[840px] border-collapse text-left text-sm print:min-w-0 print:text-xs">
+        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
+          <table className="w-full min-w-[940px] border-collapse text-left text-sm print:min-w-0 print:text-xs">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
-                <th className="px-4 py-3 print:px-3 print:py-2">Foto</th>
-                <th className="px-4 py-3 print:px-3 print:py-2">NIS / NISN</th>
-                <th className="px-4 py-3 print:px-3 print:py-2">Nama Siswa</th>
-                <th className="px-4 py-3 print:px-3 print:py-2">Kelas</th>
-                <th className="px-4 py-3 print:px-3 print:py-2">Jenis Kelamin</th>
-                <th className="px-4 py-3 print:px-3 print:py-2">Angkatan</th>
-                <th className="px-4 py-3 print:px-3 print:py-2">Status</th>
-                {canManage && <th className="px-4 py-3 text-right print:hidden">Aksi</th>}
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">Foto</th>
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">NIS / NISN</th>
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">Nama Siswa</th>
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">Kelas</th>
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">Jenis Kelamin</th>
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">Angkatan</th>
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">Status</th>
+                <th className="px-4 py-3 print:px-3 print:py-2 whitespace-nowrap">Keterangan</th>
+                {canManage && <th className="px-4 py-3 text-right print:hidden whitespace-nowrap">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5E0]">
+            <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={canManage ? 8 : 7}
-                    className="px-4 py-12 text-center text-sm text-[#6B675F]"
+                    colSpan={canManage ? 9 : 8}
+                    className="px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]"
                   >
                     Tidak ada data siswa yang sesuai dengan filter saat ini.
                   </td>
@@ -1286,8 +1395,19 @@ export function StudentsView({
                 filtered.map((item) => {
                   const isEditing = canManage && editingId === item.id;
                   const isUploading = uploadingStudentId === item.id;
+                  const isHighlighted = activeHighlightId === item.id;
                   return (
-                    <tr key={item.id} className="hover:bg-[#FAF9F7] break-inside-avoid">
+                    <tr
+                      key={item.id}
+                      ref={(el) => {
+                        studentRowRefs.current[item.id] = el;
+                      }}
+                      className={`break-inside-avoid transition-colors ${
+                        isHighlighted
+                          ? 'bg-teal-50/75 dark:bg-teal-950/35'
+                          : 'hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
+                      }`}
+                    >
                       <td className="px-4 py-2.5 print:px-3 print:py-1.5">
                         <button
                           type="button"
@@ -1312,7 +1432,7 @@ export function StudentsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, nis: e.target.value })
                               }
-                              className="w-24 rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs"
+                              className="w-24 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -1322,7 +1442,7 @@ export function StudentsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, nama: e.target.value })
                               }
-                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -1331,7 +1451,7 @@ export function StudentsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, kelas: e.target.value })
                               }
-                              className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                             >
                               {DEFAULT_CLASSES.map((c) => (
                                 <option key={c} value={c}>
@@ -1349,7 +1469,7 @@ export function StudentsView({
                                   jenisKelamin: e.target.value as 'Laki-laki' | 'Perempuan',
                                 })
                               }
-                              className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                             >
                               <option value="Laki-laki">Laki-laki</option>
                               <option value="Perempuan">Perempuan</option>
@@ -1362,7 +1482,7 @@ export function StudentsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, tahunMasuk: e.target.value })
                               }
-                              className="w-16 rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs"
+                              className="w-16 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -1374,7 +1494,7 @@ export function StudentsView({
                                   status: e.target.value as StudentStatus,
                                 })
                               }
-                              className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                             >
                               {STUDENT_STATUSES.map((st) => (
                                 <option key={st} value={st}>
@@ -1383,11 +1503,23 @@ export function StudentsView({
                               ))}
                             </select>
                           </td>
+                          <td className="px-3 py-2">
+                            <select
+                              value={editState.keterangan}
+                              onChange={(e) =>
+                                setEditState({ ...editState, keterangan: e.target.value })
+                              }
+                              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
+                            >
+                              <option value="">Reguler</option>
+                              <option value="Pindahan">Pindahan</option>
+                            </select>
+                          </td>
                           <td className="px-3 py-2 text-right whitespace-nowrap print:hidden">
                             <button
                               type="button"
                               onClick={() => saveEdit(item.id)}
-                              className="mr-1 rounded p-1.5 text-emerald-700 hover:bg-emerald-50"
+                              className="mr-1 rounded p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/65"
                               title="Simpan perubahan"
                             >
                               <Check className="h-3.5 w-3.5" />
@@ -1395,7 +1527,7 @@ export function StudentsView({
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="rounded p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                              className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                               title="Batal"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -1404,31 +1536,52 @@ export function StudentsView({
                         </>
                       ) : (
                         <>
-                          <td className="px-4 py-3 font-mono text-xs text-[#6B675F] whitespace-nowrap tabular-nums print:px-3 print:py-2">
+                          <td className="px-4 py-3 font-mono text-xs text-[#6B675F] dark:text-[#A09C92] whitespace-nowrap tabular-nums print:px-3 print:py-2">
                             {item.nis}
                           </td>
-                          <td className="px-4 py-3 font-medium text-[#1C1B18] print:px-3 print:py-2">
+                          <td className="px-4 py-3 font-medium text-[#1C1B18] dark:text-[#F3F2EE] print:px-3 print:py-2">
                             {item.nama}
                           </td>
-                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] whitespace-nowrap print:px-3 print:py-2">
+                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] whitespace-nowrap print:px-3 print:py-2">
                             {item.kelas}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-xs text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap print:px-3 print:py-2">
                             {item.jenisKelamin}
                           </td>
-                          <td className="px-4 py-3 font-mono text-xs text-[#4A4740] whitespace-nowrap tabular-nums print:px-3 print:py-2">
+                          <td className="px-4 py-3 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap tabular-nums print:px-3 print:py-2">
                             {item.tahunMasuk}
                           </td>
                           <td
                             className={`px-4 py-3 text-xs font-semibold whitespace-nowrap print:px-3 print:py-2 ${
                               item.status === 'Aktif'
-                                ? 'text-emerald-700'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : item.status === 'Lulus'
-                                  ? 'text-teal-700'
-                                  : 'text-amber-700'
+                                  ? 'text-teal-700 dark:text-teal-400'
+                                  : 'text-amber-700 dark:text-amber-400'
                             }`}
                           >
                             {item.status}
+                          </td>
+                          <td className="px-4 py-3 text-xs whitespace-nowrap print:px-3 print:py-2">
+                            {isStudentPindahan(item) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenTransferRecord?.(item.pindahanId || item.id)
+                                }
+                                className="inline-flex items-center gap-1 rounded border border-teal-200 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 px-2 py-0.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/55"
+                                title={
+                                  item.asalAtauTujuanSekolah
+                                    ? `Klik untuk buka Data Pindahan (${item.asalAtauTujuanSekolah})`
+                                    : 'Klik untuk buka Data Pindahan'
+                                }
+                              >
+                                <ArrowLeftRight className="h-3 w-3" />
+                                {getStudentPindahanLabel(item)}
+                              </button>
+                            ) : (
+                              <span className="text-[#9E9A90] dark:text-[#78746C]">Reguler</span>
+                            )}
                           </td>
                           {canManage && (
                             <td className="px-4 py-3 text-right whitespace-nowrap print:hidden">
@@ -1441,7 +1594,7 @@ export function StudentsView({
                                       : handleFirebaseSignIn()
                                   }
                                   disabled={isUploading}
-                                  className="mr-1 rounded p-1.5 text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-50"
+                                  className="mr-1 rounded p-1.5 text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50"
                                   title={
                                     firebaseUser
                                       ? 'Upload / ganti foto ke Firebase'
@@ -1459,7 +1612,7 @@ export function StudentsView({
                                 <button
                                   type="button"
                                   onClick={() => onOpenStudentProfile(item.id)}
-                                  className="mr-1.5 inline-flex items-center gap-1 rounded border border-[#E7E5E0] bg-white px-2 py-1 text-[11px] font-medium text-teal-800 hover:bg-[#F4F3F0] whitespace-nowrap"
+                                  className="mr-1.5 inline-flex items-center gap-1 rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2 py-1 text-[11px] font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                                   title="Buka Profil Siswa Lengkap"
                                 >
                                   <ContactRound className="h-3 w-3" />
@@ -1469,7 +1622,7 @@ export function StudentsView({
                               <button
                                 type="button"
                                 onClick={() => startEdit(item)}
-                                className="mr-1 rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                                className="mr-1 rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                                 title="Sunting data siswa"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -1477,7 +1630,7 @@ export function StudentsView({
                               <button
                                 type="button"
                                 onClick={() => onDeleteStudent(item.id)}
-                                className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                                className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 title="Hapus data siswa"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1501,7 +1654,7 @@ export function StudentsView({
           }`}
         >
           {visibleClasses.length === 0 ? (
-            <div className="col-span-full rounded-xl border border-[#E7E5E0] bg-white px-4 py-12 text-center text-sm text-[#6B675F]">
+            <div className="col-span-full rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
               Tidak ada data siswa yang sesuai dengan filter saat ini.
             </div>
           ) : (
@@ -1510,15 +1663,15 @@ export function StudentsView({
               return (
                 <div
                   key={cls}
-                  className="flex flex-col rounded-xl border border-[#E7E5E0] bg-white print:rounded-md print:border-[#D6D3CB]"
+                  className="flex flex-col rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:rounded-md print:border-[#D6D3CB]"
                 >
-                  <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-[#F4F3F0] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
-                    <h2 className="text-xs font-semibold text-[#1C1B18]">Kelas {cls}</h2>
-                    <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
+                    <h2 className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Kelas {cls}</h2>
+                    <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                       {items.length} siswa
                     </span>
                   </div>
-                  <div className="flex-1 divide-y divide-[#E7E5E0] p-2 print:p-1.5">
+                  <div className="flex-1 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] p-2 print:p-1.5">
                     {items.map((item) => (
                       <div
                         key={item.id}
@@ -1539,26 +1692,26 @@ export function StudentsView({
                         </button>
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-mono text-[#6B675F] tabular-nums">
+                            <span className="font-mono text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                               {item.nis}
                             </span>
                             <span
                               className={`font-semibold ${
-                                item.status === 'Aktif' ? 'text-emerald-700' : 'text-amber-700'
+                                item.status === 'Aktif' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
                               }`}
                             >
                               {item.status}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-semibold text-[#1C1B18] print:text-[11px]">
+                            <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] print:text-[11px]">
                               {item.nama}
                             </p>
                             {onOpenStudentProfile && (
                               <button
                                 type="button"
                                 onClick={() => onOpenStudentProfile(item.id)}
-                                className="inline-flex items-center gap-1 rounded border border-[#E7E5E0] bg-white px-1.5 py-0.5 text-[10px] font-medium text-teal-800 hover:bg-[#F4F3F0] print:hidden whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-1.5 py-0.5 text-[10px] font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] print:hidden whitespace-nowrap shrink-0"
                                 title="Buka Profil Siswa"
                               >
                                 <ContactRound className="h-2.5 w-2.5" />
@@ -1566,9 +1719,24 @@ export function StudentsView({
                               </button>
                             )}
                           </div>
-                          <p className="text-[11px] text-[#4A4740] print:text-[10px]">
-                            {item.jenisKelamin} · Angkatan {item.tahunMasuk}
-                          </p>
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#4A4740] dark:text-[#D5D2CA] print:text-[10px]">
+                            <span>
+                              {item.jenisKelamin} · Angkatan {item.tahunMasuk}
+                            </span>
+                            {isStudentPindahan(item) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenTransferRecord?.(item.pindahanId || item.id)
+                                }
+                                className="inline-flex items-center gap-1 rounded border border-teal-200 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/55 print:hidden whitespace-nowrap"
+                                title="Buka di Data Pindahan"
+                              >
+                                <ArrowLeftRight className="h-2.5 w-2.5" />
+                                Pindahan
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1587,15 +1755,15 @@ export function StudentsView({
           onClick={() => setPreviewStudentId(null)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-xl border border-[#E7E5E0] bg-white shadow-xl"
+            className="w-full max-w-md overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#E7E5E0] px-4 py-3">
-              <h3 className="text-sm font-semibold text-[#1C1B18]">Pratinjau Foto Siswa</h3>
+            <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] px-4 py-3">
+              <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Pratinjau Foto Siswa</h3>
               <button
                 type="button"
                 onClick={() => setPreviewStudentId(null)}
-                className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                 aria-label="Tutup pratinjau"
               >
                 <X className="h-4 w-4" />
@@ -1613,27 +1781,43 @@ export function StudentsView({
               </div>
 
               <div className="space-y-1 text-center">
-                <p className="font-mono text-xs text-[#6B675F] tabular-nums">
+                <p className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                   NIS {previewStudent.nis}
                   {previewStudent.nisn ? ` · NISN ${previewStudent.nisn}` : ''}
                 </p>
-                <h4 className="font-serif text-lg font-bold text-[#1C1B18]">
+                <h4 className="font-serif text-lg font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {previewStudent.nama}
                 </h4>
-                <p className="text-xs font-semibold text-teal-800">
+                <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
                   Kelas {previewStudent.kelas} · {previewStudent.status}
                 </p>
-                <p className="text-xs text-[#4A4740]">
+                <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                   {previewStudent.jenisKelamin} · Angkatan {previewStudent.tahunMasuk}
                 </p>
+                {isStudentPindahan(previewStudent) && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = previewStudent.pindahanId || previewStudent.id;
+                        setPreviewStudentId(null);
+                        onOpenTransferRecord?.(target);
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-teal-200 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/55"
+                    >
+                      <ArrowLeftRight className="h-3 w-3" />
+                      Keterangan: {getStudentPindahanLabel(previewStudent)}
+                    </button>
+                  </div>
+                )}
                 {previewStudent.fotoFirebaseSyncedAt && (
-                  <p className="pt-1 text-[11px] text-emerald-700">
+                  <p className="pt-1 text-[11px] text-emerald-700 dark:text-emerald-400">
                     Tersimpan online di Firebase · {formatSyncDate(previewStudent.fotoFirebaseSyncedAt)}
                   </p>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#E7E5E0] pt-4">
+              <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-4">
                 {onOpenStudentProfile && (
                   <button
                     type="button"
@@ -1642,7 +1826,7 @@ export function StudentsView({
                       setPreviewStudentId(null);
                       onOpenStudentProfile(id);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-teal-800 hover:bg-[#F4F3F0]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                   >
                     <ContactRound className="h-3.5 w-3.5" />
                     Buka Profil Lengkap
@@ -1656,7 +1840,7 @@ export function StudentsView({
                         type="button"
                         onClick={() => triggerPhotoPicker(previewStudent)}
                         disabled={uploadingStudentId === previewStudent.id}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                       >
                         <Camera className="h-3.5 w-3.5" />
                         {isSafeStudentPhotoUrl(previewStudent.fotoUrl)
@@ -1668,7 +1852,7 @@ export function StudentsView({
                         type="button"
                         onClick={handleFirebaseSignIn}
                         disabled={signingIn}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
                       >
                         <Cloud className="h-3.5 w-3.5" />
                         Masuk Google Admin untuk Upload
@@ -1680,7 +1864,7 @@ export function StudentsView({
                         type="button"
                         onClick={() => handleRemoveStudentPhoto(previewStudent)}
                         disabled={uploadingStudentId === previewStudent.id}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/75 disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Hapus Foto

@@ -47,14 +47,14 @@ const PARTNERSHIP_STATUSES: PartnershipStatus[] = [
 function getStatusAccent(status: PartnershipStatus): string {
   switch (status) {
     case 'Aktif':
-      return 'text-emerald-700';
+      return 'text-emerald-700 dark:text-emerald-400';
     case 'Dalam Proses':
-      return 'text-amber-700';
+      return 'text-amber-700 dark:text-amber-400';
     case 'Perpanjangan':
-      return 'text-sky-700';
+      return 'text-sky-700 dark:text-sky-400';
     case 'Selesai':
     default:
-      return 'text-teal-700';
+      return 'text-teal-700 dark:text-teal-400';
   }
 }
 
@@ -232,59 +232,59 @@ export function PartnershipsView({
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-16 print:max-w-none print:space-y-4 print:pb-0">
       {/* Dedicated Print Header */}
-      <div className="hidden border-b-2 border-[#1C1B18] pb-3 print:block">
+      <div className="hidden border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 print:block">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
               {schoolName}
             </p>
-            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+            <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
               DATA KERJA SAMA &amp; KEMITRAAN SEKOLAH —{' '}
               {viewMode === 'tabel' ? 'TAMPILAN TABEL' : 'MATRIKS JENIS'}
             </h1>
           </div>
-          <div className="text-right text-[11px] text-[#4A4740]">
-            <p className="font-semibold text-[#1C1B18]">Daftar Mitra MoU, Magang, Edu Trip &amp; Lomba</p>
+          <div className="text-right text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+            <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Daftar Mitra MoU, Magang, Edu Trip &amp; Lomba</p>
             <p className="mt-0.5 font-mono tabular-nums">{filtered.length} mitra kerja sama</p>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] pt-2 text-[11px] text-[#4A4740]">
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-2 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
           <span>
-            <strong className="text-[#1C1B18]">Jenis Kerja Sama:</strong> {typeFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Jenis Kerja Sama:</strong> {typeFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Kategori:</strong> {categoryFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Kategori:</strong> {categoryFilter}
           </span>
           <span>
-            <strong className="text-[#1C1B18]">Status:</strong> {statusFilter}
+            <strong className="text-[#1C1B18] dark:text-[#F3F2EE]">Status:</strong> {statusFilter}
           </span>
         </div>
       </div>
 
       {/* Screen Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F] tabular-nums">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92] tabular-nums">
             {filtered.length} dari {partnerships.length} kerja sama ditampilkan
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Data Kerja Sama
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Kelola daftar mitra kerja sama sekolah, nomor MoU, jenis kerja sama (Magang, Edu Trip,
             Kompetisi), masa berlaku, PIC, serta kolom keterangan lengkap.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setViewMode('tabel')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'tabel'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Tampilan Tabel
@@ -294,8 +294,8 @@ export function PartnershipsView({
               onClick={() => setViewMode('matriks')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'matriks'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Matriks Jenis
@@ -307,7 +307,7 @@ export function PartnershipsView({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Cetak {viewMode === 'tabel' ? 'Tabel' : 'Matriks'}
@@ -316,7 +316,7 @@ export function PartnershipsView({
               <button
                 type="button"
                 onClick={() => exportPartnershipsToCsv(filtered, 'data-kerja-sama')}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" />
                 Unduh CSV
@@ -336,7 +336,7 @@ export function PartnershipsView({
               <button
                 type="button"
                 onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Kerja Sama
@@ -350,33 +350,33 @@ export function PartnershipsView({
       {canManage && showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-            <h2 className="text-sm font-semibold text-[#1C1B18]">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+            <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Input Data Kerja Sama Baru
             </h2>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kode MoU</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kode MoU</label>
               <input
                 type="text"
                 value={formState.kodeMoU}
                 onChange={(e) => setFormState({ ...formState, kodeMoU: e.target.value })}
                 placeholder="MoU-AJ/2026/007"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="lg:col-span-3">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Nama Instansi / Mitra
               </label>
               <input
@@ -385,11 +385,11 @@ export function PartnershipsView({
                 value={formState.namaMitra}
                 onChange={(e) => setFormState({ ...formState, namaMitra: e.target.value })}
                 placeholder="Contoh: Taman Safari / Universitas Indonesia / BRIN"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Kategori Instansi
               </label>
               <input
@@ -399,12 +399,12 @@ export function PartnershipsView({
                   setFormState({ ...formState, kategoriInstansi: e.target.value })
                 }
                 placeholder="Perguruan Tinggi / Lembaga Riset / Industri"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Jenis Kerja Sama
               </label>
               <select
@@ -415,7 +415,7 @@ export function PartnershipsView({
                     jenisKerjaSama: e.target.value as PartnershipType,
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {PARTNERSHIP_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -425,7 +425,7 @@ export function PartnershipsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Masa Berlaku</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Masa Berlaku</label>
               <input
                 type="text"
                 value={formState.periodeBerlaku}
@@ -433,11 +433,11 @@ export function PartnershipsView({
                   setFormState({ ...formState, periodeBerlaku: e.target.value })
                 }
                 placeholder="2026–2028"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
               <select
                 value={formState.status}
                 onChange={(e) =>
@@ -446,7 +446,7 @@ export function PartnershipsView({
                     status: e.target.value as PartnershipStatus,
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-sm"
               >
                 {PARTNERSHIP_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -456,18 +456,18 @@ export function PartnershipsView({
               </select>
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">PIC Sekolah</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">PIC Sekolah</label>
               <input
                 type="text"
                 value={formState.picSekolah}
                 onChange={(e) => setFormState({ ...formState, picSekolah: e.target.value })}
                 placeholder="Nama guru / wakasek penanggung jawab"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Narahubung Mitra
               </label>
               <input
@@ -477,21 +477,21 @@ export function PartnershipsView({
                   setFormState({ ...formState, narahubungMitra: e.target.value })
                 }
                 placeholder="Nama kontak person pihak mitra"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Kontak Mitra</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kontak Mitra</label>
               <input
                 type="text"
                 value={formState.kontakMitra}
                 onChange={(e) => setFormState({ ...formState, kontakMitra: e.target.value })}
                 placeholder="No. Telepon / Email resmi mitra"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="lg:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Keterangan (Mis. Jenis Kerja Sama: {formState.jenisKerjaSama})
               </label>
               <input
@@ -499,7 +499,7 @@ export function PartnershipsView({
                 value={formState.keterangan}
                 onChange={(e) => setFormState({ ...formState, keterangan: e.target.value })}
                 placeholder={`Jenis Kerja Sama: ${formState.jenisKerjaSama} — Rincian ruang lingkup`}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -507,7 +507,7 @@ export function PartnershipsView({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Data Kerja Sama'}
             </button>
@@ -516,16 +516,16 @@ export function PartnershipsView({
       )}
 
       {/* Multi-Filter Bar */}
-      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
           <div className="relative lg:col-span-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari mitra, kode MoU, jenis, atau keterangan..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
             />
           </div>
 
@@ -533,7 +533,7 @@ export function PartnershipsView({
             aria-label="Filter Jenis Kerja Sama"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-3"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-3"
           >
             <option value="Semua">Jenis Kerja Sama: Semua</option>
             {PARTNERSHIP_TYPES.map((t) => (
@@ -547,7 +547,7 @@ export function PartnershipsView({
             aria-label="Filter Kategori Instansi"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-3"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-3"
           >
             {categoryOptions.map((c) => (
               <option key={c} value={c}>
@@ -560,7 +560,7 @@ export function PartnershipsView({
             aria-label="Filter Status Kerja Sama"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] lg:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
           >
             <option value="Semua">Status: Semua</option>
             {PARTNERSHIP_STATUSES.map((st) => (
@@ -572,7 +572,7 @@ export function PartnershipsView({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             {['Semua', ...PARTNERSHIP_TYPES].map((t) => (
               <button
                 key={t}
@@ -580,8 +580,8 @@ export function PartnershipsView({
                 onClick={() => setTypeFilter(t)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   typeFilter === t
-                    ? 'bg-white text-[#1C1B18] shadow-sm'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 {t === 'Semua' ? 'Semua Jenis' : t}
@@ -593,7 +593,7 @@ export function PartnershipsView({
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-md border border-[#E7E5E0] px-3 py-2 text-xs font-medium text-[#6B675F] hover:bg-[#F4F3F0] hover:text-[#1C1B18] whitespace-nowrap shrink-0"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-3 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap shrink-0"
             >
               Reset Filter
             </button>
@@ -603,10 +603,10 @@ export function PartnershipsView({
 
       {/* View Mode 1: Structured Table */}
       {viewMode === 'tabel' ? (
-        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
+        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:overflow-visible print:rounded-none print:border-[#D6D3CB]">
           <table className="w-full min-w-[980px] border-collapse text-left text-sm print:min-w-0 print:text-xs">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                 <th className="px-4 py-3 print:px-3 print:py-2">Kode MoU</th>
                 <th className="px-4 py-3 print:px-3 print:py-2">Instansi / Mitra</th>
                 <th className="px-4 py-3 print:px-3 print:py-2">Jenis Kerja Sama</th>
@@ -617,12 +617,12 @@ export function PartnershipsView({
                 {canManage && <th className="px-4 py-3 text-right print:hidden">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5E0]">
+            <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
               {filtered.length === 0 ? (
                 <tr>
                   <td
                     colSpan={canManage ? 8 : 7}
-                    className="px-4 py-12 text-center text-sm text-[#6B675F]"
+                    className="px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]"
                   >
                     Tidak ada data kerja sama yang sesuai dengan filter saat ini.
                   </td>
@@ -631,7 +631,7 @@ export function PartnershipsView({
                 filtered.map((item) => {
                   const isEditing = canManage && editingId === item.id;
                   return (
-                    <tr key={item.id} className="hover:bg-[#FAF9F7] break-inside-avoid">
+                    <tr key={item.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] break-inside-avoid">
                       {isEditing ? (
                         <>
                           <td className="px-3 py-2 align-top">
@@ -641,7 +641,7 @@ export function PartnershipsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, kodeMoU: e.target.value })
                               }
-                              className="w-28 rounded border border-[#D6D3CB] px-2 py-1 font-mono text-xs"
+                              className="w-28 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-xs"
                             />
                           </td>
                           <td className="px-3 py-2 align-top space-y-1">
@@ -651,7 +651,7 @@ export function PartnershipsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, namaMitra: e.target.value })
                               }
-                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                             />
                             <input
                               type="text"
@@ -662,7 +662,7 @@ export function PartnershipsView({
                                   kategoriInstansi: e.target.value,
                                 })
                               }
-                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] px-2 py-1 text-[11px]"
+                              className="w-full min-w-[160px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-[11px]"
                               placeholder="Kategori instansi"
                             />
                           </td>
@@ -675,7 +675,7 @@ export function PartnershipsView({
                                   jenisKerjaSama: e.target.value as PartnershipType,
                                 })
                               }
-                              className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                             >
                               {PARTNERSHIP_TYPES.map((t) => (
                                 <option key={t} value={t}>
@@ -694,7 +694,7 @@ export function PartnershipsView({
                                   periodeBerlaku: e.target.value,
                                 })
                               }
-                              className="w-24 rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-24 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                             />
                           </td>
                           <td className="px-3 py-2 align-top space-y-1">
@@ -704,7 +704,7 @@ export function PartnershipsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, picSekolah: e.target.value })
                               }
-                              className="w-full min-w-[150px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-full min-w-[150px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                               placeholder="PIC Sekolah"
                             />
                             <input
@@ -716,7 +716,7 @@ export function PartnershipsView({
                                   narahubungMitra: e.target.value,
                                 })
                               }
-                              className="w-full min-w-[150px] rounded border border-[#D6D3CB] px-2 py-1 text-[11px]"
+                              className="w-full min-w-[150px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-[11px]"
                               placeholder="Narahubung mitra"
                             />
                             <input
@@ -725,7 +725,7 @@ export function PartnershipsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, kontakMitra: e.target.value })
                               }
-                              className="w-full min-w-[150px] rounded border border-[#D6D3CB] px-2 py-1 font-mono text-[11px]"
+                              className="w-full min-w-[150px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 font-mono text-[11px]"
                               placeholder="Kontak mitra"
                             />
                           </td>
@@ -738,7 +738,7 @@ export function PartnershipsView({
                                   status: e.target.value as PartnershipStatus,
                                 })
                               }
-                              className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                              className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                             >
                               {PARTNERSHIP_STATUSES.map((st) => (
                                 <option key={st} value={st}>
@@ -754,14 +754,14 @@ export function PartnershipsView({
                               onChange={(e) =>
                                 setEditState({ ...editState, keterangan: e.target.value })
                               }
-                              className="w-full min-w-[200px] rounded border border-[#D6D3CB] px-2 py-1 text-xs"
+                              className="w-full min-w-[200px] rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2 py-1 text-xs"
                             />
                           </td>
                           <td className="px-3 py-2 text-right align-top whitespace-nowrap print:hidden">
                             <button
                               type="button"
                               onClick={() => saveEdit(item.id)}
-                              className="mr-1 rounded p-1.5 text-emerald-700 hover:bg-emerald-50"
+                              className="mr-1 rounded p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/65"
                               title="Simpan perubahan"
                             >
                               <Check className="h-3.5 w-3.5" />
@@ -769,7 +769,7 @@ export function PartnershipsView({
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="rounded p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                              className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                               title="Batal"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -778,24 +778,24 @@ export function PartnershipsView({
                         </>
                       ) : (
                         <>
-                          <td className="px-4 py-3 font-mono text-xs text-[#6B675F] whitespace-nowrap align-top print:px-3 print:py-2">
+                          <td className="px-4 py-3 font-mono text-xs text-[#6B675F] dark:text-[#A09C92] whitespace-nowrap align-top print:px-3 print:py-2">
                             {item.kodeMoU}
                           </td>
                           <td className="px-4 py-3 align-top print:px-3 print:py-2">
-                            <p className="text-xs font-semibold text-[#1C1B18]">{item.namaMitra}</p>
-                            <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                            <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{item.namaMitra}</p>
+                            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                               {item.kategoriInstansi}
                             </p>
                           </td>
-                          <td className="px-4 py-3 text-xs font-semibold text-teal-800 whitespace-nowrap align-top print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-xs font-semibold text-teal-800 dark:text-teal-300 whitespace-nowrap align-top print:px-3 print:py-2">
                             {item.jenisKerjaSama}
                           </td>
-                          <td className="px-4 py-3 font-mono text-xs text-[#4A4740] whitespace-nowrap align-top tabular-nums print:px-3 print:py-2">
+                          <td className="px-4 py-3 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap align-top tabular-nums print:px-3 print:py-2">
                             {item.periodeBerlaku}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#4A4740] align-top print:px-3 print:py-2">
-                            <p className="font-medium text-[#1C1B18]">{item.picSekolah}</p>
-                            <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                          <td className="px-4 py-3 text-xs text-[#4A4740] dark:text-[#D5D2CA] align-top print:px-3 print:py-2">
+                            <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{item.picSekolah}</p>
+                            <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                               {item.narahubungMitra}
                               {item.kontakMitra && item.kontakMitra !== '-'
                                 ? ` · ${item.kontakMitra}`
@@ -809,7 +809,7 @@ export function PartnershipsView({
                           >
                             {item.status}
                           </td>
-                          <td className="px-4 py-3 text-xs leading-relaxed text-[#4A4740] align-top max-w-[280px] print:px-3 print:py-2">
+                          <td className="px-4 py-3 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA] align-top max-w-[280px] print:px-3 print:py-2">
                             {item.keterangan || `Jenis Kerja Sama: ${item.jenisKerjaSama}`}
                           </td>
                           {canManage && (
@@ -817,7 +817,7 @@ export function PartnershipsView({
                               <button
                                 type="button"
                                 onClick={() => startEdit(item)}
-                                className="mr-1 rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                                className="mr-1 rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                                 title="Sunting data kerja sama"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -825,7 +825,7 @@ export function PartnershipsView({
                               <button
                                 type="button"
                                 onClick={() => onDeletePartnership(item.id)}
-                                className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                                className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 title="Hapus data kerja sama"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -849,7 +849,7 @@ export function PartnershipsView({
           }`}
         >
           {visibleTypes.length === 0 ? (
-            <div className="col-span-full rounded-xl border border-[#E7E5E0] bg-white px-4 py-12 text-center text-sm text-[#6B675F]">
+            <div className="col-span-full rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
               Tidak ada data kerja sama yang sesuai dengan filter saat ini.
             </div>
           ) : (
@@ -858,36 +858,36 @@ export function PartnershipsView({
               return (
                 <div
                   key={ptype}
-                  className="flex flex-col rounded-xl border border-[#E7E5E0] bg-white print:rounded-md print:border-[#D6D3CB]"
+                  className="flex flex-col rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] print:rounded-md print:border-[#D6D3CB]"
                 >
-                  <div className="flex items-center justify-between border-b border-[#E7E5E0] bg-[#F4F3F0] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
-                    <h2 className="text-xs font-semibold text-[#1C1B18]">{ptype}</h2>
-                    <span className="font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] px-3.5 py-2.5 print:px-2.5 print:py-1.5">
+                    <h2 className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{ptype}</h2>
+                    <span className="font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                       {items.length} mitra
                     </span>
                   </div>
-                  <div className="flex-1 divide-y divide-[#E7E5E0] p-2 print:p-1.5">
+                  <div className="flex-1 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] p-2 print:p-1.5">
                     {items.map((item) => (
                       <div
                         key={item.id}
                         className="p-2.5 space-y-1 break-inside-avoid print:p-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-mono text-[#6B675F]">{item.kodeMoU}</span>
+                          <span className="font-mono text-[#6B675F] dark:text-[#A09C92]">{item.kodeMoU}</span>
                           <span className={`font-semibold ${getStatusAccent(item.status)}`}>
                             {item.status}
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-[#1C1B18] print:text-[11px]">
+                        <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] print:text-[11px]">
                           {item.namaMitra}
                         </p>
-                        <p className="text-[11px] text-[#6B675F] print:text-[10px]">
+                        <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92] print:text-[10px]">
                           {item.kategoriInstansi} · Berlaku {item.periodeBerlaku}
                         </p>
-                        <p className="text-[11px] text-[#4A4740] print:text-[10px]">
+                        <p className="text-[11px] text-[#4A4740] dark:text-[#D5D2CA] print:text-[10px]">
                           PIC: {item.picSekolah}
                         </p>
-                        <p className="rounded border border-[#E7E5E0] bg-[#FAF9F7] px-2 py-1.5 text-[11px] leading-relaxed text-[#4A4740] print:text-[10px]">
+                        <p className="rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-2 py-1.5 text-[11px] leading-relaxed text-[#4A4740] dark:text-[#D5D2CA] print:text-[10px]">
                           {item.keterangan}
                         </p>
                       </div>

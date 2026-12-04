@@ -129,33 +129,33 @@ export function findKaldikConflicts(
 export function getActivityStatusColor(status: ActivityStatus): string {
   switch (status) {
     case 'Pendaftaran Dibuka':
-      return 'text-emerald-700';
+      return 'text-emerald-700 dark:text-emerald-400';
     case 'Berlangsung':
-      return 'text-teal-700';
+      return 'text-teal-700 dark:text-teal-400';
     case 'Akan Datang':
-      return 'text-amber-700';
+      return 'text-amber-700 dark:text-amber-400';
     case 'Kuota Penuh':
-      return 'text-rose-700';
+      return 'text-rose-700 dark:text-rose-400';
     case 'Selesai':
-      return 'text-stone-500';
+      return 'text-stone-500 dark:text-[#A09C92]';
     default:
-      return 'text-stone-700';
+      return 'text-stone-700 dark:text-[#D5D2CA]';
   }
 }
 
 export function getKaldikCategoryAccent(cat: KaldikCategory): string {
   switch (cat) {
     case 'Asesmen & Ujian':
-      return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-amber-50 dark:bg-amber-950/45 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/80';
     case 'Libur Nasional':
-      return 'bg-rose-50 text-rose-800 border-rose-200';
+      return 'bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/80';
     case 'Pembagian Rapor':
-      return 'bg-teal-50 text-teal-800 border-teal-200';
+      return 'bg-teal-50 dark:bg-teal-950/45 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/80';
     case 'Kegiatan Kesiswaan':
-      return 'bg-sky-50 text-sky-800 border-sky-200';
+      return 'bg-sky-50 dark:bg-sky-950/45 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800/80';
     case 'Hari Efektif':
     default:
-      return 'bg-stone-100 text-stone-700 border-stone-200';
+      return 'bg-stone-100 dark:bg-[#252420] text-stone-700 dark:text-[#D5D2CA] border-stone-200 dark:border-[#3A3833]';
   }
 }
 

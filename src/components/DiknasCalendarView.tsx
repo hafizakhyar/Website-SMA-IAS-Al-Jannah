@@ -55,28 +55,28 @@ const HARI_SINGKAT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 function getCategoryStyle(kategori: DiknasCategory): string {
   switch (kategori) {
     case 'Hari Libur Nasional':
-      return 'border-rose-200 bg-rose-50 text-rose-800';
+      return 'border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300';
     case 'Cuti Bersama':
-      return 'border-amber-200 bg-amber-50 text-amber-800';
+      return 'border-amber-200 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/45 text-amber-800 dark:text-amber-300';
     case 'Kegiatan Diknas':
-      return 'border-teal-200 bg-teal-50 text-teal-800';
+      return 'border-teal-200 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 text-teal-800 dark:text-teal-300';
     case 'Hari Peringatan Nasional':
     default:
-      return 'border-sky-200 bg-sky-50 text-sky-800';
+      return 'border-sky-200 dark:border-sky-800/80 bg-sky-50 dark:bg-sky-950/45 text-sky-800 dark:text-sky-300';
   }
 }
 
 function getCategoryTextAccent(kategori: DiknasCategory): string {
   switch (kategori) {
     case 'Hari Libur Nasional':
-      return 'text-rose-700';
+      return 'text-rose-700 dark:text-rose-400';
     case 'Cuti Bersama':
-      return 'text-amber-700';
+      return 'text-amber-700 dark:text-amber-400';
     case 'Kegiatan Diknas':
-      return 'text-teal-700';
+      return 'text-teal-700 dark:text-teal-400';
     case 'Hari Peringatan Nasional':
     default:
-      return 'text-sky-700';
+      return 'text-sky-700 dark:text-sky-400';
   }
 }
 
@@ -354,28 +354,28 @@ export function DiknasCalendarView({
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             PTK &amp; Kedinasan · Akses Guru &amp; Admin Sekolah · TA {selectedPeriod.tahunAjaran}
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Kalender Diknas &amp; Hari Besar Nasional
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Rujukan kegiatan resmi Kemendikdasmen &amp; Dinas Pendidikan, hari libur nasional, cuti bersama, serta hari peringatan nasional.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setViewMode('kalender')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'kalender'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Tampilan Kalender
@@ -385,8 +385,8 @@ export function DiknasCalendarView({
               onClick={() => setViewMode('tabel')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'tabel'
-                  ? 'bg-white text-[#1C1B18] shadow-xs'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Daftar &amp; Lini Masa
@@ -396,7 +396,7 @@ export function DiknasCalendarView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             CSV
@@ -405,7 +405,7 @@ export function DiknasCalendarView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak
@@ -415,7 +415,7 @@ export function DiknasCalendarView({
             <button
               type="button"
               onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               Tambah Agenda Diknas
@@ -425,55 +425,55 @@ export function DiknasCalendarView({
       </div>
 
       {/* Print Header */}
-      <div className="hidden print:block border-b-2 border-[#1C1B18] pb-3 text-center">
-        <p className="text-xs font-semibold uppercase text-[#4A4740]">{schoolName}</p>
-        <h1 className="mt-1 text-lg font-bold uppercase text-[#1C1B18]">
+      <div className="hidden print:block border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 text-center">
+        <p className="text-xs font-semibold uppercase text-[#4A4740] dark:text-[#D5D2CA]">{schoolName}</p>
+        <h1 className="mt-1 text-lg font-bold uppercase text-[#1C1B18] dark:text-[#F3F2EE]">
           Kalender Diknas, Hari Libur Nasional &amp; Peringatan Nasional
         </h1>
-        <p className="mt-0.5 text-xs text-[#6B675F]">
+        <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
           Tahun {yearFilter === 'Semua' ? '2026–2027' : yearFilter} · Periode TA {selectedPeriod.tahunAjaran} ({selectedPeriod.semester})
         </p>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Total Agenda Terdaftar</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Total Agenda Terdaftar</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {stats.total}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
             {yearFilter === 'Semua' ? 'Tahun 2026 & 2027' : `Tahun ${yearFilter}`}
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Kegiatan Diknas</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kegiatan Diknas</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
             {stats.kegiatanDiknas}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">ANBK, Dapodik, OSN, SPMB</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">ANBK, Dapodik, OSN, SPMB</p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Libur Nasional &amp; Cuti</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-rose-700 tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Libur Nasional &amp; Cuti</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-rose-700 dark:text-rose-400 tabular-nums">
             {stats.liburDanCuti}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Sesuai SKB 3 Menteri RI</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Sesuai SKB 3 Menteri RI</p>
         </div>
 
-        <div className="rounded-lg border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs font-medium text-[#6B675F]">Hari Peringatan Nasional</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-sky-700 tabular-nums">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Hari Peringatan Nasional</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-sky-700 dark:text-sky-400 tabular-nums">
             {stats.peringatanNasional}
           </p>
-          <p className="mt-1 text-[11px] text-[#6B675F]">Hardiknas, HGN, Sumpah Pemuda</p>
+          <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">Hardiknas, HGN, Sumpah Pemuda</p>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 print:hidden">
+        <div className="rounded-lg border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-400 print:hidden">
           {errorMsg}
         </div>
       )}
@@ -482,16 +482,16 @@ export function DiknasCalendarView({
       {canManage && showAddForm && (
         <form
           onSubmit={(e) => void handleAddSubmit(e)}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-            <h2 className="text-sm font-semibold text-[#1C1B18]">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+            <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Tambah Agenda Kalender Diknas / Hari Besar Nasional
             </h2>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+              className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
               aria-label="Tutup form"
             >
               <X className="h-4 w-4" />
@@ -500,8 +500,8 @@ export function DiknasCalendarView({
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
-                Nama Kegiatan / Hari Besar <span className="text-rose-600">*</span>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
+                Nama Kegiatan / Hari Besar <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 type="text"
@@ -509,12 +509,12 @@ export function DiknasCalendarView({
                 value={formState.judul}
                 onChange={(e) => setFormState({ ...formState, judul: e.target.value })}
                 placeholder="Contoh: Bimtek Kurikulum Disdik atau Hari Lahir Pancasila"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kategori</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kategori</label>
               <select
                 value={formState.kategori}
                 onChange={(e) => {
@@ -526,7 +526,7 @@ export function DiknasCalendarView({
                       nextKat === 'Hari Libur Nasional' || nextKat === 'Cuti Bersama',
                   });
                 }}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               >
                 <option value="Kegiatan Diknas">Kegiatan Diknas</option>
                 <option value="Hari Libur Nasional">Hari Libur Nasional</option>
@@ -536,7 +536,7 @@ export function DiknasCalendarView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
               <select
                 value={formState.status}
                 onChange={(e) =>
@@ -545,7 +545,7 @@ export function DiknasCalendarView({
                     status: e.target.value as 'Terjadwal' | 'Berlangsung' | 'Selesai',
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               >
                 <option value="Terjadwal">Terjadwal</option>
                 <option value="Berlangsung">Berlangsung</option>
@@ -554,8 +554,8 @@ export function DiknasCalendarView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">
-                Tanggal Mulai <span className="text-rose-600">*</span>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
+                Tanggal Mulai <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 type="date"
@@ -571,60 +571,60 @@ export function DiknasCalendarView({
                         : formState.tanggalSelesai,
                   })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Selesai</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal Selesai</label>
               <input
                 type="date"
                 value={formState.tanggalSelesai}
                 onChange={(e) => setFormState({ ...formState, tanggalSelesai: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Instansi / Penyelenggara</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Instansi / Penyelenggara</label>
               <input
                 type="text"
                 value={formState.penyelenggara}
                 onChange={(e) => setFormState({ ...formState, penyelenggara: e.target.value })}
                 placeholder="Kemendikdasmen / Disdik / Pemerintah RI"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Dasar Hukum / Surat Edaran</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Dasar Hukum / Surat Edaran</label>
               <input
                 type="text"
                 value={formState.dasarHukum}
                 onChange={(e) => setFormState({ ...formState, dasarHukum: e.target.value })}
                 placeholder="SKB 3 Menteri / Keppres / Surat Disdik"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-medium text-[#6B675F]">Keterangan</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Keterangan</label>
               <input
                 type="text"
                 value={formState.keterangan}
                 onChange={(e) => setFormState({ ...formState, keterangan: e.target.value })}
                 placeholder="Catatan teknis pelaksanaan di sekolah..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm focus:border-[#1C1B18] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
 
             <div className="flex items-end pb-2">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1C1B18] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formState.isHariLibur}
                   onChange={(e) => setFormState({ ...formState, isHariLibur: e.target.checked })}
-                  className="h-4 w-4 rounded border-[#D6D3CB]"
+                  className="h-4 w-4 rounded border-[#D6D3CB] dark:border-[#3A3833]"
                 />
                 Tandai sebagai Hari Libur Sekolah
               </label>
@@ -635,14 +635,14 @@ export function DiknasCalendarView({
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded-md border border-[#D6D3CB] bg-white px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-60"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-60"
             >
               {submitting ? 'Menyimpan...' : 'Simpan ke Kalender Diknas'}
             </button>
@@ -651,21 +651,21 @@ export function DiknasCalendarView({
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="space-y-3 rounded-xl border border-[#E7E5E0] bg-white p-4 print:hidden">
+      <div className="space-y-3 rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kegiatan Diknas, hari libur nasional, peringatan nasional, atau dasar hukum..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-white py-2 pl-9 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] py-2 pl-9 pr-3 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+            <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
               {availableYears.map((yr) => (
                 <button
                   key={yr}
@@ -673,8 +673,8 @@ export function DiknasCalendarView({
                   onClick={() => setYearFilter(yr)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                     yearFilter === yr
-                      ? 'bg-white text-[#1C1B18] shadow-xs'
-                      : 'text-[#6B675F] hover:text-[#1C1B18]'
+                      ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                      : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                   }`}
                 >
                   {yr === 'Semua' ? 'Semua Tahun' : yr}
@@ -684,8 +684,8 @@ export function DiknasCalendarView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] p-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F3F0] dark:bg-[#252420] p-1">
             {DIKNAS_CATEGORIES.map((kat) => (
               <button
                 key={kat}
@@ -693,15 +693,15 @@ export function DiknasCalendarView({
                 onClick={() => setKategoriFilter(kat)}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   kategoriFilter === kat
-                    ? 'bg-white text-[#1C1B18] shadow-xs'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-xs'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 {kat}
               </button>
             ))}
           </div>
-          <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+          <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
             {filteredItems.length} agenda ditemukan
           </span>
         </div>
@@ -710,13 +710,13 @@ export function DiknasCalendarView({
       {/* View 1: Monthly Calendar Grid + Selected Day Panel */}
       {viewMode === 'kalender' ? (
         <div className="grid gap-6 lg:grid-cols-3 print:hidden">
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 sm:p-5 lg:col-span-2">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 sm:p-5 lg:col-span-2">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-[#1C1B18]">
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {NAMA_BULAN[currentMonth.month]} {currentMonth.year}
                 </h2>
-                <p className="text-[11px] text-[#6B675F]">
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                   {eventsInCurrentMonth.length} agenda kedinasan &amp; hari besar di bulan ini
                 </p>
               </div>
@@ -724,7 +724,7 @@ export function DiknasCalendarView({
                 <button
                   type="button"
                   onClick={() => shiftMonth(-1)}
-                  className="rounded-md border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                  className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                   aria-label="Bulan sebelumnya"
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -739,7 +739,7 @@ export function DiknasCalendarView({
                       setSelectedDay(`${y}-${String(m).padStart(2, '0')}-01`);
                     }
                   }}
-                  className="rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] focus:border-[#1C1B18] focus:outline-none"
+                  className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 >
                   {[2026, 2027].map((yr) =>
                     NAMA_BULAN.map((nama, mIdx) => {
@@ -755,7 +755,7 @@ export function DiknasCalendarView({
                 <button
                   type="button"
                   onClick={() => shiftMonth(1)}
-                  className="rounded-md border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                  className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                   aria-label="Bulan berikutnya"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -763,9 +763,9 @@ export function DiknasCalendarView({
               </div>
             </div>
 
-            <div className="grid grid-cols-7 border-b border-[#E7E5E0] pb-2 text-center text-xs font-medium text-[#6B675F]">
+            <div className="grid grid-cols-7 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2 text-center text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
               {HARI_SINGKAT.map((h) => (
-                <div key={h} className={h === 'Min' ? 'text-rose-700' : ''}>
+                <div key={h} className={h === 'Min' ? 'text-rose-700 dark:text-rose-400' : ''}>
                   {h}
                 </div>
               ))}
@@ -792,22 +792,22 @@ export function DiknasCalendarView({
                     onClick={() => setSelectedDay(cell.dateStr!)}
                     className={`flex min-h-[82px] flex-col items-start rounded-md border p-1.5 text-left transition-colors ${
                       isSelected
-                        ? 'border-[#1C1B18] bg-[#FAF9F7]'
+                        ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#FAF9F7] dark:bg-[#171714]'
                         : hasHoliday
-                          ? 'border-rose-200/80 bg-rose-50/35 hover:bg-rose-50/60'
-                          : 'border-[#E7E5E0]/70 bg-white hover:bg-[#FAF9F7]'
+                          ? 'border-rose-200/80 dark:border-rose-800/80 bg-rose-50/35 dark:bg-rose-950/35 hover:bg-rose-50/60 dark:hover:bg-rose-950/60'
+                          : 'border-[#E7E5E0]/70 bg-white dark:bg-[#1B1B18] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-1">
                       <span
                         className={`font-mono text-xs font-semibold tabular-nums ${
-                          hasHoliday || cell.isSunday ? 'text-rose-700' : 'text-[#1C1B18]'
+                          hasHoliday || cell.isSunday ? 'text-rose-700 dark:text-rose-400' : 'text-[#1C1B18] dark:text-[#F3F2EE]'
                         }`}
                       >
                         {cell.dayNum}
                       </span>
                       {hasHoliday && (
-                        <span className="text-[9px] font-semibold uppercase text-rose-700">
+                        <span className="text-[9px] font-semibold uppercase text-rose-700 dark:text-rose-400">
                           Libur
                         </span>
                       )}
@@ -824,7 +824,7 @@ export function DiknasCalendarView({
                         </div>
                       ))}
                       {dayEvents.length > 2 && (
-                        <p className="text-[10px] font-medium text-[#6B675F]">
+                        <p className="text-[10px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                           +{dayEvents.length - 2} agenda
                         </p>
                       )}
@@ -836,21 +836,21 @@ export function DiknasCalendarView({
 
             {/* Monthly Agenda Digest below calendar */}
             {eventsInCurrentMonth.length > 0 && (
-              <div className="mt-5 border-t border-[#E7E5E0] pt-4 space-y-2">
-                <p className="text-xs font-semibold text-[#1C1B18]">
+              <div className="mt-5 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-4 space-y-2">
+                <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Ringkasan Agenda Bulan {NAMA_BULAN[currentMonth.month]} {currentMonth.year}
                 </p>
-                <div className="divide-y divide-[#E7E5E0] rounded-lg border border-[#E7E5E0]">
+                <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27]">
                   {eventsInCurrentMonth.map((ev) => (
                     <button
                       key={`sum-${ev.id}`}
                       type="button"
                       onClick={() => setSelectedDay(ev.tanggalMulai)}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs hover:bg-[#FAF9F7]"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-[#1C1B18]">{ev.judul}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#6B675F]">
+                        <p className="truncate font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{ev.judul}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                           <span className={`font-semibold ${getCategoryTextAccent(ev.kategori)}`}>
                             {ev.kategori}
                           </span>
@@ -858,7 +858,7 @@ export function DiknasCalendarView({
                           {ev.penyelenggara}
                         </p>
                       </div>
-                      <span className="font-mono text-[11px] text-[#4A4740] tabular-nums whitespace-nowrap shrink-0">
+                      <span className="font-mono text-[11px] text-[#4A4740] dark:text-[#D5D2CA] tabular-nums whitespace-nowrap shrink-0">
                         {formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
                       </span>
                     </button>
@@ -869,20 +869,20 @@ export function DiknasCalendarView({
           </div>
 
           {/* Right Panel: Selected Day Details */}
-          <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4 h-fit">
-            <div className="flex items-center gap-2 border-b border-[#E7E5E0] pb-3">
-              <CalendarDays className="h-4 w-4 text-[#4A4740]" />
-              <h3 className="text-sm font-semibold text-[#1C1B18]">
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-4 h-fit">
+            <div className="flex items-center gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+              <CalendarDays className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
+              <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 Rincian Tanggal <span className="font-mono tabular-nums">{selectedDay}</span>
               </h3>
             </div>
 
             {selectedDateEvents.length === 0 ? (
               <div className="space-y-2 py-2">
-                <p className="text-xs leading-relaxed text-[#6B675F]">
+                <p className="text-xs leading-relaxed text-[#6B675F] dark:text-[#A09C92]">
                   Tidak ada agenda Diknas, hari libur nasional, atau peringatan nasional pada tanggal ini.
                 </p>
-                <p className="text-[11px] text-[#6B675F]">
+                <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                   Pilih tanggal bertanda agenda pada kalender atau beralih ke tab <strong>Daftar &amp; Lini Masa</strong> untuk melihat seluruh jadwal 2026–2027.
                 </p>
               </div>
@@ -891,7 +891,7 @@ export function DiknasCalendarView({
                 {selectedDateEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3.5 space-y-2"
+                    className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3.5 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className={`font-semibold ${getCategoryTextAccent(ev.kategori)}`}>
@@ -899,45 +899,45 @@ export function DiknasCalendarView({
                       </span>
                       <span
                         className={`font-medium ${
-                          ev.isHariLibur ? 'text-rose-700' : 'text-[#4A4740]'
+                          ev.isHariLibur ? 'text-rose-700 dark:text-rose-400' : 'text-[#4A4740] dark:text-[#D5D2CA]'
                         }`}
                       >
                         {ev.isHariLibur ? 'Hari Libur Resmi' : 'Hari Efektif / Peringatan'}
                       </span>
                     </div>
 
-                    <p className="text-sm font-semibold text-[#1C1B18]">{ev.judul}</p>
+                    <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{ev.judul}</p>
 
-                    <p className="font-mono text-[11px] text-[#4A4740] tabular-nums">
+                    <p className="font-mono text-[11px] text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                       {formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
                     </p>
 
-                    <div className="space-y-1 text-[11px] text-[#4A4740]">
+                    <div className="space-y-1 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
                       <p className="flex items-center gap-1.5">
-                        <Landmark className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                        <Landmark className="h-3.5 w-3.5 shrink-0 text-[#6B675F] dark:text-[#A09C92]" />
                         <span>{ev.penyelenggara}</span>
                       </p>
                       {ev.dasarHukum && (
                         <p className="flex items-center gap-1.5">
-                          <Flag className="h-3.5 w-3.5 shrink-0 text-[#6B675F]" />
+                          <Flag className="h-3.5 w-3.5 shrink-0 text-[#6B675F] dark:text-[#A09C92]" />
                           <span>{ev.dasarHukum}</span>
                         </p>
                       )}
                     </div>
 
                     {ev.keterangan && (
-                      <p className="text-xs leading-relaxed text-[#4A4740]">{ev.keterangan}</p>
+                      <p className="text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">{ev.keterangan}</p>
                     )}
 
                     {canManage && (
-                      <div className="flex items-center justify-end gap-2 border-t border-[#E7E5E0] pt-2">
+                      <div className="flex items-center justify-end gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-2">
                         <button
                           type="button"
                           onClick={() => {
                             startEdit(ev);
                             setViewMode('tabel');
                           }}
-                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                         >
                           <Pencil className="h-3 w-3" />
                           Ubah
@@ -945,7 +945,7 @@ export function DiknasCalendarView({
                         <button
                           type="button"
                           onClick={() => void onDeleteItem(ev.id)}
-                          className="inline-flex items-center gap-1 rounded border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50"
+                          className="inline-flex items-center gap-1 rounded border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                         >
                           <Trash2 className="h-3 w-3" />
                           Hapus
@@ -964,11 +964,11 @@ export function DiknasCalendarView({
       <div
         className={`${
           viewMode === 'tabel' ? 'block' : 'hidden print:block'
-        } overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white`}
+        } overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]`}
       >
         <table className="w-full min-w-[780px] border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-[#E7E5E0] bg-[#FAF9F7] text-[11px] font-semibold text-[#6B675F]">
+            <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[11px] font-semibold text-[#6B675F] dark:text-[#A09C92]">
               <th className="px-4 py-3 whitespace-nowrap">Tanggal</th>
               <th className="px-4 py-3">Kegiatan Diknas / Hari Besar</th>
               <th className="px-4 py-3 whitespace-nowrap">Kategori</th>
@@ -977,12 +977,12 @@ export function DiknasCalendarView({
               {canManage && <th className="px-4 py-3 text-right print:hidden">Aksi</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E7E5E0]">
+          <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
             {filteredItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={canManage ? 6 : 5}
-                  className="px-4 py-10 text-center text-sm text-[#6B675F]"
+                  className="px-4 py-10 text-center text-sm text-[#6B675F] dark:text-[#A09C92]"
                 >
                   Belum ada agenda Kalender Diknas yang sesuai dengan filter.
                 </td>
@@ -992,7 +992,7 @@ export function DiknasCalendarView({
                 const isEditing = editingId === item.id;
                 if (isEditing && canManage) {
                   return (
-                    <tr key={item.id} className="bg-[#FAF9F7]">
+                    <tr key={item.id} className="bg-[#FAF9F7] dark:bg-[#171714]">
                       <td className="px-4 py-3 align-top space-y-1">
                         <input
                           type="date"
@@ -1000,7 +1000,7 @@ export function DiknasCalendarView({
                           onChange={(e) =>
                             setEditState({ ...editState, tanggalMulai: e.target.value })
                           }
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 font-mono text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 font-mono text-xs"
                         />
                         <input
                           type="date"
@@ -1008,7 +1008,7 @@ export function DiknasCalendarView({
                           onChange={(e) =>
                             setEditState({ ...editState, tanggalSelesai: e.target.value })
                           }
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 font-mono text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 font-mono text-xs"
                         />
                       </td>
                       <td className="px-4 py-3 align-top space-y-1.5">
@@ -1016,7 +1016,7 @@ export function DiknasCalendarView({
                           type="text"
                           value={editState.judul}
                           onChange={(e) => setEditState({ ...editState, judul: e.target.value })}
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium"
                         />
                         <input
                           type="text"
@@ -1025,7 +1025,7 @@ export function DiknasCalendarView({
                             setEditState({ ...editState, keterangan: e.target.value })
                           }
                           placeholder="Keterangan"
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs"
                         />
                       </td>
                       <td className="px-4 py-3 align-top">
@@ -1040,7 +1040,7 @@ export function DiknasCalendarView({
                                 nextKat === 'Hari Libur Nasional' || nextKat === 'Cuti Bersama',
                             });
                           }}
-                          className="rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         >
                           <option value="Kegiatan Diknas">Kegiatan Diknas</option>
                           <option value="Hari Libur Nasional">Hari Libur Nasional</option>
@@ -1049,7 +1049,7 @@ export function DiknasCalendarView({
                         </select>
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <label className="inline-flex items-center gap-1.5 text-xs text-[#1C1B18]">
+                        <label className="inline-flex items-center gap-1.5 text-xs text-[#1C1B18] dark:text-[#F3F2EE]">
                           <input
                             type="checkbox"
                             checked={editState.isHariLibur}
@@ -1067,7 +1067,7 @@ export function DiknasCalendarView({
                           onChange={(e) =>
                             setEditState({ ...editState, penyelenggara: e.target.value })
                           }
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         />
                         <input
                           type="text"
@@ -1076,7 +1076,7 @@ export function DiknasCalendarView({
                             setEditState({ ...editState, dasarHukum: e.target.value })
                           }
                           placeholder="Dasar Hukum"
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         />
                       </td>
                       <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
@@ -1085,7 +1085,7 @@ export function DiknasCalendarView({
                             type="button"
                             disabled={submitting}
                             onClick={() => void handleSaveEdit(item.id)}
-                            className="rounded bg-[#1C1B18] p-1.5 text-white hover:bg-[#33312C]"
+                            className="rounded bg-[#1C1B18] dark:bg-[#F3F2EE] p-1.5 text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                             title="Simpan perubahan"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -1093,7 +1093,7 @@ export function DiknasCalendarView({
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="rounded border border-[#D6D3CB] bg-white p-1.5 text-[#4A4740] hover:bg-[#F4F3F0]"
+                            className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                             title="Batal"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -1105,14 +1105,14 @@ export function DiknasCalendarView({
                 }
 
                 return (
-                  <tr key={item.id} className="hover:bg-[#FAF9F7]">
-                    <td className="px-4 py-3 align-top font-mono text-xs text-[#1C1B18] tabular-nums whitespace-nowrap">
+                  <tr key={item.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                    <td className="px-4 py-3 align-top font-mono text-xs text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums whitespace-nowrap">
                       {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
                     </td>
                     <td className="px-4 py-3 align-top min-w-[240px]">
-                      <p className="font-semibold text-[#1C1B18]">{item.judul}</p>
+                      <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{item.judul}</p>
                       {item.keterangan && (
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#6B675F]">
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#6B675F] dark:text-[#A09C92]">
                           {item.keterangan}
                         </p>
                       )}
@@ -1125,16 +1125,16 @@ export function DiknasCalendarView({
                     <td className="px-4 py-3 align-top whitespace-nowrap">
                       <span
                         className={`font-medium ${
-                          item.isHariLibur ? 'text-rose-700' : 'text-[#4A4740]'
+                          item.isHariLibur ? 'text-rose-700 dark:text-rose-400' : 'text-[#4A4740] dark:text-[#D5D2CA]'
                         }`}
                       >
                         {item.isHariLibur ? 'Hari Libur Resmi' : 'Masuk / Peringatan'}
                       </span>
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <p className="font-medium text-[#1C1B18]">{item.penyelenggara}</p>
+                      <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{item.penyelenggara}</p>
                       {item.dasarHukum && (
-                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{item.dasarHukum}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{item.dasarHukum}</p>
                       )}
                     </td>
                     {canManage && (
@@ -1143,7 +1143,7 @@ export function DiknasCalendarView({
                           <button
                             type="button"
                             onClick={() => startEdit(item)}
-                            className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                            className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                             title="Sunting agenda"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1151,7 +1151,7 @@ export function DiknasCalendarView({
                           <button
                             type="button"
                             onClick={() => void onDeleteItem(item.id)}
-                            className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                            className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                             title="Hapus agenda"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

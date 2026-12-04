@@ -1,9 +1,38 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: "Source Serif 4", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --chart-ink: #1c1b18;
+  --chart-secondary: #4a4740;
+  --chart-muted: #6b675f;
+  --chart-grid: #e7e5e0;
+  --chart-grid-soft: #ece9e2;
+  --chart-track: #f4f3f0;
+  --chart-surface: #ffffff;
+  --chart-hover: #faf9f7;
+  --chart-pos-text: #0f766e;
+  --chart-neg-text: #be123c;
+}
+
+.dark {
+  color-scheme: dark;
+  --chart-ink: #f3f2ee;
+  --chart-secondary: #d5d2ca;
+  --chart-muted: #a09c92;
+  --chart-grid: #2c2b27;
+  --chart-grid-soft: #262521;
+  --chart-track: #252420;
+  --chart-surface: #1b1b18;
+  --chart-hover: #22211e;
+  --chart-pos-text: #2dd4bf;
+  --chart-neg-text: #fb7185;
 }
 
 @layer base {
@@ -38,6 +67,14 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(28, 27, 24, 0.25);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(243, 242, 238, 0.18);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(243, 242, 238, 0.32);
 }
 
 @media print {

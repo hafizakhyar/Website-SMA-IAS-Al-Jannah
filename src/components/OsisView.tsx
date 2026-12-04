@@ -313,29 +313,29 @@ export function OsisView({
       </datalist>
 
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end print:hidden">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end print:hidden">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             {schoolName} · {roleInfoText}
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Data OSIS
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-[#4A4740]">
+          <p className="mt-1 max-w-2xl text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Susunan pengurus harian, ketua seksi bidang (Sekbid), serta program kerja Organisasi
             Siswa Intra Sekolah.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+          <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
             <button
               type="button"
               onClick={() => setViewMode('tabel')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'tabel'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Tabel Pengurus
@@ -345,8 +345,8 @@ export function OsisView({
               onClick={() => setViewMode('struktur')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 viewMode === 'struktur'
-                  ? 'bg-white text-[#1C1B18] shadow-sm'
-                  : 'text-[#6B675F] hover:text-[#1C1B18]'
+                  ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                  : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
               }`}
             >
               Struktur Sekbid
@@ -356,7 +356,7 @@ export function OsisView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh CSV
@@ -367,7 +367,7 @@ export function OsisView({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Cetak
@@ -375,7 +375,7 @@ export function OsisView({
               <button
                 type="button"
                 onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Pengurus OSIS
@@ -386,7 +386,7 @@ export function OsisView({
       </div>
 
       {/* Print Header */}
-      <div className="hidden border-b border-[#1C1B18] pb-3 print:block">
+      <div className="hidden border-b border-[#1C1B18] dark:border-[#E8E6DF] pb-3 print:block">
         <p className="text-xs font-semibold uppercase tracking-wide">{schoolName}</p>
         <h2 className="mt-1 font-serif text-xl font-bold">
           Daftar Pengurus &amp; Program Kerja OSIS
@@ -395,27 +395,27 @@ export function OsisView({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 print:hidden">
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs text-[#6B675F]">Total Pengurus Tercatat</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Total Pengurus Tercatat</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {osisMembers.length}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs text-[#6B675F]">Pengurus Status Aktif</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 tabular-nums">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Pengurus Status Aktif</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
             {activeCount}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs text-[#6B675F]">Pengurus Harian Inti</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Pengurus Harian Inti</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {intiCount}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-4">
-          <p className="text-xs text-[#6B675F]">Seksi Bidang Aktif</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] tabular-nums">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4">
+          <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">Seksi Bidang Aktif</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
             {divisionCount}
           </p>
         </div>
@@ -425,21 +425,21 @@ export function OsisView({
       {canManage && showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4 print:hidden"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 Tambah Pengurus OSIS Baru
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Pilih nama siswa atau ketik langsung untuk menambahkan ke struktur pengurus OSIS.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
@@ -447,18 +447,18 @@ export function OsisView({
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kode Pengurus</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kode Pengurus</label>
               <input
                 type="text"
                 value={formState.kode}
                 onChange={(e) => setFormState({ ...formState, kode: e.target.value })}
                 placeholder={`OSIS-${String(osisMembers.length + 1).padStart(2, '0')}`}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Nama Lengkap Siswa</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Lengkap Siswa</label>
               <input
                 type="text"
                 required
@@ -466,42 +466,42 @@ export function OsisView({
                 value={formState.namaSiswa}
                 onChange={(e) => handleStudentAutofill(e.target.value, false)}
                 placeholder="Ketik atau pilih nama siswa..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kelas</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kelas</label>
               <input
                 type="text"
                 required
                 value={formState.kelas}
                 onChange={(e) => setFormState({ ...formState, kelas: e.target.value })}
                 placeholder="Contoh: 11 IPA 1"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Jabatan OSIS</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Jabatan OSIS</label>
               <input
                 type="text"
                 required
                 value={formState.jabatan}
                 onChange={(e) => setFormState({ ...formState, jabatan: e.target.value })}
                 placeholder="Contoh: Ketua Sekbid VIII"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Seksi Bidang</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Seksi Bidang</label>
               <select
                 value={formState.sekbid}
                 onChange={(e) =>
                   setFormState({ ...formState, sekbid: e.target.value as OsisDivision })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               >
                 {OSIS_DIVISIONS.map((div) => (
                   <option key={div} value={div}>
@@ -512,34 +512,34 @@ export function OsisView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Masa Bakti</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Masa Bakti</label>
               <input
                 type="text"
                 value={formState.periode}
                 onChange={(e) => setFormState({ ...formState, periode: e.target.value })}
                 placeholder="2026/2027"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Pembina OSIS</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Pembina OSIS</label>
               <input
                 type="text"
                 value={formState.pembina}
                 onChange={(e) => setFormState({ ...formState, pembina: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Status</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Status</label>
               <select
                 value={formState.status}
                 onChange={(e) =>
                   setFormState({ ...formState, status: e.target.value as OsisStatus })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               >
                 {OSIS_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -550,18 +550,18 @@ export function OsisView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Keterangan</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Keterangan</label>
               <input
                 type="text"
                 value={formState.keterangan}
                 onChange={(e) => setFormState({ ...formState, keterangan: e.target.value })}
                 placeholder="Catatan tugas atau kontak"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
 
             <div className="sm:col-span-2 lg:col-span-4">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Program Kerja Utama
               </label>
               <textarea
@@ -569,23 +569,23 @@ export function OsisView({
                 value={formState.programKerja}
                 onChange={(e) => setFormState({ ...formState, programKerja: e.target.value })}
                 placeholder="Uraikan program kerja pokok yang dijalankan oleh pengurus/sekbid ini..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[#E7E5E0] pt-3">
+          <div className="flex justify-end gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+              className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Pengurus OSIS'}
             </button>
@@ -594,16 +594,16 @@ export function OsisView({
       )}
 
       {/* Search & Filters */}
-      <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3 print:hidden">
+      <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 space-y-3 print:hidden">
         <div className="grid gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama pengurus, jabatan, kelas, atau program kerja..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
             />
           </div>
 
@@ -612,7 +612,7 @@ export function OsisView({
               aria-label="Filter Seksi Bidang"
               value={sekbidFilter}
               onChange={(e) => setSekbidFilter(e.target.value)}
-              className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               <option value="Semua">Semua Seksi Bidang</option>
               {OSIS_DIVISIONS.map((div) => (
@@ -628,7 +628,7 @@ export function OsisView({
               aria-label="Filter Masa Bakti"
               value={periodeFilter}
               onChange={(e) => setPeriodeFilter(e.target.value)}
-              className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               {periodeOptions.map((per) => (
                 <option key={per} value={per}>
@@ -643,7 +643,7 @@ export function OsisView({
               aria-label="Filter Status Pengurus"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               <option value="Semua">Semua Status</option>
               {OSIS_STATUSES.map((st) => (
@@ -655,7 +655,7 @@ export function OsisView({
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-[#6B675F]">
+        <div className="flex items-center justify-between text-xs text-[#6B675F] dark:text-[#A09C92]">
           <span className="font-mono tabular-nums">
             Menampilkan {filtered.length} dari {osisMembers.length} pengurus OSIS
           </span>
@@ -663,7 +663,7 @@ export function OsisView({
             <button
               type="button"
               onClick={resetFilters}
-              className="font-medium text-teal-700 hover:underline"
+              className="font-medium text-teal-700 dark:text-teal-400 hover:underline"
             >
               Reset Filter
             </button>
@@ -673,17 +673,17 @@ export function OsisView({
 
       {/* Main Content */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#E7E5E0] bg-white p-12 text-center">
-          <Users className="mx-auto h-7 w-7 text-[#6B675F]" />
-          <p className="mt-2 text-sm font-medium text-[#1C1B18]">
+        <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-12 text-center">
+          <Users className="mx-auto h-7 w-7 text-[#6B675F] dark:text-[#A09C92]" />
+          <p className="mt-2 text-sm font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
             Belum ada data pengurus OSIS yang cocok dengan filter saat ini.
           </p>
         </div>
       ) : viewMode === 'tabel' ? (
-        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white">
+        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
           <table className="w-full min-w-[920px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                 <th className="px-4 py-3">Kode</th>
                 <th className="px-4 py-3">Pengurus &amp; Kelas</th>
                 <th className="px-4 py-3">Jabatan &amp; Seksi Bidang</th>
@@ -692,18 +692,18 @@ export function OsisView({
                 <th className="px-4 py-3 text-right print:hidden">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5E0]">
+            <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
               {filtered.map((item) => {
                 const isEditing = canManage && editingId === item.id;
                 if (isEditing) {
                   return (
-                    <tr key={item.id} className="bg-[#FAF9F7] align-top">
+                    <tr key={item.id} className="bg-[#FAF9F7] dark:bg-[#171714] align-top">
                       <td className="px-3 py-3">
                         <input
                           type="text"
                           value={editState.kode}
                           onChange={(e) => setEditState({ ...editState, kode: e.target.value })}
-                          className="w-24 rounded border border-[#D6D3CB] bg-white px-2 py-1.5 font-mono text-xs"
+                          className="w-24 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1.5 font-mono text-xs"
                         />
                       </td>
                       <td className="px-3 py-3 space-y-1.5">
@@ -712,14 +712,14 @@ export function OsisView({
                           list="osis-students-datalist"
                           value={editState.namaSiswa}
                           onChange={(e) => handleStudentAutofill(e.target.value, true)}
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1.5 text-xs font-medium"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1.5 text-xs font-medium"
                         />
                         <input
                           type="text"
                           value={editState.kelas}
                           onChange={(e) => setEditState({ ...editState, kelas: e.target.value })}
                           placeholder="Kelas"
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         />
                       </td>
                       <td className="px-3 py-3 space-y-1.5">
@@ -727,7 +727,7 @@ export function OsisView({
                           type="text"
                           value={editState.jabatan}
                           onChange={(e) => setEditState({ ...editState, jabatan: e.target.value })}
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1.5 text-xs font-medium"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1.5 text-xs font-medium"
                         />
                         <select
                           value={editState.sekbid}
@@ -737,7 +737,7 @@ export function OsisView({
                               sekbid: e.target.value as OsisDivision,
                             })
                           }
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         >
                           {OSIS_DIVISIONS.map((div) => (
                             <option key={div} value={div}>
@@ -753,14 +753,14 @@ export function OsisView({
                           onChange={(e) =>
                             setEditState({ ...editState, programKerja: e.target.value })
                           }
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         />
                         <input
                           type="text"
                           value={editState.pembina}
                           onChange={(e) => setEditState({ ...editState, pembina: e.target.value })}
                           placeholder="Pembina OSIS"
-                          className="w-full rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         />
                       </td>
                       <td className="px-3 py-3 space-y-1.5">
@@ -768,14 +768,14 @@ export function OsisView({
                           type="text"
                           value={editState.periode}
                           onChange={(e) => setEditState({ ...editState, periode: e.target.value })}
-                          className="w-28 rounded border border-[#D6D3CB] bg-white px-2 py-1 font-mono text-xs"
+                          className="w-28 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 font-mono text-xs"
                         />
                         <select
                           value={editState.status}
                           onChange={(e) =>
                             setEditState({ ...editState, status: e.target.value as OsisStatus })
                           }
-                          className="w-28 rounded border border-[#D6D3CB] bg-white px-2 py-1 text-xs"
+                          className="w-28 rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs"
                         >
                           {OSIS_STATUSES.map((st) => (
                             <option key={st} value={st}>
@@ -789,7 +789,7 @@ export function OsisView({
                           <button
                             type="button"
                             onClick={() => void saveEdit(item.id)}
-                            className="inline-flex items-center gap-1 rounded bg-[#1C1B18] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#33312C]"
+                            className="inline-flex items-center gap-1 rounded bg-[#1C1B18] dark:bg-[#F3F2EE] px-2.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                           >
                             <Check className="h-3.5 w-3.5" />
                             Simpan
@@ -797,7 +797,7 @@ export function OsisView({
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="rounded border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs text-[#4A4740] hover:bg-[#F4F3F0]"
+                            className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                           >
                             Batal
                           </button>
@@ -808,33 +808,33 @@ export function OsisView({
                 }
 
                 return (
-                  <tr key={item.id} className="align-top hover:bg-[#FAF9F7]">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] whitespace-nowrap">
+                  <tr key={item.id} className="align-top hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] whitespace-nowrap">
                       {item.kode}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1C1B18]">{item.namaSiswa}</p>
-                      <p className="mt-0.5 text-xs text-[#6B675F]">Kelas {item.kelas}</p>
+                      <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{item.namaSiswa}</p>
+                      <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">Kelas {item.kelas}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-xs font-semibold text-[#1C1B18]">{item.jabatan}</p>
-                      <p className="mt-0.5 text-xs text-[#6B675F]">{item.sekbid}</p>
+                      <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{item.jabatan}</p>
+                      <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">{item.sekbid}</p>
                     </td>
                     <td className="px-4 py-3 max-w-sm">
-                      <p className="line-clamp-2 text-xs leading-relaxed text-[#4A4740]">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                         {item.programKerja}
                       </p>
-                      <p className="mt-1 text-[11px] text-[#6B675F]">
+                      <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                         Pembina: {item.pembina}
                       </p>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <p className="font-mono text-xs text-[#1C1B18] tabular-nums">
+                      <p className="font-mono text-xs text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                         {item.periode}
                       </p>
                       <p
                         className={`mt-0.5 text-xs font-semibold ${
-                          item.status === 'Aktif' ? 'text-emerald-700' : 'text-[#6B675F]'
+                          item.status === 'Aktif' ? 'text-emerald-700 dark:text-emerald-400' : 'text-[#6B675F] dark:text-[#A09C92]'
                         }`}
                       >
                         {item.status}
@@ -845,7 +845,7 @@ export function OsisView({
                         <button
                           type="button"
                           onClick={() => setDetailItem(item)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                         >
                           <Eye className="h-3 w-3" />
                           Detail
@@ -855,7 +855,7 @@ export function OsisView({
                             <button
                               type="button"
                               onClick={() => startEdit(item)}
-                              className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                              className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                               title="Sunting pengurus"
                               aria-label={`Sunting ${item.namaSiswa}`}
                             >
@@ -864,7 +864,7 @@ export function OsisView({
                             <button
                               type="button"
                               onClick={() => void onDeleteMember(item.id)}
-                              className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                              className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                               title="Hapus pengurus"
                               aria-label={`Hapus ${item.namaSiswa}`}
                             >
@@ -886,12 +886,12 @@ export function OsisView({
             const membersInDiv = filtered.filter((m) => m.sekbid === divName);
             return (
               <section key={divName} className="space-y-3">
-                <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-2">
+                <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-teal-700" />
-                    <h2 className="text-sm font-semibold text-[#1C1B18]">{divName}</h2>
+                    <ShieldCheck className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+                    <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{divName}</h2>
                   </div>
-                  <span className="font-mono text-xs text-[#6B675F] tabular-nums">
+                  <span className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     {membersInDiv.length} pengurus
                   </span>
                 </div>
@@ -900,39 +900,39 @@ export function OsisView({
                   {membersInDiv.map((item) => (
                     <article
                       key={item.id}
-                      className="flex flex-col rounded-xl border border-[#E7E5E0] bg-white p-4 transition-colors hover:border-[#C9C5BA]"
+                      className="flex flex-col rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#6B675F]">
-                        <span className="font-mono font-semibold text-[#1C1B18]">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#6B675F] dark:text-[#A09C92]">
+                        <span className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                           {item.kode} · {item.periode}
                         </span>
                         <span
                           className={`font-semibold ${
-                            item.status === 'Aktif' ? 'text-emerald-700' : 'text-[#6B675F]'
+                            item.status === 'Aktif' ? 'text-emerald-700 dark:text-emerald-400' : 'text-[#6B675F] dark:text-[#A09C92]'
                           }`}
                         >
                           {item.status}
                         </span>
                       </div>
 
-                      <h3 className="mt-2 font-serif text-lg font-semibold text-[#1C1B18]">
+                      <h3 className="mt-2 font-serif text-lg font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                         {item.namaSiswa}
                       </h3>
-                      <p className="text-xs font-medium text-teal-800">
+                      <p className="text-xs font-medium text-teal-800 dark:text-teal-300">
                         {item.jabatan} · Kelas {item.kelas}
                       </p>
 
-                      <p className="mt-2.5 flex-1 text-xs leading-relaxed text-[#4A4740]">
+                      <p className="mt-2.5 flex-1 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                         {item.programKerja}
                       </p>
 
-                      <div className="mt-3 flex items-center justify-between border-t border-[#E7E5E0] pt-3 text-[11px] text-[#6B675F]">
+                      <div className="mt-3 flex items-center justify-between border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                         <span className="truncate">Pembina: {item.pembina}</span>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => setDetailItem(item)}
-                            className="font-medium text-[#1C1B18] hover:underline"
+                            className="font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:underline"
                           >
                             Detail
                           </button>
@@ -944,7 +944,7 @@ export function OsisView({
                                   setViewMode('tabel');
                                   startEdit(item);
                                 }}
-                                className="rounded p-1 text-[#4A4740] hover:bg-[#F4F3F0]"
+                                className="rounded p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                                 aria-label={`Sunting ${item.namaSiswa}`}
                               >
                                 <Pencil className="h-3 w-3" />
@@ -952,7 +952,7 @@ export function OsisView({
                               <button
                                 type="button"
                                 onClick={() => void onDeleteMember(item.id)}
-                                className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                                className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 aria-label={`Hapus ${item.namaSiswa}`}
                               >
                                 <Trash2 className="h-3 w-3" />
@@ -982,51 +982,51 @@ export function OsisView({
             onClick={() => setDetailItem(null)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-full max-w-lg rounded-xl border border-[#D6D3CB] bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] pb-3">
+          <div className="relative z-10 w-full max-w-lg rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
               <div>
-                <p className="font-mono text-xs text-[#6B675F]">
+                <p className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92]">
                   {detailItem.kode} · Masa Bakti {detailItem.periode} · {detailItem.status}
                 </p>
-                <h2 className="mt-1 font-serif text-xl font-bold text-[#1C1B18]">
+                <h2 className="mt-1 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {detailItem.namaSiswa}
                 </h2>
-                <p className="text-xs font-medium text-teal-800">
+                <p className="text-xs font-medium text-teal-800 dark:text-teal-300">
                   {detailItem.jabatan} · Kelas {detailItem.kelas}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailItem(null)}
-                className="rounded p-1 text-[#6B675F] hover:bg-[#F4F3F0]"
+                className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 aria-label="Tutup detail"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-sm text-[#4A4740]">
+            <div className="space-y-3 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
               <div>
-                <p className="text-xs font-medium text-[#6B675F]">Seksi Bidang</p>
-                <p className="mt-0.5 font-medium text-[#1C1B18]">{detailItem.sekbid}</p>
+                <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Seksi Bidang</p>
+                <p className="mt-0.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{detailItem.sekbid}</p>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#6B675F]">Program Kerja Utama</p>
+                <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Program Kerja Utama</p>
                 <p className="mt-0.5 leading-relaxed">{detailItem.programKerja}</p>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#6B675F]">Pembina OSIS</p>
-                <p className="mt-0.5 text-[#1C1B18]">{detailItem.pembina}</p>
+                <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Pembina OSIS</p>
+                <p className="mt-0.5 text-[#1C1B18] dark:text-[#F3F2EE]">{detailItem.pembina}</p>
               </div>
               {detailItem.keterangan && (
                 <div>
-                  <p className="text-xs font-medium text-[#6B675F]">Keterangan</p>
+                  <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Keterangan</p>
                   <p className="mt-0.5 leading-relaxed">{detailItem.keterangan}</p>
                 </div>
               )}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-[#E7E5E0] pt-3">
+            <div className="flex justify-end gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
               {canManage && (
                 <button
                   type="button"
@@ -1036,7 +1036,7 @@ export function OsisView({
                     setViewMode('tabel');
                     startEdit(target);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Sunting Data
@@ -1045,7 +1045,7 @@ export function OsisView({
               <button
                 type="button"
                 onClick={() => setDetailItem(null)}
-                className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+                className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
               >
                 Tutup
               </button>

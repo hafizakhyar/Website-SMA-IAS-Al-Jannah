@@ -68,6 +68,15 @@ const SMP_SUGGESTIONS = [
   'SMPIT Ummul Quro Depok',
 ];
 
+const HASIL_OPD_SUGGESTIONS = [
+  'Sangat Direkomendasikan',
+  'Direkomendasikan',
+  'Direkomendasikan (Tahfiz)',
+  'Observasi Lanjutan',
+  'Perlu Pendampingan',
+  'Belum Memenuhi',
+];
+
 function escapeCsvCell(value: string): string {
   const clean = String(value ?? '').replace(/\r?\n/g, ' ');
   if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
@@ -101,6 +110,8 @@ export function DataOpdView({
   const [originFilter, setOriginFilter] = useState<'Semua Asal' | OpdOriginCategory>('Semua Asal');
   const [search, setSearch] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [savingHasilId, setSavingHasilId] = useState<string | null>(null);
+  const [hasilDrafts, setHasilDrafts] = useState<Record<string, string>>({});
   const [detailId, setDetailId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -260,6 +271,37 @@ export function DataOpdView({
     }
   }
 
+  async function handleCommitHasilOpd(item: OpdApplicantItem) {
+    if (!canManage) return;
+    const rawDraft = hasilDrafts[item.id];
+    if (rawDraft === undefined) return;
+    const trimmed = rawDraft.trim();
+
+    if (!trimmed || trimmed === item.hasilOpd) {
+      setHasilDrafts((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      return;
+    }
+
+    setSavingHasilId(item.id);
+    try {
+      await onUpdateApplicant(item.id, { hasilOpd: trimmed });
+      setHasilDrafts((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      showNotice('ok', `Hasil OPD ${item.namaCalonSiswa} disimpan.`);
+    } catch (err) {
+      showNotice('err', err instanceof Error ? err.message : 'Gagal menyimpan hasil OPD.');
+    } finally {
+      setSavingHasilId(null);
+    }
+  }
+
   async function handleSetDetailStatus(item: OpdApplicantItem, nextStatus: OpdDecisionStatus) {
     if (!canManage || updatingId) return;
     setUpdatingId(item.id);
@@ -380,15 +422,15 @@ export function DataOpdView({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-[#E7E5E0] pb-4 sm:flex-row sm:items-end sm:justify-between print:hidden">
+      <div className="flex flex-col gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4 sm:flex-row sm:items-end sm:justify-between print:hidden">
         <div>
-          <p className="text-[11px] font-medium tracking-wide text-[#78746C] uppercase">
+          <p className="text-[11px] font-medium tracking-wide text-[#78746C] dark:text-[#A09C92] uppercase">
             Kesiswaan · {schoolName}
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1F1E1B]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1F1E1B] dark:text-[#F3F2EE]">
             Data OPD (Observasi Potensi Diri)
           </h1>
-          <p className="mt-1 text-sm text-[#57544D]">
+          <p className="mt-1 text-sm text-[#57544D] dark:text-[#D5D2CA]">
             Daftar calon siswa pendaftar SMA IAS Al-Jannah dari SMP Al-Jannah dan SMP sekitar beserta
             checklist konfirmasi Masuk atau Cancel.
           </p>
@@ -397,7 +439,7 @@ export function DataOpdView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-medium text-[#3B3934] hover:bg-[#F7F6F3] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Ekspor CSV
@@ -405,7 +447,7 @@ export function DataOpdView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-medium text-[#3B3934] hover:bg-[#F7F6F3] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />
             Cetak
@@ -420,7 +462,7 @@ export function DataOpdView({
                   resetFormForNew();
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1F1E1B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#35332E] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1F1E1B] dark:bg-[#F3F2EE] px-3 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#35332E] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               Tambah Pendaftar
@@ -430,7 +472,7 @@ export function DataOpdView({
       </div>
 
       {/* Print Header */}
-      <div className="hidden print:block border-b border-[#1F1E1B] pb-3">
+      <div className="hidden print:block border-b border-[#1F1E1B] dark:border-[#E8E6DF] pb-3">
         <p className="text-xs font-semibold uppercase tracking-wide">{schoolName}</p>
         <h2 className="text-lg font-bold">
           Daftar Calon Siswa OPD (Observasi Potensi Diri) · TA {selectedPeriod.tahunAjaran}
@@ -442,8 +484,8 @@ export function DataOpdView({
         <div
           className={`flex items-center justify-between rounded-md border px-3.5 py-2 text-xs font-medium print:hidden ${
             feedback.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-              : 'border-rose-200 bg-rose-50/70 text-rose-800'
+              ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/45 text-emerald-800 dark:text-emerald-300'
+              : 'border-rose-200 dark:border-rose-800/80 bg-rose-50/70 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300'
           }`}
         >
           <span>{feedback.text}</span>
@@ -458,40 +500,40 @@ export function DataOpdView({
       )}
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E7E5E0] rounded-lg border border-[#E7E5E0] bg-white sm:grid-cols-6">
+      <div className="grid grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E7E5E0] dark:divide-[#2C2B27] rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] sm:grid-cols-6">
         <div className="px-4 py-2.5">
-          <p className="text-[11px] font-medium text-[#78746C]">Total Pendaftar</p>
-          <p className="mt-0.5 text-lg font-semibold text-[#1F1E1B] tabular-nums">
+          <p className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92]">Total Pendaftar</p>
+          <p className="mt-0.5 text-lg font-semibold text-[#1F1E1B] dark:text-[#F3F2EE] tabular-nums">
             {summary.total}
           </p>
         </div>
         <div className="px-4 py-2.5">
-          <p className="text-[11px] font-medium text-emerald-700">Masuk</p>
-          <p className="mt-0.5 text-lg font-semibold text-emerald-700 tabular-nums">
+          <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Masuk</p>
+          <p className="mt-0.5 text-lg font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {summary.masuk}
           </p>
         </div>
         <div className="px-4 py-2.5">
-          <p className="text-[11px] font-medium text-rose-700">Cancel</p>
-          <p className="mt-0.5 text-lg font-semibold text-rose-700 tabular-nums">
+          <p className="text-[11px] font-medium text-rose-700 dark:text-rose-400">Cancel</p>
+          <p className="mt-0.5 text-lg font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
             {summary.cancel}
           </p>
         </div>
         <div className="px-4 py-2.5">
-          <p className="text-[11px] font-medium text-amber-700">Menunggu</p>
-          <p className="mt-0.5 text-lg font-semibold text-amber-700 tabular-nums">
+          <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">Menunggu</p>
+          <p className="mt-0.5 text-lg font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
             {summary.menunggu}
           </p>
         </div>
         <div className="px-4 py-2.5">
-          <p className="text-[11px] font-medium text-[#78746C]">SMP Al-Jannah</p>
-          <p className="mt-0.5 text-lg font-semibold text-[#1F1E1B] tabular-nums">
+          <p className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92]">SMP Al-Jannah</p>
+          <p className="mt-0.5 text-lg font-semibold text-[#1F1E1B] dark:text-[#F3F2EE] tabular-nums">
             {summary.alJannah}
           </p>
         </div>
         <div className="px-4 py-2.5">
-          <p className="text-[11px] font-medium text-[#78746C]">SMP Sekitar</p>
-          <p className="mt-0.5 text-lg font-semibold text-[#1F1E1B] tabular-nums">
+          <p className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92]">SMP Sekitar</p>
+          <p className="mt-0.5 text-lg font-semibold text-[#1F1E1B] dark:text-[#F3F2EE] tabular-nums">
             {summary.sekitar}
           </p>
         </div>
@@ -501,10 +543,10 @@ export function DataOpdView({
       {showForm && canManage && (
         <form
           onSubmit={handleSubmitForm}
-          className="rounded-lg border border-[#E7E5E0] bg-white p-4 space-y-4 print:hidden"
+          className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 space-y-4 print:hidden"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-2.5">
-            <h2 className="text-sm font-semibold text-[#1F1E1B]">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
+            <h2 className="text-sm font-semibold text-[#1F1E1B] dark:text-[#F3F2EE]">
               {editingId ? 'Edit Data Calon Siswa OPD' : 'Tambah Calon Siswa OPD'}
             </h2>
             <button
@@ -513,7 +555,7 @@ export function DataOpdView({
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="rounded-md p-1 text-[#78746C] hover:bg-[#F5F4F0] hover:text-[#1F1E1B]"
+              className="rounded-md p-1 text-[#78746C] dark:text-[#A09C92] hover:bg-[#F5F4F0] dark:hover:bg-[#2C2B26] hover:text-[#1F1E1B] dark:hover:text-[#F3F2EE]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -521,7 +563,7 @@ export function DataOpdView({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Kode Pendaftaran
               </label>
               <input
@@ -530,12 +572,12 @@ export function DataOpdView({
                 value={kode}
                 onChange={(e) => setKode(e.target.value)}
                 placeholder="OPD-2623"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs font-mono text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs font-mono text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Nama Calon Siswa
               </label>
               <input
@@ -544,12 +586,12 @@ export function DataOpdView({
                 value={namaCalonSiswa}
                 onChange={(e) => setNamaCalonSiswa(e.target.value)}
                 placeholder="Nama lengkap calon siswa"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Jenis Kelamin
               </label>
               <select
@@ -557,7 +599,7 @@ export function DataOpdView({
                 onChange={(e) =>
                   setJenisKelamin(e.target.value as 'Laki-laki' | 'Perempuan')
                 }
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               >
                 <option value="Laki-laki">Laki-laki</option>
                 <option value="Perempuan">Perempuan</option>
@@ -565,7 +607,7 @@ export function DataOpdView({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Asal SMP / MTs
               </label>
               <input
@@ -575,7 +617,7 @@ export function DataOpdView({
                 value={asalSmp}
                 onChange={(e) => handleAsalSmpInput(e.target.value)}
                 placeholder="Ketik atau pilih asal SMP"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
               <datalist id="opd-smp-list">
                 {SMP_SUGGESTIONS.map((smp) => (
@@ -585,13 +627,13 @@ export function DataOpdView({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Kategori Asal
               </label>
               <select
                 value={kategoriAsal}
                 onChange={(e) => setKategoriAsal(e.target.value as OpdOriginCategory)}
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               >
                 {ORIGIN_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -602,13 +644,13 @@ export function DataOpdView({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Jalur Pendaftaran
               </label>
               <select
                 value={jalurPendaftaran}
                 onChange={(e) => setJalurPendaftaran(e.target.value as OpdAdmissionPath)}
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               >
                 {ADMISSION_PATHS.map((path) => (
                   <option key={path} value={path}>
@@ -619,7 +661,7 @@ export function DataOpdView({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Tanggal OPD
               </label>
               <input
@@ -627,12 +669,12 @@ export function DataOpdView({
                 required
                 value={tanggalOpd}
                 onChange={(e) => setTanggalOpd(e.target.value)}
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs tabular-nums text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs tabular-nums text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Gelombang
               </label>
               <input
@@ -640,12 +682,12 @@ export function DataOpdView({
                 value={sesiGelombang}
                 onChange={(e) => setSesiGelombang(e.target.value)}
                 placeholder="Gelombang 1"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Hasil / Rekomendasi OPD
               </label>
               <input
@@ -654,12 +696,12 @@ export function DataOpdView({
                 value={hasilOpd}
                 onChange={(e) => setHasilOpd(e.target.value)}
                 placeholder="Sangat Direkomendasikan"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Minat Jurusan
               </label>
               <input
@@ -667,12 +709,12 @@ export function DataOpdView({
                 value={minatJurusan}
                 onChange={(e) => setMinatJurusan(e.target.value)}
                 placeholder="MIPA / IPS / Bahasa"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Nama Orang Tua / Wali
               </label>
               <input
@@ -681,12 +723,12 @@ export function DataOpdView({
                 value={namaOrangTua}
                 onChange={(e) => setNamaOrangTua(e.target.value)}
                 placeholder="Nama ayah/ibu/wali"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 No. WhatsApp Orang Tua
               </label>
               <input
@@ -694,18 +736,18 @@ export function DataOpdView({
                 value={noWaOrangTua}
                 onChange={(e) => setNoWaOrangTua(e.target.value)}
                 placeholder="0812-xxxx-xxxx"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs tabular-nums text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs tabular-nums text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Status Checklist
               </label>
               <select
                 value={statusKeputusan}
                 onChange={(e) => setStatusKeputusan(e.target.value as OpdDecisionStatus)}
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               >
                 <option value="Masuk">Masuk</option>
                 <option value="Cancel">Cancel</option>
@@ -714,19 +756,19 @@ export function DataOpdView({
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Tahun Ajaran
               </label>
               <input
                 type="text"
                 value={tahunAjaran}
                 onChange={(e) => setTahunAjaran(e.target.value)}
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs tabular-nums text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs tabular-nums text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2 lg:col-span-4">
-              <label className="block text-[11px] font-medium text-[#57544D] mb-1">
+              <label className="block text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] mb-1">
                 Catatan Observasi / Alasan Keputusan
               </label>
               <input
@@ -734,26 +776,26 @@ export function DataOpdView({
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
                 placeholder="Opsional: catatan hasil wawancara OPD, daftar ulang, atau alasan cancel"
-                className="w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 py-1.5 text-xs text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 py-1.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#E7E5E0] pt-3">
+          <div className="flex items-center justify-end gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
             <button
               type="button"
               onClick={() => {
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="rounded-md border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-medium text-[#57544D] hover:bg-[#F7F6F3] whitespace-nowrap shrink-0"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#57544D] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#1F1E1B] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#35332E] disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="rounded-md bg-[#1F1E1B] dark:bg-[#F3F2EE] px-3.5 py-1.5 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#35332E] dark:hover:bg-[#E2DFD7] disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {submitting ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Pendaftar'}
             </button>
@@ -762,16 +804,16 @@ export function DataOpdView({
       )}
 
       {/* Simple Filter & Search Bar */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#E7E5E0] bg-white p-3 print:hidden">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-3 print:hidden">
         <div className="flex items-center gap-1.5">
-          <label htmlFor="opd-status-filter" className="text-[11px] font-medium text-[#78746C] whitespace-nowrap">
+          <label htmlFor="opd-status-filter" className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92] whitespace-nowrap">
             Status:
           </label>
           <select
             id="opd-status-filter"
             value={decisionFilter}
             onChange={(e) => setDecisionFilter(e.target.value as 'Semua' | OpdDecisionStatus)}
-            className="h-8 rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 text-xs font-medium text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+            className="h-8 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 text-xs font-medium text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
           >
             <option value="Semua">Semua ({summary.total})</option>
             <option value="Masuk">Masuk ({summary.masuk})</option>
@@ -781,14 +823,14 @@ export function DataOpdView({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <label htmlFor="opd-origin-filter" className="text-[11px] font-medium text-[#78746C] whitespace-nowrap">
+          <label htmlFor="opd-origin-filter" className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92] whitespace-nowrap">
             Asal Sekolah:
           </label>
           <select
             id="opd-origin-filter"
             value={originFilter}
             onChange={(e) => setOriginFilter(e.target.value as 'Semua Asal' | OpdOriginCategory)}
-            className="h-8 rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 text-xs font-medium text-[#1F1E1B] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+            className="h-8 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 text-xs font-medium text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
           >
             {ORIGIN_FILTERS.map((origin) => (
               <option key={origin} value={origin}>
@@ -799,13 +841,13 @@ export function DataOpdView({
         </div>
 
         <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E8A80]" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E8A80] dark:text-[#A09C92]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama, asal SMP, kode..."
-            className="h-8 w-full rounded-md border border-[#E7E5E0] bg-[#FBFBFA] pl-8 pr-3 text-xs text-[#1F1E1B] placeholder:text-[#9A968C] focus:border-[#1F1E1B] focus:bg-white focus:outline-none"
+            className="h-8 w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] pl-8 pr-3 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] placeholder:text-[#9A968C] dark:placeholder:text-[#78746C] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
           />
         </div>
 
@@ -817,40 +859,45 @@ export function DataOpdView({
               setOriginFilter('Semua Asal');
               setSearch('');
             }}
-            className="h-8 rounded-md border border-[#E7E5E0] bg-[#FBFBFA] px-2.5 text-[11px] font-medium text-[#57544D] hover:bg-[#F0EEE9] whitespace-nowrap shrink-0"
+            className="h-8 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 text-[11px] font-medium text-[#57544D] dark:text-[#D5D2CA] hover:bg-[#F0EEE9] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
           >
             Reset Filter
           </button>
         )}
 
-        <span className="ml-auto text-[11px] text-[#78746C] tabular-nums whitespace-nowrap">
+        <span className="ml-auto text-[11px] text-[#78746C] dark:text-[#A09C92] tabular-nums whitespace-nowrap">
           {filteredApplicants.length} dari {applicants.length} pendaftar
         </span>
       </div>
 
       {/* Compact Uniform OPD Table */}
-      <div className="overflow-hidden rounded-lg border border-[#E7E5E0] bg-white">
+      <div className="overflow-hidden rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
+        <datalist id="opd-hasil-options">
+          {HASIL_OPD_SUGGESTIONS.map((opt) => (
+            <option key={opt} value={opt} />
+          ))}
+        </datalist>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#FAF9F6] text-[11px] font-semibold text-[#57544D]">
-                <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Kode</th>
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F6] dark:bg-[#171714] text-[11px] font-semibold text-[#57544D] dark:text-[#D5D2CA]">
                 <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Nama Calon Siswa</th>
+                <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Jenis Kelamin</th>
                 <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Asal SMP</th>
                 <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Jalur</th>
                 <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Tanggal OPD</th>
-                <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Hasil OPD &amp; Minat</th>
+                <th className="px-3 py-2.5 whitespace-nowrap shrink-0">Hasil OPD</th>
                 <th className="px-3 py-2.5 text-right whitespace-nowrap shrink-0">
                   Checklist (Masuk / Cancel)
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EEE9]">
+            <tbody className="divide-y divide-[#F0EEE9] dark:divide-[#2C2B27]">
               {filteredApplicants.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-10 text-center text-xs text-[#78746C]"
+                    className="px-4 py-10 text-center text-xs text-[#78746C] dark:text-[#A09C92]"
                   >
                     Belum ada data calon siswa OPD yang cocok dengan filter pencarian.
                   </td>
@@ -860,40 +907,71 @@ export function DataOpdView({
                   const isMasuk = row.statusKeputusan === 'Masuk';
                   const isCancel = row.statusKeputusan === 'Cancel';
                   const isUpdating = updatingId === row.id;
+                  const isSavingHasil = savingHasilId === row.id;
+                  const hasilValue =
+                    hasilDrafts[row.id] !== undefined ? hasilDrafts[row.id] : row.hasilOpd;
 
                   return (
                     <tr
                       key={row.id}
                       onClick={() => setDetailId(row.id)}
-                      className="h-[40px] cursor-pointer transition-colors hover:bg-[#FAF9F6]"
+                      className="h-[40px] cursor-pointer transition-colors hover:bg-[#FAF9F6] dark:hover:bg-[#22211E]"
                     >
-                      <td className="px-3 py-1.5 font-mono text-[11px] font-medium text-[#4A4740] whitespace-nowrap">
-                        {row.kode}
+                      <td className="px-3 py-1.5 whitespace-nowrap font-medium text-[#1F1E1B] dark:text-[#F3F2EE]">
+                        {row.namaCalonSiswa}
+                      </td>
+                      <td className="px-3 py-1.5 whitespace-nowrap text-[#4A4740] dark:text-[#D5D2CA]">
+                        {row.jenisKelamin}
                       </td>
                       <td className="px-3 py-1.5 whitespace-nowrap">
-                        <span className="font-medium text-[#1F1E1B]">
-                          {row.namaCalonSiswa}
-                        </span>{' '}
-                        <span className="text-[11px] text-[#8E8A80]">
-                          · {row.jenisKelamin === 'Laki-laki' ? 'L' : 'P'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-1.5 whitespace-nowrap">
-                        <span className="text-[#1F1E1B]">{row.asalSmp}</span>{' '}
-                        <span className="text-[11px] text-[#8E8A80]">
+                        <span className="text-[#1F1E1B] dark:text-[#F3F2EE]">{row.asalSmp}</span>{' '}
+                        <span className="text-[11px] text-[#8E8A80] dark:text-[#A09C92]">
                           · {row.kategoriAsal === 'SMP Al-Jannah' ? 'Internal' : row.kategoriAsal === 'SMP Negeri Sekitar' ? 'Negeri' : 'Swasta/IT'}
                         </span>
                       </td>
-                      <td className="px-3 py-1.5 whitespace-nowrap text-[#4A4740]">
+                      <td className="px-3 py-1.5 whitespace-nowrap text-[#4A4740] dark:text-[#D5D2CA]">
                         {row.jalurPendaftaran}
                       </td>
-                      <td className="px-3 py-1.5 whitespace-nowrap text-[#4A4740] tabular-nums">
+                      <td className="px-3 py-1.5 whitespace-nowrap text-[#4A4740] dark:text-[#D5D2CA] tabular-nums">
                         {formatTanggal(row.tanggalOpd, true)}
                       </td>
-                      <td className="px-3 py-1.5 whitespace-nowrap text-[#4A4740]">
-                        <span>{row.hasilOpd}</span>
-                        <span className="text-[#9A968C]"> · </span>
-                        <span className="text-[#78746C]">{row.minatJurusan}</span>
+                      <td
+                        className="px-3 py-1 whitespace-nowrap min-w-[210px]"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {canManage ? (
+                          <input
+                            type="text"
+                            list="opd-hasil-options"
+                            value={hasilValue}
+                            disabled={isSavingHasil}
+                            aria-label={`Hasil OPD ${row.namaCalonSiswa}`}
+                            placeholder="Input hasil OPD..."
+                            onChange={(e) =>
+                              setHasilDrafts((prev) => ({
+                                ...prev,
+                                [row.id]: e.target.value,
+                              }))
+                            }
+                            onBlur={() => handleCommitHasilOpd(row)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                e.currentTarget.blur();
+                              } else if (e.key === 'Escape') {
+                                setHasilDrafts((prev) => {
+                                  const next = { ...prev };
+                                  delete next[row.id];
+                                  return next;
+                                });
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            className="h-7 w-full rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2 text-xs text-[#1F1E1B] dark:text-[#F3F2EE] placeholder:text-[#9A968C] dark:placeholder:text-[#78746C] transition-colors focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none disabled:opacity-60"
+                          />
+                        ) : (
+                          <span className="text-[#4A4740] dark:text-[#D5D2CA]">{row.hasilOpd}</span>
+                        )}
                       </td>
                       <td
                         className="px-3 py-1.5 text-right whitespace-nowrap"
@@ -913,15 +991,15 @@ export function DataOpdView({
                               }
                               className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
                                 isMasuk
-                                  ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                                  : 'border-[#E7E5E0] bg-white text-[#57544D] hover:border-emerald-400 hover:text-emerald-700'
+                                  ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-800 dark:text-emerald-300'
+                                  : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] text-[#57544D] dark:text-[#D5D2CA] hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300'
                               }`}
                             >
                               <span
                                 className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border ${
                                   isMasuk
                                     ? 'border-emerald-600 bg-emerald-600 text-white'
-                                    : 'border-[#C9C5BC] bg-white'
+                                    : 'border-[#C9C5BC] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18]'
                                 }`}
                               >
                                 {isMasuk && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -941,15 +1019,15 @@ export function DataOpdView({
                               }
                               className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 ${
                                 isCancel
-                                  ? 'border-rose-600 bg-rose-50 text-rose-800'
-                                  : 'border-[#E7E5E0] bg-white text-[#57544D] hover:border-rose-400 hover:text-rose-700'
+                                  ? 'border-rose-600 bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300'
+                                  : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] text-[#57544D] dark:text-[#D5D2CA] hover:border-rose-400 hover:text-rose-700 dark:hover:text-rose-300'
                               }`}
                             >
                               <span
                                 className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border ${
                                   isCancel
                                     ? 'border-rose-600 bg-rose-600 text-white'
-                                    : 'border-[#C9C5BC] bg-white'
+                                    : 'border-[#C9C5BC] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18]'
                                 }`}
                               >
                                 {isCancel && <X className="h-2.5 w-2.5 stroke-[3]" />}
@@ -961,10 +1039,10 @@ export function DataOpdView({
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                               isMasuk
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-700 dark:text-emerald-400'
                                 : isCancel
-                                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                  : 'border-amber-200 bg-amber-50 text-amber-700'
+                                  ? 'border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 text-rose-700 dark:text-rose-400'
+                                  : 'border-amber-200 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/45 text-amber-700 dark:text-amber-400'
                             }`}
                           >
                             {isMasuk ? (
@@ -995,18 +1073,18 @@ export function DataOpdView({
           }}
         >
           <div
-            className="w-full max-w-xl rounded-lg border border-[#E7E5E0] bg-white p-5 shadow-lg space-y-4"
+            className="w-full max-w-xl rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 shadow-lg space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] pb-3">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
               <div>
-                <p className="font-mono text-[11px] font-medium text-[#78746C]">
+                <p className="font-mono text-[11px] font-medium text-[#78746C] dark:text-[#A09C92]">
                   {detailApplicant.kode} · TA {detailApplicant.tahunAjaran}
                 </p>
-                <h3 className="mt-0.5 text-base font-bold text-[#1F1E1B]">
+                <h3 className="mt-0.5 text-base font-bold text-[#1F1E1B] dark:text-[#F3F2EE]">
                   {detailApplicant.namaCalonSiswa}
                 </h3>
-                <p className="text-xs text-[#57544D]">
+                <p className="text-xs text-[#57544D] dark:text-[#D5D2CA]">
                   {detailApplicant.asalSmp} ({detailApplicant.kategoriAsal})
                 </p>
               </div>
@@ -1016,7 +1094,7 @@ export function DataOpdView({
                   setDetailId(null);
                   setConfirmDeleteId(null);
                 }}
-                className="rounded-md p-1 text-[#78746C] hover:bg-[#F5F4F0] hover:text-[#1F1E1B]"
+                className="rounded-md p-1 text-[#78746C] dark:text-[#A09C92] hover:bg-[#F5F4F0] dark:hover:bg-[#2C2B26] hover:text-[#1F1E1B] dark:hover:text-[#F3F2EE]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1024,51 +1102,51 @@ export function DataOpdView({
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
               <div>
-                <p className="text-[11px] text-[#78746C]">Jenis Kelamin</p>
-                <p className="font-medium text-[#1F1E1B]">{detailApplicant.jenisKelamin}</p>
+                <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">Jenis Kelamin</p>
+                <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE]">{detailApplicant.jenisKelamin}</p>
               </div>
               <div>
-                <p className="text-[11px] text-[#78746C]">Jalur &amp; Gelombang</p>
-                <p className="font-medium text-[#1F1E1B]">
+                <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">Jalur &amp; Gelombang</p>
+                <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE]">
                   {detailApplicant.jalurPendaftaran} · {detailApplicant.sesiGelombang}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[#78746C]">Tanggal Observasi OPD</p>
-                <p className="font-medium text-[#1F1E1B] tabular-nums">
+                <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">Tanggal Observasi OPD</p>
+                <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE] tabular-nums">
                   {formatTanggal(detailApplicant.tanggalOpd)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[#78746C]">Minat Jurusan</p>
-                <p className="font-medium text-[#1F1E1B]">{detailApplicant.minatJurusan}</p>
+                <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">Minat Jurusan</p>
+                <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE]">{detailApplicant.minatJurusan}</p>
               </div>
               <div className="col-span-2">
-                <p className="text-[11px] text-[#78746C]">Hasil / Rekomendasi OPD</p>
-                <p className="font-medium text-[#1F1E1B]">{detailApplicant.hasilOpd}</p>
+                <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">Hasil / Rekomendasi OPD</p>
+                <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE]">{detailApplicant.hasilOpd}</p>
               </div>
               <div>
-                <p className="text-[11px] text-[#78746C]">Nama Orang Tua / Wali</p>
-                <p className="font-medium text-[#1F1E1B]">{detailApplicant.namaOrangTua}</p>
+                <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">Nama Orang Tua / Wali</p>
+                <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE]">{detailApplicant.namaOrangTua}</p>
               </div>
               <div>
-                <p className="text-[11px] text-[#78746C]">No. WhatsApp</p>
-                <p className="font-medium text-[#1F1E1B] tabular-nums">
+                <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">No. WhatsApp</p>
+                <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE] tabular-nums">
                   {detailApplicant.noWaOrangTua || '-'}
                 </p>
               </div>
               {detailApplicant.catatan && (
-                <div className="col-span-2 rounded-md border border-[#E7E5E0] bg-[#FAF9F6] px-3 py-2">
-                  <p className="text-[11px] text-[#78746C]">Catatan</p>
-                  <p className="mt-0.5 text-xs text-[#1F1E1B]">{detailApplicant.catatan}</p>
+                <div className="col-span-2 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F6] dark:bg-[#171714] px-3 py-2">
+                  <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">Catatan</p>
+                  <p className="mt-0.5 text-xs text-[#1F1E1B] dark:text-[#F3F2EE]">{detailApplicant.catatan}</p>
                 </div>
               )}
             </div>
 
             {canManage && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-[#78746C] mr-1">Checklist:</span>
+                  <span className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92] mr-1">Checklist:</span>
                   {(['Masuk', 'Cancel', 'Menunggu'] as OpdDecisionStatus[]).map((st) => {
                     const active = detailApplicant.statusKeputusan === st;
                     return (
@@ -1084,7 +1162,7 @@ export function DataOpdView({
                               : st === 'Cancel'
                                 ? 'border-rose-600 bg-rose-600 text-white'
                                 : 'border-amber-600 bg-amber-600 text-white'
-                            : 'border-[#E7E5E0] bg-white text-[#4A4740] hover:bg-[#F7F6F3]'
+                            : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26]'
                         }`}
                       >
                         {st}
@@ -1097,7 +1175,7 @@ export function DataOpdView({
                   <button
                     type="button"
                     onClick={() => startEditApplicant(detailApplicant)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-[#3B3934] hover:bg-[#F7F6F3] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
@@ -1116,7 +1194,7 @@ export function DataOpdView({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-md border border-[#E7E5E0] bg-white px-2.5 py-1 text-xs font-medium text-[#57544D] hover:bg-[#F7F6F3] whitespace-nowrap shrink-0"
+                        className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#57544D] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                       >
                         Batal
                       </button>
@@ -1125,7 +1203,7 @@ export function DataOpdView({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(detailApplicant.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 rounded-md border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65 whitespace-nowrap shrink-0"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Hapus

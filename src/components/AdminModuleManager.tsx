@@ -291,41 +291,41 @@ export function AdminModuleManager({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <div className="border-b border-[#E7E5E0] pb-5">
-        <p className="text-xs font-medium text-[#6B675F]">
+      <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5">
+        <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
           Studio Tata Kelola Admin Sekolah
         </p>
-        <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+        <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
           Manajemen Tahun Ajaran, Duplikasi Agenda & Modul Portal
         </h1>
-        <p className="mt-1 text-sm text-[#4A4740]">
+        <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
           Kelola siklus Tahun Ajaran (Aktif/Arsip), salin kegiatan rutin antar periode,
           atur blok Notion beranda, dan siarkan notifikasi real-time.
         </p>
       </div>
 
       {/* Section 1: Manajemen Periode Tahun Ajaran */}
-      <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] pb-3">
+      <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
           <div>
-            <h2 className="text-base font-semibold text-[#1C1B18]">
+            <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               1. Manajemen Periode Tahun Ajaran
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B675F]">
+            <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
               Buat tahun ajaran baru, tentukan periode aktif utama, atau ubah periode lama
               menjadi Arsip (pendaftaran terkunci).
             </p>
           </div>
           {periodFeedback && (
-            <span className="text-xs font-medium text-teal-700">{periodFeedback}</span>
+            <span className="text-xs font-medium text-teal-700 dark:text-teal-400">{periodFeedback}</span>
           )}
         </div>
 
         {/* Periods Table */}
-        <div className="overflow-x-auto rounded-lg border border-[#E7E5E0]">
+        <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27]">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] font-semibold text-[#4A4740]">
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                 <th className="px-3.5 py-2.5">Periode Tahun Ajaran</th>
                 <th className="px-3.5 py-2.5">Rentang Tanggal</th>
                 <th className="px-3.5 py-2.5 text-right">Kegiatan</th>
@@ -333,37 +333,37 @@ export function AdminModuleManager({
                 <th className="px-3.5 py-2.5 text-right">Aksi Admin</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5E0]">
+            <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
               {academicPeriods.map((p) => {
                 const actCount = activities.filter(
                   (a) => a.tahunAjaran === p.tahunAjaran && a.semester === p.semester
                 ).length;
                 const isSelected = p.id === selectedPeriodId;
                 return (
-                  <tr key={p.id} className={isSelected ? 'bg-[#FAF9F7]' : ''}>
+                  <tr key={p.id} className={isSelected ? 'bg-[#FAF9F7] dark:bg-[#171714]' : ''}>
                     <td className="px-3.5 py-3">
-                      <p className="font-semibold text-[#1C1B18]">
+                      <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                         {p.tahunAjaran} - {p.semester}
                         {p.isDefault && (
-                          <span className="ml-2 font-normal text-teal-700">
+                          <span className="ml-2 font-normal text-teal-700 dark:text-teal-400">
                             (Utama)
                           </span>
                         )}
                       </p>
                       {p.catatan && (
-                        <p className="mt-0.5 text-[11px] text-[#6B675F]">{p.catatan}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{p.catatan}</p>
                       )}
                     </td>
-                    <td className="px-3.5 py-3 font-mono text-[#4A4740] tabular-nums whitespace-nowrap">
+                    <td className="px-3.5 py-3 font-mono text-[#4A4740] dark:text-[#D5D2CA] tabular-nums whitespace-nowrap">
                       {formatRentangTanggal(p.tanggalMulai, p.tanggalSelesai)}
                     </td>
-                    <td className="px-3.5 py-3 text-right font-mono font-semibold text-[#1C1B18] tabular-nums">
+                    <td className="px-3.5 py-3 text-right font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
                       {actCount}
                     </td>
                     <td className="px-3.5 py-3 whitespace-nowrap">
                       <span
                         className={`font-semibold ${
-                          p.status === 'Aktif' ? 'text-emerald-700' : 'text-amber-700'
+                          p.status === 'Aktif' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
                         }`}
                       >
                         {p.status}
@@ -374,7 +374,7 @@ export function AdminModuleManager({
                         <button
                           type="button"
                           onClick={() => onSelectPeriod(p.id)}
-                          className="rounded border border-[#D6D3CB] px-2.5 py-1 font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                          className="rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2.5 py-1 font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                         >
                           {isSelected ? 'Sedang Dibuka' : 'Buka'}
                         </button>
@@ -384,7 +384,7 @@ export function AdminModuleManager({
                             onClick={() =>
                               onUpdatePeriod(p.id, { isDefault: true, status: 'Aktif' })
                             }
-                            className="rounded border border-[#D6D3CB] px-2.5 py-1 font-medium text-teal-700 hover:bg-teal-50"
+                            className="rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2.5 py-1 font-medium text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/65"
                           >
                             Jadikan Utama
                           </button>
@@ -399,7 +399,7 @@ export function AdminModuleManager({
                             })
                           }
                           disabled={p.isDefault && p.status === 'Aktif'}
-                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] px-2.5 py-1 font-medium text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-35"
+                          className="inline-flex items-center gap-1 rounded border border-[#D6D3CB] dark:border-[#3A3833] px-2.5 py-1 font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-35"
                           title={
                             p.isDefault
                               ? 'Jadikan periode lain sebagai utama sebelum mengarsipkan'
@@ -413,7 +413,7 @@ export function AdminModuleManager({
                           <button
                             type="button"
                             onClick={() => onDeletePeriod(p.id)}
-                            className="rounded p-1 text-rose-700 hover:bg-rose-50"
+                            className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                             title="Hapus periode"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -431,14 +431,14 @@ export function AdminModuleManager({
         {/* Add New Academic Period Form */}
         <form
           onSubmit={handleCreatePeriod}
-          className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3"
+          className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3"
         >
-          <p className="text-xs font-semibold text-[#1C1B18]">
+          <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
             Buat & Aktifkan Tahun Ajaran / Semester Baru
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-[11px] font-medium text-[#6B675F]">
+              <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Tahun Ajaran
               </label>
               <input
@@ -447,53 +447,53 @@ export function AdminModuleManager({
                 value={newTahunAjaran}
                 onChange={(e) => setNewTahunAjaran(e.target.value)}
                 placeholder="2027/2028"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 font-mono text-xs"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#6B675F]">
+              <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Semester
               </label>
               <select
                 value={newSemester}
                 onChange={(e) => setNewSemester(e.target.value as 'Ganjil' | 'Genap')}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs"
               >
                 <option value="Ganjil">Ganjil</option>
                 <option value="Genap">Genap</option>
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#6B675F]">
+              <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Tanggal Mulai
               </label>
               <input
                 type="date"
                 value={newStart}
                 onChange={(e) => setNewStart(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 font-mono text-xs"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#6B675F]">
+              <label className="block text-[11px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Tanggal Selesai
               </label>
               <input
                 type="date"
                 value={newEnd}
                 onChange={(e) => setNewEnd(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 font-mono text-xs"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 font-mono text-xs"
               />
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex flex-wrap items-center gap-4 text-xs text-[#4A4740]">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={setAsDefault}
                   onChange={(e) => setSetAsDefault(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-[#D6D3CB]"
+                  className="h-3.5 w-3.5 rounded border-[#D6D3CB] dark:border-[#3A3833]"
                 />
                 Aktifkan sebagai periode utama
               </label>
@@ -502,14 +502,14 @@ export function AdminModuleManager({
                   type="checkbox"
                   checked={archivePrev}
                   onChange={(e) => setArchivePrev(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-[#D6D3CB]"
+                  className="h-3.5 w-3.5 rounded border-[#D6D3CB] dark:border-[#3A3833]"
                 />
                 Arsipkan periode sebelumnya
               </label>
             </div>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               Buat Tahun Ajaran Baru
@@ -521,26 +521,26 @@ export function AdminModuleManager({
       {/* Section 2: Duplikasi Agenda Rutin ke Tahun Ajaran Baru */}
       <form
         onSubmit={handleDuplicateSubmit}
-        className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4"
+        className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
           <div>
-            <h2 className="text-base font-semibold text-[#1C1B18]">
+            <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               2. Duplikasi Agenda Rutin ke Tahun Ajaran Baru
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B675F]">
+            <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
               Salin kegiatan rutin (seperti MPLS, ASAS, PORAK, Festival Seni) ke periode
               tujuan dengan penyesuaian tanggal otomatis dan reset kuota pendaftar menjadi 0.
             </p>
           </div>
           {dupResult && (
-            <span className="text-xs font-semibold text-emerald-700">{dupResult}</span>
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">{dupResult}</span>
           )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label className="block text-xs font-medium text-[#6B675F]">
+            <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
               Dari Periode Sumber
             </label>
             <select
@@ -549,7 +549,7 @@ export function AdminModuleManager({
                 setSourcePeriodId(e.target.value);
                 setSelectedSourceIds([]);
               }}
-              className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium"
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium"
             >
               {academicPeriods.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -559,13 +559,13 @@ export function AdminModuleManager({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#6B675F]">
+            <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
               Ke Periode Tujuan
             </label>
             <select
               value={targetPeriodId}
               onChange={(e) => setTargetPeriodId(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium"
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium"
             >
               {academicPeriods.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -575,13 +575,13 @@ export function AdminModuleManager({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#6B675F]">
+            <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
               Penyesuaian Tanggal
             </label>
             <select
               value={monthOffset}
               onChange={(e) => setMonthOffset(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium"
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium"
             >
               <option value={12}>+12 Bulan (Tahun Ajaran Berikutnya)</option>
               <option value={6}>+6 Bulan (Semester Berikutnya)</option>
@@ -592,23 +592,23 @@ export function AdminModuleManager({
         </div>
 
         {/* Selectable Source Activities with Live Date Shift Preview */}
-        <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3.5">
+        <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3.5">
           <div className="mb-2.5 flex items-center justify-between">
-            <p className="text-xs font-semibold text-[#1C1B18]">
+            <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Pilih Kegiatan Rutin Sumber ({sourceActivities.length} tersedia)
             </p>
             <div className="flex items-center gap-3 text-xs">
               <button
                 type="button"
                 onClick={() => setSelectedSourceIds(sourceActivities.map((a) => a.id))}
-                className="font-medium text-teal-700 hover:underline"
+                className="font-medium text-teal-700 dark:text-teal-400 hover:underline"
               >
                 Pilih Semua
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedSourceIds([])}
-                className="font-medium text-[#6B675F] hover:underline"
+                className="font-medium text-[#6B675F] dark:text-[#A09C92] hover:underline"
               >
                 Bersihkan
               </button>
@@ -616,11 +616,11 @@ export function AdminModuleManager({
           </div>
 
           {sourceActivities.length === 0 ? (
-            <p className="py-4 text-center text-xs text-[#6B675F]">
+            <p className="py-4 text-center text-xs text-[#6B675F] dark:text-[#A09C92]">
               Tidak ada kegiatan di periode sumber ini.
             </p>
           ) : (
-            <div className="max-h-60 divide-y divide-[#E7E5E0] overflow-y-auto rounded-md border border-[#E7E5E0] bg-white">
+            <div className="max-h-60 divide-y divide-[#E7E5E0] dark:divide-[#2C2B27] overflow-y-auto rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
               {sourceActivities.map((act) => {
                 const checked = selectedSourceIds.includes(act.id);
                 const shiftedStart = shiftDateByMonths(act.tanggalMulai, monthOffset);
@@ -628,29 +628,29 @@ export function AdminModuleManager({
                 return (
                   <label
                     key={act.id}
-                    className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 hover:bg-[#FAF9F7]"
+                    className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
                   >
                     <div className="flex min-w-0 items-start gap-2.5">
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleSourceActivity(act.id)}
-                        className="mt-0.5 h-4 w-4 rounded border-[#D6D3CB]"
+                        className="mt-0.5 h-4 w-4 rounded border-[#D6D3CB] dark:border-[#3A3833]"
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-[#1C1B18]">
+                        <p className="truncate text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                           {act.nama}
                         </p>
-                        <p className="text-[11px] text-[#6B675F]">
+                        <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                           {act.kategori} · Kuota {act.kuota} kursi
                         </p>
                       </div>
                     </div>
                     <div className="text-right font-mono text-[11px] tabular-nums shrink-0">
-                      <p className="text-[#8C877D]">
+                      <p className="text-[#8C877D] dark:text-[#A09C92]">
                         {formatRentangTanggal(act.tanggalMulai, act.tanggalSelesai)}
                       </p>
-                      <p className="font-medium text-teal-700">
+                      <p className="font-medium text-teal-700 dark:text-teal-400">
                         → {formatRentangTanggal(shiftedStart, shiftedEnd)}
                       </p>
                     </div>
@@ -662,19 +662,19 @@ export function AdminModuleManager({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs text-[#4A4740]">
+          <label className="flex items-center gap-2 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
             <input
               type="checkbox"
               checked={resetQuota}
               onChange={(e) => setResetQuota(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-[#D6D3CB]"
+              className="h-3.5 w-3.5 rounded border-[#D6D3CB] dark:border-[#3A3833]"
             />
             Reset jumlah pendaftar menjadi 0 & buka pendaftaran ulang
           </label>
           <button
             type="submit"
             disabled={duplicating || selectedSourceIds.length === 0 || !targetPeriod}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-45"
           >
             <Copy className="h-3.5 w-3.5" />
             {duplicating
@@ -691,14 +691,14 @@ export function AdminModuleManager({
       {/* Section 3: School Workspace Identity Settings */}
       <form
         onSubmit={handleSaveSettings}
-        className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4"
+        className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-4"
       >
-        <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
-          <h2 className="text-base font-semibold text-[#1C1B18]">
+        <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+          <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
             3. Identitas Portal Sekolah
           </h2>
           {savedFlag && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
               <Check className="h-3.5 w-3.5" />
               Perubahan tersimpan
             </span>
@@ -706,30 +706,30 @@ export function AdminModuleManager({
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-[#6B675F]">Nama Sekolah</label>
+            <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nama Sekolah</label>
             <input
               type="text"
               value={schoolName}
               onChange={(e) => setSchoolName(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#6B675F]">
+            <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
               Deskripsi / Motto Portal
             </label>
             <input
               type="text"
               value={motto}
               onChange={(e) => setMotto(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
             />
           </div>
         </div>
         <div className="flex justify-end">
           <button
             type="submit"
-            className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+            className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
           >
             Simpan Identitas Portal
           </button>
@@ -737,20 +737,20 @@ export function AdminModuleManager({
       </form>
 
       {/* Section 4: Student Sidebar Menu Ordering */}
-      <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] pb-3">
+      <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
           <div>
-            <h2 className="text-base font-semibold text-[#1C1B18]">
+            <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               4. Pengaturan Urutan Menu Akun Siswa
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B675F]">
+            <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
               Seret baris atau gunakan panah naik/turun untuk menentukan urutan daftar menu yang
               tampil saat siswa membuka portal.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {studentOrderSavedFlag && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                 <Check className="h-3.5 w-3.5" />
                 Urutan siswa tersimpan
               </span>
@@ -759,7 +759,7 @@ export function AdminModuleManager({
               <button
                 type="button"
                 onClick={() => void commitStudentMenuOrder([])}
-                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4740] hover:bg-[#FAF9F7] hover:text-[#1C1B18] whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset Urutan Bawaan
@@ -781,19 +781,19 @@ export function AdminModuleManager({
                 onDragEnd={() => setDraggedStudentMenuId(null)}
                 className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-colors ${
                   draggedStudentMenuId === item.id
-                    ? 'border-[#1C1B18] bg-[#FAF9F7] opacity-70'
-                    : 'border-[#E7E5E0] bg-white hover:bg-[#FAF9F7]'
+                    ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#FAF9F7] dark:bg-[#171714] opacity-70'
+                    : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5 cursor-grab">
-                  <GripVertical className="h-4 w-4 shrink-0 text-[#9E9A90]" />
-                  <span className="w-6 shrink-0 font-mono text-xs font-semibold text-[#6B675F] tabular-nums">
+                  <GripVertical className="h-4 w-4 shrink-0 text-[#9E9A90] dark:text-[#A09C92]" />
+                  <span className="w-6 shrink-0 font-mono text-xs font-semibold text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     {String(index + 1).padStart(2, '0')}.
                   </span>
-                  <Icon className="h-4 w-4 shrink-0 text-[#4A4740]" />
+                  <Icon className="h-4 w-4 shrink-0 text-[#4A4740] dark:text-[#D5D2CA]" />
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-[#1C1B18]">{item.label}</p>
-                    <p className="truncate text-[11px] text-[#6B675F]">
+                    <p className="truncate text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{item.label}</p>
+                    <p className="truncate text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                       {CATEGORY_LABEL_MAP[item.category]}
                     </p>
                   </div>
@@ -803,7 +803,7 @@ export function AdminModuleManager({
                     type="button"
                     disabled={index === 0}
                     onClick={() => void moveStudentMenu(index, -1)}
-                    className="rounded border border-[#E7E5E0] p-1 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                    className="rounded border border-[#E7E5E0] dark:border-[#2C2B27] p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-30"
                     title="Naikkan posisi di akun siswa"
                     aria-label={`Naikkan ${item.label}`}
                   >
@@ -813,7 +813,7 @@ export function AdminModuleManager({
                     type="button"
                     disabled={index === orderedStudentMenus.length - 1}
                     onClick={() => void moveStudentMenu(index, 1)}
-                    className="rounded border border-[#E7E5E0] p-1 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                    className="rounded border border-[#E7E5E0] dark:border-[#2C2B27] p-1 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-30"
                     title="Turunkan posisi di akun siswa"
                     aria-label={`Turunkan ${item.label}`}
                   >
@@ -827,30 +827,30 @@ export function AdminModuleManager({
       </div>
 
       {/* Section 5: Modular Blocks Structure */}
-      <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4">
-        <div className="border-b border-[#E7E5E0] pb-3">
-          <h2 className="text-base font-semibold text-[#1C1B18]">
+      <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-4">
+        <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+          <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
             5. Susunan Blok Modul Halaman Beranda
           </h2>
-          <p className="mt-0.5 text-xs text-[#6B675F]">
+          <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
             Atur urutan tampil, sembunyikan sementara, atau tambahkan blok informasi baru.
           </p>
         </div>
 
-        <div className="divide-y divide-[#E7E5E0]">
+        <div className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
           {sortedBlocks.map((block, index) => (
             <div
               key={block.id}
               className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
             >
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#1C1B18]">
-                  <span className="mr-2 font-mono text-xs text-[#6B675F] tabular-nums">
+                <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  <span className="mr-2 font-mono text-xs text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     0{index + 1}.
                   </span>
                   {block.title || block.type}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[#6B675F]">
+                <p className="mt-0.5 truncate text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Jenis: {block.type} · Status:{' '}
                   {block.visible ? 'Ditampilkan' : 'Disembunyikan'}
                 </p>
@@ -860,7 +860,7 @@ export function AdminModuleManager({
                   type="button"
                   onClick={() => moveBlock(index, -1)}
                   disabled={index === 0}
-                  className="rounded border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                  className="rounded border border-[#E7E5E0] dark:border-[#2C2B27] p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-30"
                   title="Naikkan"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
@@ -869,7 +869,7 @@ export function AdminModuleManager({
                   type="button"
                   onClick={() => moveBlock(index, 1)}
                   disabled={index === sortedBlocks.length - 1}
-                  className="rounded border border-[#E7E5E0] p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] disabled:opacity-30"
+                  className="rounded border border-[#E7E5E0] dark:border-[#2C2B27] p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-30"
                   title="Turunkan"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
@@ -877,7 +877,7 @@ export function AdminModuleManager({
                 <button
                   type="button"
                   onClick={() => onUpdateBlock(block.id, { visible: !block.visible })}
-                  className="inline-flex items-center gap-1 rounded border border-[#E7E5E0] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                  className="inline-flex items-center gap-1 rounded border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   {block.visible ? (
                     <>
@@ -894,7 +894,7 @@ export function AdminModuleManager({
                 <button
                   type="button"
                   onClick={() => onDeleteBlock(block.id)}
-                  className="rounded border border-[#E7E5E0] p-1.5 text-rose-700 hover:bg-rose-50"
+                  className="rounded border border-[#E7E5E0] dark:border-[#2C2B27] p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                   title="Hapus blok"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -906,14 +906,14 @@ export function AdminModuleManager({
 
         <form
           onSubmit={handleAddBlock}
-          className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 space-y-3"
+          className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-3"
         >
-          <p className="text-xs font-semibold text-[#1C1B18]">Tambah Blok Modul Baru</p>
+          <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">Tambah Blok Modul Baru</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <select
               value={newBlockType}
               onChange={(e) => setNewBlockType(e.target.value as BlockType)}
-              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs"
             >
               <option value="callout">Callout Pengumuman</option>
               <option value="heading">Sub-Judul Bagian</option>
@@ -930,7 +930,7 @@ export function AdminModuleManager({
               value={newBlockTitle}
               onChange={(e) => setNewBlockTitle(e.target.value)}
               placeholder="Judul blok modul..."
-              className="rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs sm:col-span-2"
+              className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs sm:col-span-2"
             />
           </div>
           <textarea
@@ -938,12 +938,12 @@ export function AdminModuleManager({
             value={newBlockContent}
             onChange={(e) => setNewBlockContent(e.target.value)}
             placeholder="Isi teks pengantar modul..."
-            className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs"
+            className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs"
           />
           <div className="flex justify-end">
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
             >
               <Plus className="h-3.5 w-3.5" />
               Tambahkan Blok ke Beranda
@@ -955,19 +955,19 @@ export function AdminModuleManager({
       {/* Section 6: Direct Real-Time Schedule Broadcast */}
       <form
         onSubmit={handleSendNotif}
-        className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-3"
+        className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-3"
       >
-        <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+        <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
           <div>
-            <h2 className="text-base font-semibold text-[#1C1B18]">
+            <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               6. Siaran Notifikasi Jadwal Real-Time
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B675F]">
+            <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
               Notifikasi langsung muncul di layar seluruh siswa yang sedang membuka portal.
             </p>
           </div>
           {notifSent && (
-            <span className="text-xs font-medium text-emerald-700">
+            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
               Siaran terkirim ke seluruh klien!
             </span>
           )}
@@ -979,12 +979,12 @@ export function AdminModuleManager({
             value={notifTitle}
             onChange={(e) => setNotifTitle(e.target.value)}
             placeholder="Contoh: Perubahan Ruang Pembinaan Olimpiade"
-            className="rounded-md border border-[#D6D3CB] px-3 py-2 text-sm sm:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm sm:col-span-2"
           />
           <select
             value={notifTarget}
             onChange={(e) => setNotifTarget(e.target.value)}
-            className="rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
           >
             <option value="Semua Siswa">Semua Siswa</option>
             <option value="Orang Tua & Staf">Orang Tua & Staf</option>
@@ -997,7 +997,7 @@ export function AdminModuleManager({
           value={notifMsg}
           onChange={(e) => setNotifMsg(e.target.value)}
           placeholder="Tulis pengumuman jadwal lengkap beserta waktu dan tempat..."
-          className="w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+          className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
         />
         <div className="flex justify-end">
           <button

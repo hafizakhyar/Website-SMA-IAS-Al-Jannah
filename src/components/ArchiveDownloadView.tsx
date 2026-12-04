@@ -890,15 +890,15 @@ export function ArchiveDownloadView({
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] pb-5 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium text-[#6B675F]">
+          <p className="text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
             Pusat Arsip Digital · Unggah Dokumen, Pratinjau Google Drive &amp; Sinkronisasi Firebase
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] sm:text-3xl">
+          <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
             Unduh Arsip Sekolah
           </h1>
-          <p className="mt-1 text-sm text-[#4A4740]">
+          <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
             Cari, pratinjau surat dari Google Drive atau berkas unggahan, sunting arsip,
             dan ekspor data sekolah berdasarkan kata kunci serta periode tahun ajaran.
           </p>
@@ -921,7 +921,7 @@ export function ArchiveDownloadView({
             <button
               type="button"
               onClick={() => (showDocForm ? setShowDocForm(false) : openNewDocForm())}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               {showDocForm && !editingDocId ? 'Tutup Form' : 'Unggah Galeri Dokumen & Arsip'}
@@ -931,7 +931,7 @@ export function ArchiveDownloadView({
             type="button"
             disabled={filteredRows.length === 0}
             onClick={() => downloadUnifiedArchive(filteredRows, exportFormat, keyword)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-40 whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             Unduh Hasil Filter ({filteredRows.length})
@@ -942,17 +942,17 @@ export function ArchiveDownloadView({
       {/* Connected Storage & Google Drive Integration Bar */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Google Drive Access Card */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3">
+        <div className="flex flex-col justify-between rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 rounded-md bg-[#F4F3F0] p-2 text-[#1C1B18]">
+              <div className="mt-0.5 rounded-md bg-[#F4F3F0] dark:bg-[#252420] p-2 text-[#1C1B18] dark:text-[#F3F2EE]">
                 <HardDrive className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-[#1C1B18]">
+                <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Akses Google Drive (Pratinjau &amp; Simpan Surat)
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   {driveToken && firebaseUser
                     ? `Terhubung sebagai ${firebaseUser.displayName || firebaseUser.email}`
                     : 'Masuk dengan akun Google Anda untuk melihat pratinjau surat di Google Drive atau mengunggah surat.'}
@@ -963,7 +963,7 @@ export function ArchiveDownloadView({
               <button
                 type="button"
                 onClick={handleGoogleLogout}
-                className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-3 w-3" />
                 Keluar
@@ -989,7 +989,7 @@ export function ArchiveDownloadView({
                       loadDriveFiles(driveToken);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#33312C] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
                   {drivePanelOpen ? 'Sembunyikan Jelajah Drive' : 'Jelajahi Surat di Google Drive'}
@@ -998,7 +998,7 @@ export function ArchiveDownloadView({
                   type="button"
                   onClick={() => loadDriveFiles(driveToken)}
                   disabled={loadingDrive}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loadingDrive ? 'animate-spin' : ''}`} />
                   Muat Daftar Drive
@@ -1007,32 +1007,32 @@ export function ArchiveDownloadView({
             )}
           </div>
           {driveError && (
-            <p className="rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <p className="rounded-md bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
               {driveError}
             </p>
           )}
         </div>
 
         {/* Firebase Firestore Cloud Storage Sync Card */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3">
+        <div className="flex flex-col justify-between rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 rounded-md bg-[#F4F3F0] p-2 text-[#1C1B18]">
+              <div className="mt-0.5 rounded-md bg-[#F4F3F0] dark:bg-[#252420] p-2 text-[#1C1B18] dark:text-[#F3F2EE]">
                 <Cloud className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-[#1C1B18]">
+                <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Penyimpanan Cloud Firebase Firestore (Arsip &amp; Galeri Dokumen)
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Proyek <span className="font-mono">{firebaseProjectId}</span> · Status:{' '}
                   <span
                     className={`font-semibold ${
                       firestoreConn === 'connected'
-                        ? 'text-emerald-700'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : firestoreConn === 'checking'
-                        ? 'text-[#6B675F]'
-                        : 'text-amber-700'
+                        ? 'text-[#6B675F] dark:text-[#A09C92]'
+                        : 'text-amber-700 dark:text-amber-400'
                     }`}
                   >
                     {firestoreConn === 'connected'
@@ -1050,7 +1050,7 @@ export function ArchiveDownloadView({
               <button
                 type="button"
                 onClick={handleGoogleLogout}
-                className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-1 text-[11px] font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-3 w-3" />
                 Keluar
@@ -1065,12 +1065,12 @@ export function ArchiveDownloadView({
                   type="button"
                   onClick={handleSyncCatalogToFirebase}
                   disabled={syncingFirebase}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715] disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {syncingFirebase ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-teal-700" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
                   )}
                   Sinkronkan Arsip ke Firebase
                 </button>
@@ -1078,7 +1078,7 @@ export function ArchiveDownloadView({
                   type="button"
                   onClick={() => handlePullFromFirebase()}
                   disabled={syncingFirebase}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${syncingFirebase ? 'animate-spin' : ''}`} />
                   Muat dari Firebase
@@ -1093,7 +1093,7 @@ export function ArchiveDownloadView({
             )}
           </div>
           {firebaseMsg && (
-            <p className="rounded-md bg-teal-50 px-3 py-2 text-xs text-teal-800">
+            <p className="rounded-md bg-teal-50 dark:bg-teal-950/45 px-3 py-2 text-xs text-teal-800 dark:text-teal-300">
               {firebaseMsg}
             </p>
           )}
@@ -1102,20 +1102,20 @@ export function ArchiveDownloadView({
 
       {/* Google Drive Letter Explorer Panel */}
       {drivePanelOpen && driveToken && (
-        <div className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4">
-          <div className="flex flex-col justify-between gap-3 border-b border-[#E7E5E0] pb-3 sm:flex-row sm:items-center">
+        <div className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4">
+          <div className="flex flex-col justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3 sm:flex-row sm:items-center">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 Jelajah Surat &amp; Dokumen Google Drive
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Klik Pratinjau Surat untuk membaca isi dokumen langsung dari Google Drive Anda.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setDrivePanelOpen(false)}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18] self-start sm:self-auto"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] self-start sm:self-auto"
             >
               Tutup Panel Drive
             </button>
@@ -1123,7 +1123,7 @@ export function ArchiveDownloadView({
 
           <div className="grid gap-3 sm:grid-cols-12">
             <div className="relative sm:col-span-6">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
               <input
                 type="text"
                 value={driveSearch}
@@ -1135,7 +1135,7 @@ export function ArchiveDownloadView({
                   }
                 }}
                 placeholder="Cari nama surat di Google Drive..."
-                className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-xs text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-xs text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
               />
             </div>
             <div className="sm:col-span-3">
@@ -1147,7 +1147,7 @@ export function ArchiveDownloadView({
                   setDriveMimeFilter(val);
                   loadDriveFiles(driveToken, driveSearch, val);
                 }}
-                className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs text-[#1C1B18]"
+                className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs text-[#1C1B18] dark:text-[#F3F2EE]"
               >
                 <option value="semua">Semua Tipe Berkas</option>
                 <option value="docs">Google Docs &amp; Word</option>
@@ -1160,46 +1160,46 @@ export function ArchiveDownloadView({
                 type="button"
                 onClick={() => loadDriveFiles(driveToken, driveSearch, driveMimeFilter)}
                 disabled={loadingDrive}
-                className="w-full rounded-md bg-[#1C1B18] px-3 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                className="w-full rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
               >
                 {loadingDrive ? 'Memuat...' : 'Cari di Drive'}
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[#E7E5E0]">
+          <div className="overflow-x-auto rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27]">
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] font-semibold text-[#4A4740]">
+                <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                   <th className="px-3.5 py-2.5">Nama Berkas / Surat</th>
                   <th className="px-3.5 py-2.5">Tipe</th>
                   <th className="px-3.5 py-2.5">Diperbarui</th>
                   <th className="px-3.5 py-2.5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E5E0]">
+              <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                 {loadingDrive ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-[#6B675F]">
+                    <td colSpan={4} className="px-4 py-8 text-center text-[#6B675F] dark:text-[#A09C92]">
                       Memuat daftar berkas dari Google Drive...
                     </td>
                   </tr>
                 ) : driveFiles.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-[#6B675F]">
+                    <td colSpan={4} className="px-4 py-8 text-center text-[#6B675F] dark:text-[#A09C92]">
                       Tidak ada berkas yang cocok di Google Drive.
                     </td>
                   </tr>
                 ) : (
                   driveFiles.map((file) => (
-                    <tr key={file.id} className="hover:bg-[#FAF9F7]">
-                      <td className="px-3.5 py-2.5 font-medium text-[#1C1B18]">
+                    <tr key={file.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                      <td className="px-3.5 py-2.5 font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                         {file.name}
                       </td>
-                      <td className="px-3.5 py-2.5 text-[#4A4740] whitespace-nowrap">
+                      <td className="px-3.5 py-2.5 text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap">
                         {formatDriveMimeLabel(file.mimeType)}
                       </td>
-                      <td className="px-3.5 py-2.5 font-mono text-[#6B675F] tabular-nums whitespace-nowrap">
+                      <td className="px-3.5 py-2.5 font-mono text-[#6B675F] dark:text-[#A09C92] tabular-nums whitespace-nowrap">
                         {file.modifiedTime ? formatTanggal(file.modifiedTime.slice(0, 10), true) : '-'}
                       </td>
                       <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
@@ -1207,7 +1207,7 @@ export function ArchiveDownloadView({
                           <button
                             type="button"
                             onClick={() => openDriveLetterPreview(file)}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715]"
                           >
                             <Eye className="h-3 w-3" />
                             Pratinjau Surat
@@ -1236,16 +1236,16 @@ export function ArchiveDownloadView({
       {canInputFormats && showDocForm && (
         <form
           onSubmit={handleSaveArchiveForm}
-          className="rounded-xl border border-[#D6D3CB] bg-white p-5 space-y-4"
+          className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-[#E7E5E0] pb-3">
+          <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1B18]">
+              <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {editingDocId
                   ? 'Sunting Dokumen Arsip & Galeri'
                   : `Unggah Galeri Dokumen & Arsip Sekolah (${selectedPeriod.tahunAjaran} - ${selectedPeriod.semester})`}
               </h2>
-              <p className="text-xs text-[#6B675F]">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Unggah berkas PDF, Word, teks, atau foto pindai dokumen untuk ditampilkan di Galeri Dokumen dan disimpan ke Firebase.
               </p>
             </div>
@@ -1255,7 +1255,7 @@ export function ArchiveDownloadView({
                 setShowDocForm(false);
                 setEditingDocId(null);
               }}
-              className="text-xs text-[#6B675F] hover:text-[#1C1B18]"
+              className="text-xs text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
             >
               Tutup
             </button>
@@ -1263,15 +1263,15 @@ export function ArchiveDownloadView({
 
           {/* File & Gallery Scan Thumbnail Dropzones */}
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-4 space-y-2.5">
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-2.5">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
-                  <Upload className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740]" />
+                  <Upload className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740] dark:text-[#D5D2CA]" />
                   <div>
-                    <p className="text-xs font-semibold text-[#1C1B18]">
+                    <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                       Unggah Berkas Dokumen / Surat Resmi
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                    <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                       PDF, DOC/DOCX, TXT, CSV, atau gambar pindai (PNG/JPG, maks. 10 MB).
                     </p>
                   </div>
@@ -1288,7 +1288,7 @@ export function ArchiveDownloadView({
                     type="button"
                     disabled={uploadingFile}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                   >
                     {uploadingFile ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1312,7 +1312,7 @@ export function ArchiveDownloadView({
                           description: docForm.ringkasan,
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-md border border-teal-700/30 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100 whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-teal-700/30 bg-teal-50 dark:bg-teal-950/45 px-3 py-1.5 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-950/75 whitespace-nowrap shrink-0"
                     >
                       <HardDrive className="h-3.5 w-3.5" />
                       Simpan ke Drive
@@ -1321,21 +1321,21 @@ export function ArchiveDownloadView({
                 </div>
               </div>
               {docForm.fileName && (
-                <p className="rounded-md bg-teal-50/70 px-3 py-1.5 font-mono text-xs text-teal-800">
+                <p className="rounded-md bg-teal-50/70 dark:bg-teal-950/45 px-3 py-1.5 font-mono text-xs text-teal-800 dark:text-teal-300">
                   Berkas terlampir: {docForm.fileName} ({docForm.ukuranLabel || 'terunggah'})
                 </p>
               )}
             </div>
 
-            <div className="rounded-lg border border-dashed border-[#C7C2B6] bg-[#FAF9F7] p-4 space-y-2.5">
+            <div className="rounded-lg border border-dashed border-[#C7C2B6] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] p-4 space-y-2.5">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-2.5">
-                  <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740]" />
+                  <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740] dark:text-[#D5D2CA]" />
                   <div>
-                    <p className="text-xs font-semibold text-[#1C1B18]">
+                    <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                       Gambar Sampul / Scan Galeri Dokumen (Opsional)
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6B675F]">
+                    <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                       Tampil di kartu Galeri Dokumen &amp; otomatis tersimpan online di Firebase.
                     </p>
                   </div>
@@ -1351,7 +1351,7 @@ export function ArchiveDownloadView({
                   type="button"
                   disabled={uploadingPreviewImg}
                   onClick={() => previewImgInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
                 >
                   {uploadingPreviewImg ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1362,22 +1362,22 @@ export function ArchiveDownloadView({
                 </button>
               </div>
               {docForm.previewImageUrl && (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-[#E7E5E0] bg-white p-2">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <img
                       src={docForm.previewImageUrl}
                       alt="Pratinjau galeri dokumen"
                       referrerPolicy="no-referrer"
-                      className="h-11 w-16 rounded object-cover border border-[#E7E5E0]"
+                      className="h-11 w-16 rounded object-cover border border-[#E7E5E0] dark:border-[#2C2B27]"
                     />
-                    <span className="truncate text-[11px] font-medium text-[#1C1B18]">
+                    <span className="truncate text-[11px] font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
                       Gambar galeri dokumen siap simpan cloud
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setDocForm((prev) => ({ ...prev, previewImageUrl: '' }))}
-                    className="text-[11px] font-medium text-rose-700 hover:underline whitespace-nowrap shrink-0"
+                    className="text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:underline whitespace-nowrap shrink-0"
                   >
                     Hapus
                   </button>
@@ -1387,39 +1387,39 @@ export function ArchiveDownloadView({
           </div>
 
           {uploadError && (
-            <p className="text-xs font-medium text-rose-700">{uploadError}</p>
+            <p className="text-xs font-medium text-rose-700 dark:text-rose-400">{uploadError}</p>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Nomor / Kode</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Nomor / Kode</label>
               <input
                 type="text"
                 value={docForm.kode}
                 onChange={(e) => setDocForm({ ...docForm, kode: e.target.value })}
                 placeholder="SE-430/2026"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">Judul Dokumen</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Judul Dokumen</label>
               <input
                 type="text"
                 required
                 value={docForm.judul}
                 onChange={(e) => setDocForm({ ...docForm, judul: e.target.value })}
                 placeholder="Contoh: Pengumuman Pembagian Rapor & Libur Semester"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Kategori</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Kategori</label>
               <select
                 value={docForm.kategori}
                 onChange={(e) =>
                   setDocForm({ ...docForm, kategori: e.target.value as ArchiveCategory })
                 }
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               >
                 {DOC_CATEGORIES.filter((c) => c !== 'Semua').map((c) => (
                   <option key={c} value={c}>
@@ -1429,25 +1429,25 @@ export function ArchiveDownloadView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Tanggal Terbit</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Tanggal Terbit</label>
               <input
                 type="date"
                 value={docForm.tanggalTerbit}
                 onChange={(e) => setDocForm({ ...docForm, tanggalTerbit: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 font-mono text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#6B675F]">Penerbit / Unit</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Penerbit / Unit</label>
               <input
                 type="text"
                 value={docForm.penerbit}
                 onChange={(e) => setDocForm({ ...docForm, penerbit: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Kata Kunci (pisahkan koma)
               </label>
               <input
@@ -1455,22 +1455,22 @@ export function ArchiveDownloadView({
                 value={docForm.kataKunciText}
                 onChange={(e) => setDocForm({ ...docForm, kataKunciText: e.target.value })}
                 placeholder="rapor, orang tua, libur semester"
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-4">
-              <label className="block text-xs font-medium text-[#6B675F]">Ringkasan</label>
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">Ringkasan</label>
               <input
                 type="text"
                 required
                 value={docForm.ringkasan}
                 onChange={(e) => setDocForm({ ...docForm, ringkasan: e.target.value })}
                 placeholder="Deskripsi singkat isi dokumen arsip..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-4">
-              <label className="block text-xs font-medium text-[#6B675F]">
+              <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                 Isi Lengkap Dokumen / Catatan Surat
               </label>
               <textarea
@@ -1478,24 +1478,24 @@ export function ArchiveDownloadView({
                 value={docForm.isiDokumen}
                 onChange={(e) => setDocForm({ ...docForm, isiDokumen: e.target.value })}
                 placeholder="Tulis isi surat edaran atau laporan lengkap..."
-                className="mt-1 w-full rounded-md border border-[#D6D3CB] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E0] pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
             {firebaseUser ? (
-              <label className="inline-flex items-center gap-2 text-xs text-[#4A4740]">
+              <label className="inline-flex items-center gap-2 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                 <input
                   type="checkbox"
                   checked={syncToFirebaseOnSave}
                   onChange={(e) => setSyncToFirebaseOnSave(e.target.checked)}
-                  className="rounded border-[#D6D3CB]"
+                  className="rounded border-[#D6D3CB] dark:border-[#3A3833]"
                 />
                 Sinkronkan metadata arsip ke Firebase Firestore
               </label>
             ) : (
-              <span className="text-xs text-[#6B675F]">
+              <span className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Tersimpan di penyimpanan portal lokal
               </span>
             )}
@@ -1506,14 +1506,14 @@ export function ArchiveDownloadView({
                   setShowDocForm(false);
                   setEditingDocId(null);
                 }}
-                className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingDoc}
-                className="rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
               >
                 {savingDoc
                   ? 'Menyimpan...'
@@ -1527,16 +1527,16 @@ export function ArchiveDownloadView({
       )}
 
       {/* Keyword & Filter Builder Panel */}
-      <div className="rounded-xl border border-[#E7E5E0] bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-4">
         <div className="grid gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="Ketik kata kunci arsip (misal: ASAS, PORAK, rapor, MPLS)..."
-              className="w-full rounded-md border border-[#D6D3CB] bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm text-[#1C1B18] focus:border-[#1C1B18] focus:bg-white focus:outline-none"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
             />
           </div>
 
@@ -1545,7 +1545,7 @@ export function ArchiveDownloadView({
               aria-label="Filter Sumber Arsip"
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value as SourceFilter)}
-              className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               {SOURCE_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -1560,7 +1560,7 @@ export function ArchiveDownloadView({
               aria-label="Filter Periode Tahun Ajaran"
               value={periodScope}
               onChange={(e) => setPeriodScope(e.target.value)}
-              className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               <option value="semua">Semua Tahun Ajaran</option>
               <option value="aktif_terpilih">
@@ -1579,7 +1579,7 @@ export function ArchiveDownloadView({
               aria-label="Format File Unduhan"
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value as 'csv' | 'json' | 'txt')}
-              className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18]"
+              className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]"
             >
               <option value="csv">Format: CSV (Excel)</option>
               <option value="txt">Format: Teks (.txt)</option>
@@ -1589,9 +1589,9 @@ export function ArchiveDownloadView({
         </div>
 
         {/* Quick Keyword Shortcuts & Document Category Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E0] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-[#6B675F]">Kata kunci cepat:</span>
+            <span className="text-xs text-[#6B675F] dark:text-[#A09C92]">Kata kunci cepat:</span>
             {QUICK_KEYWORDS.map((kw) => (
               <button
                 key={kw}
@@ -1599,8 +1599,8 @@ export function ArchiveDownloadView({
                 onClick={() => setKeyword(keyword === kw ? '' : kw)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   keyword.toLowerCase() === kw.toLowerCase()
-                    ? 'bg-[#1C1B18] text-white'
-                    : 'bg-[#F4F3F0] text-[#4A4740] hover:bg-[#E7E5E0]'
+                    ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                    : 'bg-[#F4F3F0] dark:bg-[#252420] text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#E7E5E0] dark:hover:bg-[#32302B]'
                 }`}
               >
                 {kw}
@@ -1614,7 +1614,7 @@ export function ArchiveDownloadView({
             onChange={(e) =>
               setDocCategoryFilter(e.target.value as 'Semua' | ArchiveCategory)
             }
-            className="rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs text-[#1C1B18]"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs text-[#1C1B18] dark:text-[#F3F2EE]"
           >
             {DOC_CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -1629,22 +1629,22 @@ export function ArchiveDownloadView({
       <div className="space-y-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-base font-semibold text-[#1C1B18]">
+            <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Tabel Dokumen &amp; Arsip Resmi Sekolah ({filteredDocs.length})
             </h2>
-            <p className="text-xs text-[#6B675F]">
+            <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
               Daftar dokumen surat edaran, unggahan galeri dokumen, dan berkas arsip siap unduh sesuai filter.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-[#E7E5E0] bg-[#F4F3F0] p-1">
+            <div className="inline-flex rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] p-1">
               <button
                 type="button"
                 onClick={() => setDocViewMode('tabel')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   docViewMode === 'tabel'
-                    ? 'bg-white text-[#1C1B18] shadow-sm'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
@@ -1655,8 +1655,8 @@ export function ArchiveDownloadView({
                 onClick={() => setDocViewMode('galeri')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   docViewMode === 'galeri'
-                    ? 'bg-white text-[#1C1B18] shadow-sm'
-                    : 'text-[#6B675F] hover:text-[#1C1B18]'
+                    ? 'bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE] shadow-sm'
+                    : 'text-[#6B675F] dark:text-[#A09C92] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
@@ -1667,7 +1667,7 @@ export function ArchiveDownloadView({
               <button
                 type="button"
                 onClick={() => openNewDocForm()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Unggah Dokumen
@@ -1677,10 +1677,10 @@ export function ArchiveDownloadView({
         </div>
 
         {docViewMode === 'tabel' ? (
-          <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white">
+          <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
             <table className="w-full min-w-[920px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+                <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                   <th className="px-4 py-3">Kode</th>
                   <th className="px-4 py-3">Dokumen &amp; Ringkasan</th>
                   <th className="px-4 py-3">Kategori</th>
@@ -1689,10 +1689,10 @@ export function ArchiveDownloadView({
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E5E0]">
+              <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
                 {filteredDocs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#6B675F]">
+                    <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
                       Tidak ada dokumen resmi yang cocok dengan kata kunci atau filter saat ini.
                     </td>
                   </tr>
@@ -1708,8 +1708,8 @@ export function ArchiveDownloadView({
                       doc.sourceStorage === 'firebase' ||
                       doc.sourceStorage === 'hybrid';
                     return (
-                      <tr key={doc.id} className="hover:bg-[#FAF9F7] align-top">
-                        <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] whitespace-nowrap">
+                      <tr key={doc.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] align-top">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] whitespace-nowrap">
                           {doc.kode}
                         </td>
                         <td className="px-4 py-3">
@@ -1718,7 +1718,7 @@ export function ArchiveDownloadView({
                               <button
                                 type="button"
                                 onClick={() => openPortalDocDrivePreview(doc)}
-                                className="h-11 w-14 shrink-0 overflow-hidden rounded border border-[#E7E5E0] bg-[#FAF9F7]"
+                                className="h-11 w-14 shrink-0 overflow-hidden rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714]"
                                 title="Lihat pratinjau dokumen"
                               >
                                 <img
@@ -1733,50 +1733,50 @@ export function ArchiveDownloadView({
                               <button
                                 type="button"
                                 onClick={() => openPortalDocDrivePreview(doc)}
-                                className="text-left text-sm font-semibold text-[#1C1B18] hover:underline"
+                                className="text-left text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:underline"
                               >
                                 {doc.judul}
                               </button>
-                              <p className="mt-0.5 line-clamp-2 text-xs text-[#4A4740]">
+                              <p className="mt-0.5 line-clamp-2 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                                 {doc.ringkasan}
                               </p>
-                              <p className="mt-1 text-[11px] text-[#6B675F]">
+                              <p className="mt-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                                 Penerbit: {doc.penerbit}
                               </p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-xs font-medium text-[#4A4740] whitespace-nowrap">
+                        <td className="px-4 py-3 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap">
                           {doc.kategori}
                         </td>
-                        <td className="px-4 py-3 text-xs text-[#4A4740] whitespace-nowrap">
+                        <td className="px-4 py-3 text-xs text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap">
                           <p className="font-mono">
                             {doc.tahunAjaran} · {doc.semester}
                           </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                          <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                             {formatTanggal(doc.tanggalTerbit, true)}
                           </p>
                         </td>
                         <td className="px-4 py-3 text-xs whitespace-nowrap">
                           <div className="space-y-1">
                             {doc.fileName ? (
-                              <p className="font-mono text-[11px] text-[#1C1B18]">
+                              <p className="font-mono text-[11px] text-[#1C1B18] dark:text-[#F3F2EE]">
                                 {doc.fileName} {doc.ukuranLabel ? `(${doc.ukuranLabel})` : ''}
                               </p>
                             ) : (
-                              <p className="text-[11px] text-[#6B675F]">
+                              <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                                 {doc.ukuranLabel || 'Dokumen Teks'}
                               </p>
                             )}
                             <div className="flex flex-wrap items-center gap-2">
                               {isCloudSynced && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                                   <Cloud className="h-3 w-3" />
                                   Firebase
                                 </span>
                               )}
                               {doc.driveFileId && (
-                                <span className="text-[11px] font-medium text-teal-700">
+                                <span className="text-[11px] font-medium text-teal-700 dark:text-teal-400">
                                   Google Drive
                                 </span>
                               )}
@@ -1788,7 +1788,7 @@ export function ArchiveDownloadView({
                             <button
                               type="button"
                               onClick={() => openPortalDocDrivePreview(doc)}
-                              className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap"
                             >
                               <Eye className="h-3 w-3" />
                               Pratinjau
@@ -1797,7 +1797,7 @@ export function ArchiveDownloadView({
                               <a
                                 href={doc.fileDownloadUrl}
                                 download={doc.fileName || true}
-                                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715] whitespace-nowrap"
                               >
                                 <Download className="h-3 w-3" />
                                 Unduh
@@ -1806,7 +1806,7 @@ export function ArchiveDownloadView({
                               <button
                                 type="button"
                                 onClick={() => downloadSingleArchiveDoc(doc)}
-                                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715] whitespace-nowrap"
                               >
                                 <Download className="h-3 w-3" />
                                 Unduh
@@ -1817,7 +1817,7 @@ export function ArchiveDownloadView({
                                 <button
                                   type="button"
                                   onClick={() => openEditDocForm(doc)}
-                                  className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                                  className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                                   title="Sunting dokumen"
                                   aria-label={`Sunting ${doc.judul}`}
                                 >
@@ -1826,7 +1826,7 @@ export function ArchiveDownloadView({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteArchiveDoc(doc)}
-                                  className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                                  className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                   title="Hapus dokumen"
                                   aria-label={`Hapus ${doc.judul}`}
                                 >
@@ -1864,12 +1864,12 @@ export function ArchiveDownloadView({
               return (
                 <article
                   key={doc.id}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] bg-white transition-colors hover:border-[#C9C5BA]"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] transition-colors hover:border-[#C9C5BA] dark:hover:border-[#4A4740]"
                 >
                   <button
                     type="button"
                     onClick={() => openPortalDocDrivePreview(doc)}
-                    className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#E7E5E0] bg-[#FAF9F7] text-left"
+                    className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-left"
                   >
                     {visualUrl ? (
                       <img
@@ -1881,23 +1881,23 @@ export function ArchiveDownloadView({
                     ) : (
                       <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#FAF9F7] to-[#F1EFEA] p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-semibold text-[#1C1B18]">
+                          <span className="font-mono text-[11px] font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {doc.kode}
                           </span>
-                          <span className="rounded border border-[#D6D3CB] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4A4740]">
+                          <span className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                             {formatBadge}
                           </span>
                         </div>
                         <div className="space-y-1.5">
-                          <div className="flex items-center gap-1.5 text-[11px] font-medium text-teal-700">
+                          <div className="flex items-center gap-1.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">
                             <FileText className="h-3.5 w-3.5" />
                             <span>{doc.kategori}</span>
                           </div>
-                          <p className="line-clamp-3 text-xs leading-relaxed text-[#4A4740]">
+                          <p className="line-clamp-3 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                             {doc.isiDokumen || doc.ringkasan}
                           </p>
                         </div>
-                        <p className="font-mono text-[10px] text-[#6B675F]">
+                        <p className="font-mono text-[10px] text-[#6B675F] dark:text-[#A09C92]">
                           {doc.penerbit} · {doc.ukuranLabel || 'Arsip Resmi'}
                         </p>
                       </div>
@@ -1906,16 +1906,16 @@ export function ArchiveDownloadView({
 
                   <div className="flex flex-1 flex-col justify-between p-4">
                     <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B675F]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                         <span>
-                          <span className="font-mono font-semibold text-[#1C1B18]">
+                          <span className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                             {doc.kode}
                           </span>
                           <span className="mx-1.5" aria-hidden="true">·</span>
                           <span>{doc.kategori}</span>
                         </span>
                         {isCloudSynced && (
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                             <Cloud className="h-3 w-3" />
                             Firebase
                           </span>
@@ -1924,24 +1924,24 @@ export function ArchiveDownloadView({
                       <button
                         type="button"
                         onClick={() => openPortalDocDrivePreview(doc)}
-                        className="mt-1.5 text-left text-sm font-semibold text-[#1C1B18] hover:underline"
+                        className="mt-1.5 text-left text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE] hover:underline"
                       >
                         {doc.judul}
                       </button>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4740]">
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
                         {doc.ringkasan}
                       </p>
-                      <p className="mt-2 text-[11px] text-[#6B675F]">
+                      <p className="mt-2 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                         {formatTanggal(doc.tanggalTerbit, true)} · TA {doc.tahunAjaran} (
                         {doc.semester})
                       </p>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
                       <button
                         type="button"
                         onClick={() => openPortalDocDrivePreview(doc)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#4A4740] hover:text-[#1C1B18] whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE] whitespace-nowrap"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Pratinjau
@@ -1951,7 +1951,7 @@ export function ArchiveDownloadView({
                           <a
                             href={doc.fileDownloadUrl}
                             download={doc.fileName || true}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715] whitespace-nowrap"
                           >
                             <Download className="h-3 w-3" />
                             Unduh
@@ -1960,7 +1960,7 @@ export function ArchiveDownloadView({
                           <button
                             type="button"
                             onClick={() => downloadSingleArchiveDoc(doc)}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-2.5 py-1 text-xs font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-white whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#1C1B18] dark:hover:bg-[#F3F2EE] hover:text-white dark:hover:text-[#181715] whitespace-nowrap"
                           >
                             <Download className="h-3 w-3" />
                             Unduh
@@ -1971,7 +1971,7 @@ export function ArchiveDownloadView({
                             <button
                               type="button"
                               onClick={() => openEditDocForm(doc)}
-                              className="rounded p-1.5 text-[#4A4740] hover:bg-[#F4F3F0] hover:text-[#1C1B18]"
+                              className="rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] hover:text-[#1C1B18] dark:hover:text-[#F3F2EE]"
                               title="Sunting dokumen"
                               aria-label={`Sunting ${doc.judul}`}
                             >
@@ -1980,7 +1980,7 @@ export function ArchiveDownloadView({
                             <button
                               type="button"
                               onClick={() => handleDeleteArchiveDoc(doc)}
-                              className="rounded p-1.5 text-rose-700 hover:bg-rose-50"
+                              className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                               title="Hapus dokumen"
                               aria-label={`Hapus ${doc.judul}`}
                             >
@@ -2001,24 +2001,24 @@ export function ArchiveDownloadView({
       {/* Unified Filtered Results Preview Table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#1C1B18]">
+          <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
             Pratinjau Data Arsip Terfilter ({filteredRows.length} entri)
           </h2>
           {keyword && (
             <button
               type="button"
               onClick={() => setKeyword('')}
-              className="text-xs font-medium text-teal-700 hover:underline"
+              className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
             >
               Hapus kata kunci &quot;{keyword}&quot;
             </button>
           )}
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] bg-white">
+        <div className="overflow-x-auto rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]">
           <table className="w-full min-w-[840px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E7E5E0] bg-[#F4F3F0] text-xs font-semibold text-[#4A4740]">
+              <tr className="border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-[#F4F3F0] dark:bg-[#252420] text-xs font-semibold text-[#4A4740] dark:text-[#D5D2CA]">
                 <th className="px-4 py-3">Sumber Data</th>
                 <th className="px-4 py-3">Kode</th>
                 <th className="px-4 py-3">Judul / Nama Entri</th>
@@ -2027,33 +2027,33 @@ export function ArchiveDownloadView({
                 <th className="px-4 py-3">Ringkasan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5E0]">
+            <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#2C2B27]">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#6B675F]">
+                  <td colSpan={6} className="px-4 py-12 text-center text-sm text-[#6B675F] dark:text-[#A09C92]">
                     Tidak ditemukan arsip yang cocok dengan kata kunci atau filter Anda.
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#FAF9F7]">
-                    <td className="px-4 py-3 text-xs font-medium text-teal-700 whitespace-nowrap">
+                  <tr key={row.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                    <td className="px-4 py-3 text-xs font-medium text-teal-700 dark:text-teal-400 whitespace-nowrap">
                       {row.sumber}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#6B675F] whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-xs text-[#6B675F] dark:text-[#A09C92] whitespace-nowrap">
                       {row.kode}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-[#1C1B18]">{row.judul}</p>
-                      <p className="mt-0.5 text-[11px] text-[#6B675F]">{row.kategori}</p>
+                      <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{row.judul}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{row.kategori}</p>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#4A4740] whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] whitespace-nowrap">
                       {row.tahunAjaran} · {row.semester}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#4A4740] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-xs text-[#4A4740] dark:text-[#D5D2CA] tabular-nums whitespace-nowrap">
                       {row.tanggal}
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#4A4740] max-w-xs truncate">
+                    <td className="px-4 py-3 text-xs text-[#4A4740] dark:text-[#D5D2CA] max-w-xs truncate">
                       {row.ringkasan}
                     </td>
                   </tr>
@@ -2072,21 +2072,21 @@ export function ArchiveDownloadView({
             onClick={() => setPreviewDoc(null)}
             aria-hidden="true"
           />
-          <div className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl border border-[#E7E5E0] bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-[#E7E5E0] pb-3">
+          <div className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
               <div>
-                <p className="font-mono text-xs text-[#6B675F]">
+                <p className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92]">
                   {previewDoc.kode} · {previewDoc.kategori} · TA {previewDoc.tahunAjaran} (
                   {previewDoc.semester})
                 </p>
-                <h3 className="mt-1 font-serif text-xl font-bold text-[#1C1B18]">
+                <h3 className="mt-1 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {previewDoc.judul}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewDoc(null)}
-                className="rounded p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 aria-label="Tutup pratinjau"
               >
                 <X className="h-4 w-4" />
@@ -2094,14 +2094,14 @@ export function ArchiveDownloadView({
             </div>
 
             {/* Preview Tabs */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-[#E7E5E0] pb-2">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2">
               <button
                 type="button"
                 onClick={() => setPreviewTab('konten')}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                   previewTab === 'konten'
-                    ? 'bg-[#1C1B18] text-white'
-                    : 'bg-[#F4F3F0] text-[#4A4740] hover:bg-[#E7E5E0]'
+                    ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                    : 'bg-[#F4F3F0] dark:bg-[#252420] text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#E7E5E0] dark:hover:bg-[#32302B]'
                 }`}
               >
                 Teks Surat
@@ -2113,8 +2113,8 @@ export function ArchiveDownloadView({
                   onClick={() => setPreviewTab('berkas')}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                     previewTab === 'berkas'
-                      ? 'bg-[#1C1B18] text-white'
-                      : 'bg-[#F4F3F0] text-[#4A4740] hover:bg-[#E7E5E0]'
+                      ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                      : 'bg-[#F4F3F0] dark:bg-[#252420] text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#E7E5E0] dark:hover:bg-[#32302B]'
                   }`}
                 >
                   Pratinjau Gambar / Berkas ({previewDoc.fileName || 'Lampiran'})
@@ -2126,8 +2126,8 @@ export function ArchiveDownloadView({
                   onClick={() => setPreviewTab('drive')}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                     previewTab === 'drive'
-                      ? 'bg-[#1C1B18] text-white'
-                      : 'bg-[#F4F3F0] text-[#4A4740] hover:bg-[#E7E5E0]'
+                      ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                      : 'bg-[#F4F3F0] dark:bg-[#252420] text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#E7E5E0] dark:hover:bg-[#32302B]'
                   }`}
                 >
                   Pratinjau Google Drive
@@ -2137,8 +2137,8 @@ export function ArchiveDownloadView({
 
             <div className="flex-1 overflow-y-auto">
               {previewTab === 'konten' && (
-                <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 text-sm leading-relaxed text-[#1C1B18] space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-medium text-[#6B675F]">
+                <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 text-sm leading-relaxed text-[#1C1B18] dark:text-[#F3F2EE] space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
                     <FileText className="h-3.5 w-3.5" />
                     <span>
                       Diterbitkan {formatTanggal(previewDoc.tanggalTerbit, false)} oleh{' '}
@@ -2152,7 +2152,7 @@ export function ArchiveDownloadView({
               {previewTab === 'berkas' &&
                 (isSafeUrl(previewDoc.fileDownloadUrl) ||
                   isSafeGalleryUrl(previewDoc.previewImageUrl)) && (
-                  <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3 space-y-3">
+                  <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 space-y-3">
                     {isSafeGalleryUrl(previewDoc.previewImageUrl) && (
                       <img
                         src={previewDoc.previewImageUrl}
@@ -2177,14 +2177,14 @@ export function ArchiveDownloadView({
                         <iframe
                           title={previewDoc.fileName || previewDoc.judul}
                           src={previewDoc.fileDownloadUrl}
-                          className="h-[55vh] w-full rounded border border-[#E7E5E0] bg-white"
+                          className="h-[55vh] w-full rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]"
                         />
                       )}
                     {isSafeUrl(previewDoc.fileDownloadUrl) &&
                       !previewDoc.mimeType?.startsWith('image/') &&
                       previewDoc.mimeType !== 'application/pdf' &&
                       !previewDoc.mimeType?.startsWith('text/') && (
-                        <div className="py-10 text-center text-xs text-[#4A4740] space-y-2">
+                        <div className="py-10 text-center text-xs text-[#4A4740] dark:text-[#D5D2CA] space-y-2">
                           <p>
                             Berkas <span className="font-mono">{previewDoc.fileName}</span> siap
                             diunduh untuk dibuka di aplikasi pengolah dokumen.
@@ -2192,7 +2192,7 @@ export function ArchiveDownloadView({
                           <a
                             href={previewDoc.fileDownloadUrl}
                             download={previewDoc.fileName || true}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715]"
                           >
                             <Download className="h-3.5 w-3.5" />
                             Unduh {previewDoc.fileName}
@@ -2210,7 +2210,7 @@ export function ArchiveDownloadView({
                       previewDoc.driveFileId,
                       previewDoc.mimeType || 'application/pdf'
                     )}
-                    className="h-[55vh] w-full rounded-lg border border-[#E7E5E0] bg-[#FAF9F7]"
+                    className="h-[55vh] w-full rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714]"
                   />
                   {isSafeUrl(previewDoc.driveWebViewLink) && (
                     <div className="flex justify-end">
@@ -2218,7 +2218,7 @@ export function ArchiveDownloadView({
                         href={previewDoc.driveWebViewLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
                       >
                         Buka di tab Google Drive
                         <ExternalLink className="h-3 w-3" />
@@ -2229,8 +2229,8 @@ export function ArchiveDownloadView({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
-              <p className="text-xs text-[#6B675F]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
+              <p className="text-xs text-[#6B675F] dark:text-[#A09C92]">
                 Kata kunci: {previewDoc.kataKunci.join(' · ')}
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -2246,7 +2246,7 @@ export function ArchiveDownloadView({
                         description: previewDoc.ringkasan,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                   >
                     <HardDrive className="h-3.5 w-3.5" />
                     Salin ke Drive
@@ -2256,7 +2256,7 @@ export function ArchiveDownloadView({
                   <a
                     href={previewDoc.fileDownloadUrl}
                     download={previewDoc.fileName || true}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Unduh Lampiran
@@ -2265,7 +2265,7 @@ export function ArchiveDownloadView({
                   <button
                     type="button"
                     onClick={() => downloadSingleArchiveDoc(previewDoc)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C]"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Unduh Dokumen (.txt)
@@ -2285,20 +2285,20 @@ export function ArchiveDownloadView({
             onClick={() => setActiveDriveFile(null)}
             aria-hidden="true"
           />
-          <div className="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border border-[#E7E5E0] bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-[#E7E5E0] pb-3">
+          <div className="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
               <div>
-                <p className="font-mono text-xs text-[#6B675F]">
+                <p className="font-mono text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Google Drive · {formatDriveMimeLabel(activeDriveFile.mimeType)}
                 </p>
-                <h3 className="mt-1 font-serif text-xl font-bold text-[#1C1B18]">
+                <h3 className="mt-1 font-serif text-xl font-bold text-[#1C1B18] dark:text-[#F3F2EE]">
                   {activeDriveFile.name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveDriveFile(null)}
-                className="rounded p-1.5 text-[#6B675F] hover:bg-[#F4F3F0]"
+                className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 aria-label="Tutup pratinjau Google Drive"
               >
                 <X className="h-4 w-4" />
@@ -2311,8 +2311,8 @@ export function ArchiveDownloadView({
                 onClick={() => setDrivePreviewMode('konten')}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                   drivePreviewMode === 'konten'
-                    ? 'bg-[#1C1B18] text-white'
-                    : 'bg-[#F4F3F0] text-[#4A4740]'
+                    ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                    : 'bg-[#F4F3F0] dark:bg-[#252420] text-[#4A4740] dark:text-[#D5D2CA]'
                 }`}
               >
                 Pratinjau Konten Surat
@@ -2322,17 +2322,17 @@ export function ArchiveDownloadView({
                 onClick={() => setDrivePreviewMode('embed')}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium ${
                   drivePreviewMode === 'embed'
-                    ? 'bg-[#1C1B18] text-white'
-                    : 'bg-[#F4F3F0] text-[#4A4740]'
+                    ? 'bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
+                    : 'bg-[#F4F3F0] dark:bg-[#252420] text-[#4A4740] dark:text-[#D5D2CA]'
                 }`}
               >
                 Penampil Resmi Google Drive
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-3">
+            <div className="flex-1 overflow-y-auto rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3">
               {loadingDrivePreview ? (
-                <div className="flex h-64 items-center justify-center gap-2 text-xs text-[#6B675F]">
+                <div className="flex h-64 items-center justify-center gap-2 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Memuat pratinjau surat dari Google Drive...
                 </div>
@@ -2340,17 +2340,17 @@ export function ArchiveDownloadView({
                 <iframe
                   title={`Pratinjau Drive ${activeDriveFile.name}`}
                   src={drivePreviewData.embedUrl}
-                  className="h-[58vh] w-full rounded border border-[#E7E5E0] bg-white"
+                  className="h-[58vh] w-full rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]"
                 />
               ) : drivePreviewData?.kind === 'text' ? (
-                <pre className="whitespace-pre-wrap p-3 font-sans text-sm leading-relaxed text-[#1C1B18]">
+                <pre className="whitespace-pre-wrap p-3 font-sans text-sm leading-relaxed text-[#1C1B18] dark:text-[#F3F2EE]">
                   {drivePreviewData.textContent || '(Dokumen kosong)'}
                 </pre>
               ) : drivePreviewData?.kind === 'pdf' && drivePreviewData.objectUrl ? (
                 <iframe
                   title={activeDriveFile.name}
                   src={drivePreviewData.objectUrl}
-                  className="h-[58vh] w-full rounded border border-[#E7E5E0] bg-white"
+                  className="h-[58vh] w-full rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]"
                 />
               ) : drivePreviewData?.kind === 'image' && drivePreviewData.objectUrl ? (
                 <img
@@ -2365,18 +2365,18 @@ export function ArchiveDownloadView({
                     drivePreviewData?.embedUrl ||
                     getDriveEmbedUrl(activeDriveFile.id, activeDriveFile.mimeType)
                   }
-                  className="h-[58vh] w-full rounded border border-[#E7E5E0] bg-white"
+                  className="h-[58vh] w-full rounded border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18]"
                 />
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
               {isSafeUrl(activeDriveFile.webViewLink) ? (
                 <a
                   href={activeDriveFile.webViewLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
                 >
                   Buka Asli di Google Drive
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -2398,7 +2398,7 @@ export function ArchiveDownloadView({
                 <button
                   type="button"
                   onClick={() => setActiveDriveFile(null)}
-                  className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                  className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
                 >
                   Tutup
                 </button>
@@ -2416,13 +2416,13 @@ export function ArchiveDownloadView({
             onClick={() => !uploadingToDrive && setDriveConfirmUpload(null)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-full max-w-md rounded-xl border border-[#D6D3CB] bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-base font-semibold text-[#1C1B18]">
+          <div className="relative z-10 w-full max-w-md rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-6 shadow-xl space-y-4">
+            <h3 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
               Konfirmasi Unggah ke Google Drive
             </h3>
-            <p className="text-xs leading-relaxed text-[#4A4740]">
+            <p className="text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
               Aplikasi akan membuat dan menyimpan berkas baru{' '}
-              <span className="font-mono font-semibold text-[#1C1B18]">
+              <span className="font-mono font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                 {driveConfirmUpload.name}
               </span>{' '}
               ke akun Google Drive Anda. Lanjutkan tindakan ini?
@@ -2432,7 +2432,7 @@ export function ArchiveDownloadView({
                 type="button"
                 disabled={uploadingToDrive}
                 onClick={() => setDriveConfirmUpload(null)}
-                className="rounded-md border border-[#D6D3CB] px-4 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0]"
+                className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-4 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
               >
                 Batal
               </button>
@@ -2440,7 +2440,7 @@ export function ArchiveDownloadView({
                 type="button"
                 disabled={uploadingToDrive}
                 onClick={handleConfirmDriveUpload}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-medium text-white hover:bg-[#33312C] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-50"
               >
                 {uploadingToDrive && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Ya, Unggah ke Drive

@@ -206,8 +206,8 @@ export function SchoolProfileView({
   }
 
   const inputBaseClass =
-    'mt-1.5 w-full rounded-lg border border-[#D6D3CB] bg-white px-3.5 py-2.5 text-sm text-[#1C1B18] transition-colors focus:border-emerald-600 focus:outline-none disabled:cursor-default disabled:bg-[#FAF9F7] disabled:text-[#3A3832]';
-  const labelBaseClass = 'block text-xs font-medium text-[#4A4740]';
+    'mt-1.5 w-full rounded-lg border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2.5 text-sm text-[#1C1B18] dark:text-[#F3F2EE] transition-colors focus:border-emerald-600 focus:outline-none disabled:cursor-default disabled:bg-[#FAF9F7] dark:disabled:bg-[#22211E] disabled:text-[#3A3832] dark:disabled:text-[#A09C92]';
+  const labelBaseClass = 'block text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA]';
 
   const formattedAddressLine = [
     form.alamatJalan,
@@ -228,25 +228,25 @@ export function SchoolProfileView({
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18]">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F3F2EE]">
               Profil Sekolah
             </h1>
-            <p className="mt-1 text-sm text-[#6B675F]">
+            <p className="mt-1 text-sm text-[#6B675F] dark:text-[#A09C92]">
               Kelola identitas dan profil lembaga
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!isAdmin && (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] bg-white px-3 py-2 text-xs font-medium text-[#6B675F] whitespace-nowrap">
-                <Lock className="h-3.5 w-3.5 text-[#6B675F]" />
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#6B675F] dark:text-[#A09C92] whitespace-nowrap">
+                <Lock className="h-3.5 w-3.5 text-[#6B675F] dark:text-[#A09C92]" />
                 Mode Baca · Dikelola Admin
               </span>
             )}
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
             >
               <Printer className="h-3.5 w-3.5" />
               Cetak Profil
@@ -255,7 +255,7 @@ export function SchoolProfileView({
               <button
                 type="button"
                 onClick={handleResetDraft}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3.5 py-2 text-xs font-medium text-[#4A4740] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset
@@ -266,7 +266,7 @@ export function SchoolProfileView({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] px-4 py-2 text-xs font-semibold text-white hover:bg-[#33312C] disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-semibold text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 {savedNotice ? (
                   <>
@@ -285,7 +285,7 @@ export function SchoolProfileView({
         </div>
 
         {errorMsg && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          <div className="rounded-lg border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-400">
             {errorMsg}
           </div>
         )}
@@ -308,30 +308,30 @@ export function SchoolProfileView({
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all ${
                   active
-                    ? 'border-emerald-400 border-l-4 border-l-emerald-500 bg-emerald-50/35 shadow-xs'
-                    : 'border-[#E7E5E0] bg-white hover:border-[#D6D3CB] hover:bg-[#FAF9F7]'
+                    ? 'border-emerald-400 border-l-4 border-l-emerald-500 bg-emerald-50/35 dark:bg-emerald-950/35 shadow-xs'
+                    : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] hover:border-[#D6D3CB] dark:hover:border-[#4A4740] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                 }`}
               >
                 <div
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                     active
-                      ? 'bg-emerald-100/90 text-emerald-700'
-                      : 'bg-[#F4F3F0] text-[#6B675F]'
+                      ? 'bg-emerald-100/90 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-[#F4F3F0] dark:bg-[#252420] text-[#6B675F] dark:text-[#A09C92]'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 pr-5">
-                  <p className="truncate text-[13px] font-semibold text-[#1C1B18]">
+                  <p className="truncate text-[13px] font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                     {tab.title}
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[#6B675F]">
+                  <p className="mt-0.5 truncate text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                     {tab.subtitle}
                   </p>
                 </div>
                 {tab.complete && (
                   <CheckCircle2
-                    className="absolute right-2.5 top-2.5 h-4 w-4 shrink-0 text-emerald-600"
+                    className="absolute right-2.5 top-2.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
                     aria-label="Data terisi"
                   />
                 )}
@@ -343,15 +343,15 @@ export function SchoolProfileView({
         {/* Active Tab Card Content */}
         <form
           onSubmit={(e) => void handleSave(e)}
-          className="rounded-xl border border-[#E7E5E0] bg-white p-5 sm:p-6 space-y-6"
+          className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 sm:p-6 space-y-6"
         >
           {activeTab === 'identitas' && (
             <>
-              <div className="border-b border-[#E7E5E0] pb-4">
-                <h2 className="text-base font-semibold text-[#1C1B18]">
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Identitas Yayasan &amp; Sekolah
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Nama, jenjang, dan dokumen legalitas
                 </p>
               </div>
@@ -359,7 +359,7 @@ export function SchoolProfileView({
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
                   <label className={labelBaseClass}>
-                    Jenjang Pendidikan <span className="text-rose-500">*</span>
+                    Jenjang Pendidikan <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <select
                     value={form.jenjangPendidikan}
@@ -378,7 +378,7 @@ export function SchoolProfileView({
 
                 <div>
                   <label className={labelBaseClass}>
-                    Kurikulum <span className="text-rose-500">*</span>
+                    Kurikulum <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -392,7 +392,7 @@ export function SchoolProfileView({
 
                 <div>
                   <label className={labelBaseClass}>
-                    Nama Yayasan <span className="text-rose-500">*</span>
+                    Nama Yayasan <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -406,7 +406,7 @@ export function SchoolProfileView({
 
                 <div>
                   <label className={labelBaseClass}>
-                    Nama Sekolah <span className="text-rose-500">*</span>
+                    Nama Sekolah <span className="text-rose-500 dark:text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -462,11 +462,11 @@ export function SchoolProfileView({
 
           {activeTab === 'legal' && (
             <>
-              <div className="border-b border-[#E7E5E0] pb-4">
-                <h2 className="text-base font-semibold text-[#1C1B18]">
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Dokumen Legal &amp; Perizinan
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   SK pendirian, izin operasional, sertifikat akreditasi, dan NPWP lembaga
                 </p>
               </div>
@@ -560,11 +560,11 @@ export function SchoolProfileView({
 
           {activeTab === 'alamat' && (
             <>
-              <div className="border-b border-[#E7E5E0] pb-4">
-                <h2 className="text-base font-semibold text-[#1C1B18]">
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Alamat &amp; Kontak Resmi
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Digunakan untuk kop surat resmi, dokumen administrasi, dan header rapor siswa
                 </p>
               </div>
@@ -683,21 +683,21 @@ export function SchoolProfileView({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B675F]">
+              <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B675F] dark:text-[#A09C92]">
                   Pratinjau Kop Surat Rapor
                 </p>
-                <div className="mt-2 border-b-2 border-[#1C1B18] pb-3 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#4A4740]">
+                <div className="mt-2 border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 text-center">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#4A4740] dark:text-[#D5D2CA]">
                     {form.namaYayasan || 'NAMA YAYASAN'}
                   </p>
-                  <p className="mt-0.5 text-base font-bold uppercase text-[#1C1B18]">
+                  <p className="mt-0.5 text-base font-bold uppercase text-[#1C1B18] dark:text-[#F3F2EE]">
                     {form.namaSekolah || 'NAMA SEKOLAH'}
                   </p>
-                  <p className="mt-1 text-xs text-[#4A4740]">
+                  <p className="mt-1 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                     {formattedAddressLine || 'Alamat sekolah belum dilengkapi'}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#6B675F] tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     {[
                       form.npsn ? `NPSN: ${form.npsn}` : '',
                       form.telepon ? `Telp: ${form.telepon}` : '',
@@ -714,11 +714,11 @@ export function SchoolProfileView({
 
           {activeTab === 'kepsek' && (
             <>
-              <div className="border-b border-[#E7E5E0] pb-4">
-                <h2 className="text-base font-semibold text-[#1C1B18]">
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Identitas Kepala Sekolah
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Data penandatangan resmi rapor, surat keputusan, dan ijazah siswa
                 </p>
               </div>
@@ -792,22 +792,22 @@ export function SchoolProfileView({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#E7E5E0] bg-[#FAF9F7] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B675F]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6B675F] dark:text-[#A09C92]">
                     Pratinjau Pengesahan Rapor
                   </p>
-                  <p className="mt-1 text-xs text-[#4A4740]">
+                  <p className="mt-1 text-xs text-[#4A4740] dark:text-[#D5D2CA]">
                     {form.kotaKabupaten || 'Kota'}, sesuai tanggal pembagian rapor TA{' '}
                     {settings.academicYear} ({settings.activeSemester})
                   </p>
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-xs text-[#4A4740]">Kepala {form.jenjangPendidikan || 'Sekolah'},</p>
-                  <p className="mt-4 text-sm font-bold text-[#1C1B18] underline decoration-[#D6D3CB] underline-offset-4">
+                  <p className="text-xs text-[#4A4740] dark:text-[#D5D2CA]">Kepala {form.jenjangPendidikan || 'Sekolah'},</p>
+                  <p className="mt-4 text-sm font-bold text-[#1C1B18] dark:text-[#F3F2EE] underline decoration-[#D6D3CB] underline-offset-4">
                     {form.namaKepalaSekolah || 'Belum diisi'}
                   </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] tabular-nums">
+                  <p className="mt-0.5 font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
                     NIY/NIP: {form.nipKepalaSekolah || '-'}
                   </p>
                 </div>
@@ -817,11 +817,11 @@ export function SchoolProfileView({
 
           {activeTab === 'fase' && (
             <>
-              <div className="border-b border-[#E7E5E0] pb-4">
-                <h2 className="text-base font-semibold text-[#1C1B18]">
+              <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-4">
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Fase &amp; Level Aktif
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6B675F]">
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
                   Konfigurasi fase kurikulum nasional, tingkat kelas aktif, dan sistem pembelajaran
                 </p>
               </div>
@@ -905,9 +905,9 @@ export function SchoolProfileView({
       </div>
 
       {/* Print-only Full Institutional Profile Document */}
-      <div className="hidden print:block space-y-6 p-6 text-[#1C1B18]">
-        <div className="border-b-2 border-[#1C1B18] pb-4 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740]">
+      <div className="hidden print:block space-y-6 p-6 text-[#1C1B18] dark:text-[#F3F2EE]">
+        <div className="border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-4 text-center">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4A4740] dark:text-[#D5D2CA]">
             {form.namaYayasan}
           </p>
           <h1 className="mt-1 text-xl font-bold uppercase">{form.namaSekolah}</h1>
@@ -923,29 +923,29 @@ export function SchoolProfileView({
         </h2>
 
         <div className="grid grid-cols-2 gap-4 text-xs">
-          <div className="rounded border border-[#D6D3CB] p-3 space-y-1.5">
-            <p className="font-bold uppercase text-[#4A4740]">1. Identitas Sekolah</p>
+          <div className="rounded border border-[#D6D3CB] dark:border-[#3A3833] p-3 space-y-1.5">
+            <p className="font-bold uppercase text-[#4A4740] dark:text-[#D5D2CA]">1. Identitas Sekolah</p>
             <p>Jenjang: {form.jenjangPendidikan}</p>
             <p>Kurikulum: {form.kurikulum}</p>
             <p>Status: {form.statusSekolah}</p>
             <p>Motto: {form.mottoSekolah || '-'}</p>
           </div>
-          <div className="rounded border border-[#D6D3CB] p-3 space-y-1.5">
-            <p className="font-bold uppercase text-[#4A4740]">2. Dokumen Legal</p>
+          <div className="rounded border border-[#D6D3CB] dark:border-[#3A3833] p-3 space-y-1.5">
+            <p className="font-bold uppercase text-[#4A4740] dark:text-[#D5D2CA]">2. Dokumen Legal</p>
             <p className="tabular-nums">SK Pendirian: {form.noSkPendirian || '-'}</p>
             <p className="tabular-nums">SK Izin Operasional: {form.noSkIzinOperasional || '-'}</p>
             <p className="tabular-nums">Sertifikat Akreditasi: {form.noSertifikatAkreditasi || '-'}</p>
             <p className="tabular-nums">NPWP: {form.npwpLembaga || '-'}</p>
           </div>
-          <div className="rounded border border-[#D6D3CB] p-3 space-y-1.5">
-            <p className="font-bold uppercase text-[#4A4740]">3. Kepala Sekolah</p>
+          <div className="rounded border border-[#D6D3CB] dark:border-[#3A3833] p-3 space-y-1.5">
+            <p className="font-bold uppercase text-[#4A4740] dark:text-[#D5D2CA]">3. Kepala Sekolah</p>
             <p>Nama: {form.namaKepalaSekolah || '-'}</p>
             <p className="tabular-nums">NIP / NIY: {form.nipKepalaSekolah || '-'}</p>
             <p className="tabular-nums">SK Pengangkatan: {form.noSkKepalaSekolah || '-'}</p>
             <p>Email / Telp: {form.emailKepalaSekolah || '-'} / {form.teleponKepalaSekolah || '-'}</p>
           </div>
-          <div className="rounded border border-[#D6D3CB] p-3 space-y-1.5">
-            <p className="font-bold uppercase text-[#4A4740]">4. Fase &amp; Level Aktif</p>
+          <div className="rounded border border-[#D6D3CB] dark:border-[#3A3833] p-3 space-y-1.5">
+            <p className="font-bold uppercase text-[#4A4740] dark:text-[#D5D2CA]">4. Fase &amp; Level Aktif</p>
             <p>Fase Aktif: {form.faseKurikulumAktif || '-'}</p>
             <p>Level Aktif: {form.levelTingkatAktif || '-'}</p>
             <p>Program: {form.programPeminatan || '-'}</p>

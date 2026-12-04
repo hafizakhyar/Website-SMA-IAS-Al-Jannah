@@ -76,10 +76,10 @@ export function FormatToolbar({
       <button
         type="button"
         onClick={onDownloadFormat}
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] whitespace-nowrap shrink-0"
+        className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
         title="Unduh template format CSV untuk pengisian massal"
       >
-        <FileSpreadsheet className="h-3.5 w-3.5 text-teal-700" />
+        <FileSpreadsheet className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
         {formatLabel}
       </button>
 
@@ -87,13 +87,13 @@ export function FormatToolbar({
         type="button"
         disabled={disabled || importing}
         onClick={() => inputRef.current?.click()}
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-3 py-2 text-xs font-medium text-[#1C1B18] hover:bg-[#F4F3F0] disabled:opacity-45 whitespace-nowrap shrink-0"
+        className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-45 whitespace-nowrap shrink-0"
         title="Unggah berkas format CSV yang sudah diisi"
       >
         {importing ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4A4740]" />
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4A4740] dark:text-[#D5D2CA]" />
         ) : (
-          <Upload className="h-3.5 w-3.5 text-[#4A4740]" />
+          <Upload className="h-3.5 w-3.5 text-[#4A4740] dark:text-[#D5D2CA]" />
         )}
         {importing ? 'Mengimpor...' : importLabel}
       </button>
@@ -102,7 +102,7 @@ export function FormatToolbar({
         <span
           role="status"
           className={`text-xs font-medium ${
-            feedback.tone === 'ok' ? 'text-emerald-700' : 'text-rose-700'
+            feedback.tone === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
           }`}
         >
           {feedback.text}
