@@ -33,6 +33,7 @@ type CodeModuleKey =
   | 'Data Ujian'
   | 'Data PM'
   | 'Data Kampus'
+  | 'Presentasi Kampus'
   | 'Data OPD'
   | 'Data Pindahan'
   | 'Unduh Arsip'
@@ -77,6 +78,7 @@ const MODULE_OPTIONS: CodeModuleKey[] = [
   'Data Ujian',
   'Data PM',
   'Data Kampus',
+  'Presentasi Kampus',
   'Data OPD',
   'Data Pindahan',
   'Unduh Arsip',
@@ -318,6 +320,22 @@ export function CodeRegistryView({
         periodeLabel: camp.jalurMasuk || 'PMB Kampus',
         status: 'Aktif',
         tanggalUrut: camp.createdAt || '',
+      });
+    }
+
+    for (const prk of portal.campusPresentations || []) {
+      items.push({
+        id: `prk-${prk.id}`,
+        kode: prk.kode?.trim() || '',
+        jenisKode: 'Kode Presentasi Kampus',
+        modulSumber: 'Presentasi Kampus',
+        sourcePage: 'presentasi-kampus',
+        namaItem: `${prk.namaSiswa} · ${prk.kampusTujuan}`,
+        detail: `${prk.kelas} · ${prk.programStudiTujuan} · ${prk.jalurTarget}`,
+        periodeLabel: `TA ${prk.tahunAjaran}`,
+        tahunAjaran: prk.tahunAjaran,
+        status: prk.statusPresentasi,
+        tanggalUrut: prk.tanggalPresentasi || '',
       });
     }
 
@@ -636,6 +654,12 @@ export function CodeRegistryView({
         sourcePage: 'data-kampus',
         prefixLabel: 'Kode Kampus',
         fallback: 'PT-01',
+      },
+      {
+        modul: 'Presentasi Kampus',
+        sourcePage: 'presentasi-kampus',
+        prefixLabel: 'Kode Presentasi Kampus',
+        fallback: 'PRK-2601',
       },
       {
         modul: 'Data OPD',

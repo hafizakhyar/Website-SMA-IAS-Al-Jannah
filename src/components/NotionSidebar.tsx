@@ -35,6 +35,7 @@ import {
   MessageSquareText,
   Network,
   Newspaper,
+  Presentation,
   RotateCcw,
   School,
   ShieldAlert,
@@ -141,6 +142,12 @@ export const NAV_ITEMS: {
   { id: 'data-ujian', label: 'Data Ujian', icon: FileCheck2, category: 'kurikulum' },
   { id: 'data-pm', label: 'Data PM', icon: BookOpenCheck, category: 'kurikulum' },
   { id: 'data-kampus', label: 'Data Kampus', icon: University, category: 'kurikulum' },
+  {
+    id: 'presentasi-kampus',
+    label: 'Data Presentasi Kampus',
+    icon: Presentation,
+    category: 'kurikulum',
+  },
   {
     id: 'data-pelajaran',
     label: 'Data Pelajaran',

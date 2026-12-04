@@ -12,6 +12,9 @@ import type {
   ArchiveDocumentItem,
   BkServiceProgramItem,
   CampusInfoItem,
+  CampusPresentationItem,
+  CampusPresentationStatus,
+  CampusType,
   ClassRoomItem,
   CompetitionItem,
   CounselingNoteItem,
@@ -253,6 +256,8 @@ function ensureDb(): PortalState {
       Array.isArray(parsed.opdApplicants) && parsed.opdApplicants.length > 0;
     const hasStudentTransfers =
       Array.isArray(parsed.studentTransfers) && parsed.studentTransfers.length > 0;
+    const hasCampusPresentations =
+      Array.isArray(parsed.campusPresentations) && parsed.campusPresentations.length > 0;
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -457,6 +462,9 @@ function ensureDb(): PortalState {
       studentTransfers: hasStudentTransfers
         ? parsed.studentTransfers!
         : structuredClone(INITIAL_PORTAL_DATA.studentTransfers),
+      campusPresentations: hasCampusPresentations
+        ? parsed.campusPresentations!
+        : structuredClone(INITIAL_PORTAL_DATA.campusPresentations),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
@@ -588,6 +596,24 @@ function ensureDb(): PortalState {
       }
     }
 
+    let subjectsMigrated = false;
+    if (hasSubjects) {
+      const currentSubjects = migrated.subjects || [];
+      if (
+        !currentSubjects.some((s) => s.id === 'sub-10-pai') ||
+        !currentSubjects.some((s) => s.id === 'sub-12-pkwu')
+      ) {
+        const customSubjects = currentSubjects.filter(
+          (s) => !/^sub-\d+$/.test(s.id) && !/^sub-(10|11|12)-/.test(s.id)
+        );
+        migrated.subjects = [
+          ...structuredClone(INITIAL_PORTAL_DATA.subjects || []),
+          ...customSubjects,
+        ];
+        subjectsMigrated = true;
+      }
+    }
+
     const blk5Migrated = Array.isArray(parsed.blocks)
       ? parsed.blocks.some(
           (blk) =>
@@ -713,9 +739,11 @@ function ensureDb(): PortalState {
       !hasDinasDocuments ||
       !hasOpdApplicants ||
       !hasStudentTransfers ||
+      !hasCampusPresentations ||
       transfersReconciled ||
       dinasDocsMigrated ||
       campusesMigrated ||
+      subjectsMigrated ||
       pmMigrated ||
       blk5Migrated
     ) {
@@ -5511,6 +5539,212 @@ async function startServer() {
         asalAtauTujuanSekolah: undefined,
       };
     });
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Data Presentasi Kampus Kelas 11 CRUD
+  const VALID_CAMPUS_CATEGORIES = new Set<CampusType>([
+    'PTN',
+    'PTS',
+    'Kedinasan',
+    'PTKIN / UIN',
+    'Luar Negeri',
+  ]);
+  const VALID_PRESENTATION_STATUSES = new Set<CampusPresentationStatus>([
+    'Terjadwal',
+    'Materi Siap',
+    'Sudah Presentasi',
+    'Perlu Revisi',
+  ]);
+
+  function sanitizeExternalDriveUrl(raw?: string): string {
+    const trimmed = String(raw || '').trim().slice(0, 500);
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (/^(drive\.google\.com|docs\.google\.com)/i.test(trimmed)) {
+      return `https://${trimmed}`;
+    }
+    return '';
+  }
+
+  app.post('/api/campus-presentations', (req, res) => {
+    const body = req.body as Partial<CampusPresentationItem>;
+    const namaSiswa = String(body.namaSiswa || '').trim().slice(0, 140);
+    const kelas = String(body.kelas || '').trim().slice(0, 32);
+    const kampusTujuan = String(body.kampusTujuan || '').trim().slice(0, 160);
+    if (!namaSiswa || !kelas || !kampusTujuan) {
+      return res
+        .status(400)
+        .json({ message: 'Nama siswa, kelas, dan kampus tujuan wajib diisi.' });
+    }
+
+    const list = state.campusPresentations || [];
+    const kategoriKampus: CampusType = VALID_CAMPUS_CATEGORIES.has(
+      body.kategoriKampus as CampusType
+    )
+      ? (body.kategoriKampus as CampusType)
+      : 'PTN';
+    const statusPresentasi: CampusPresentationStatus = VALID_PRESENTATION_STATUSES.has(
+      body.statusPresentasi as CampusPresentationStatus
+    )
+      ? (body.statusPresentasi as CampusPresentationStatus)
+      : 'Terjadwal';
+
+    const item: CampusPresentationItem = {
+      id: makeId('prk'),
+      kode:
+        String(body.kode || '').trim().slice(0, 32) ||
+        `PRK-26${String(list.length + 1).padStart(2, '0')}`,
+      tahunAjaran:
+        String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20) ||
+        state.settings.academicYear,
+      ...(body.studentId ? { studentId: String(body.studentId).trim().slice(0, 60) } : {}),
+      namaSiswa,
+      kelas,
+      jenisKelamin: body.jenisKelamin === 'Perempuan' ? 'Perempuan' : 'Laki-laki',
+      ...(body.kampusId ? { kampusId: String(body.kampusId).trim().slice(0, 60) } : {}),
+      kampusTujuan,
+      ...(body.singkatanKampus
+        ? { singkatanKampus: String(body.singkatanKampus).trim().slice(0, 40) }
+        : {}),
+      kategoriKampus,
+      programStudiTujuan:
+        String(body.programStudiTujuan || '').trim().slice(0, 160) || '-',
+      jalurTarget: String(body.jalurTarget || 'SNBP / SNBT').trim().slice(0, 100),
+      tanggalPresentasi:
+        String(body.tanggalPresentasi || '').slice(0, 10) ||
+        new Date().toISOString().slice(0, 10),
+      waktuPresentasi:
+        String(body.waktuPresentasi || '08:00 - 08:25 WIB').trim().slice(0, 60),
+      ruangAtauTempat:
+        String(body.ruangAtauTempat || 'Ruang Multimedia Lt. 2').trim().slice(0, 120),
+      guruPembimbing:
+        String(body.guruPembimbing || 'Ibu Dewi Sartika, M.Pd.').trim().slice(0, 140),
+      ...(body.judulMateri
+        ? { judulMateri: String(body.judulMateri).trim().slice(0, 200) }
+        : {}),
+      linkGoogleDrive: sanitizeExternalDriveUrl(body.linkGoogleDrive),
+      statusPresentasi,
+      catatanPembimbing: body.catatanPembimbing
+        ? String(body.catatanPembimbing).trim().slice(0, 500)
+        : '',
+      createdAt: new Date().toISOString(),
+    };
+
+    state.campusPresentations = [item, ...list];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/campus-presentations/:id', (req, res) => {
+    const list = state.campusPresentations || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res
+        .status(404)
+        .json({ message: 'Data presentasi kampus tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<CampusPresentationItem>;
+    const updated: CampusPresentationItem = {
+      ...prev,
+      kode:
+        body.kode !== undefined
+          ? String(body.kode).trim().slice(0, 32) || prev.kode
+          : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      studentId:
+        body.studentId !== undefined
+          ? String(body.studentId).trim().slice(0, 60) || undefined
+          : prev.studentId,
+      namaSiswa:
+        body.namaSiswa !== undefined
+          ? String(body.namaSiswa).trim().slice(0, 140) || prev.namaSiswa
+          : prev.namaSiswa,
+      kelas:
+        body.kelas !== undefined
+          ? String(body.kelas).trim().slice(0, 32) || prev.kelas
+          : prev.kelas,
+      jenisKelamin:
+        body.jenisKelamin === 'Perempuan' || body.jenisKelamin === 'Laki-laki'
+          ? body.jenisKelamin
+          : prev.jenisKelamin,
+      kampusId:
+        body.kampusId !== undefined
+          ? String(body.kampusId).trim().slice(0, 60) || undefined
+          : prev.kampusId,
+      kampusTujuan:
+        body.kampusTujuan !== undefined
+          ? String(body.kampusTujuan).trim().slice(0, 160) || prev.kampusTujuan
+          : prev.kampusTujuan,
+      singkatanKampus:
+        body.singkatanKampus !== undefined
+          ? String(body.singkatanKampus).trim().slice(0, 40)
+          : prev.singkatanKampus,
+      kategoriKampus:
+        body.kategoriKampus && VALID_CAMPUS_CATEGORIES.has(body.kategoriKampus)
+          ? body.kategoriKampus
+          : prev.kategoriKampus,
+      programStudiTujuan:
+        body.programStudiTujuan !== undefined
+          ? String(body.programStudiTujuan).trim().slice(0, 160) || '-'
+          : prev.programStudiTujuan,
+      jalurTarget:
+        body.jalurTarget !== undefined
+          ? String(body.jalurTarget).trim().slice(0, 100) || prev.jalurTarget
+          : prev.jalurTarget,
+      tanggalPresentasi:
+        body.tanggalPresentasi !== undefined
+          ? String(body.tanggalPresentasi).slice(0, 10) || prev.tanggalPresentasi
+          : prev.tanggalPresentasi,
+      waktuPresentasi:
+        body.waktuPresentasi !== undefined
+          ? String(body.waktuPresentasi).trim().slice(0, 60) || prev.waktuPresentasi
+          : prev.waktuPresentasi,
+      ruangAtauTempat:
+        body.ruangAtauTempat !== undefined
+          ? String(body.ruangAtauTempat).trim().slice(0, 120) || prev.ruangAtauTempat
+          : prev.ruangAtauTempat,
+      guruPembimbing:
+        body.guruPembimbing !== undefined
+          ? String(body.guruPembimbing).trim().slice(0, 140) || prev.guruPembimbing
+          : prev.guruPembimbing,
+      judulMateri:
+        body.judulMateri !== undefined
+          ? String(body.judulMateri).trim().slice(0, 200)
+          : prev.judulMateri,
+      linkGoogleDrive:
+        body.linkGoogleDrive !== undefined
+          ? sanitizeExternalDriveUrl(body.linkGoogleDrive)
+          : prev.linkGoogleDrive,
+      statusPresentasi:
+        body.statusPresentasi &&
+        VALID_PRESENTATION_STATUSES.has(body.statusPresentasi)
+          ? body.statusPresentasi
+          : prev.statusPresentasi,
+      catatanPembimbing:
+        body.catatanPembimbing !== undefined
+          ? String(body.catatanPembimbing).trim().slice(0, 500)
+          : prev.catatanPembimbing,
+    };
+
+    list[idx] = updated;
+    state.campusPresentations = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/campus-presentations/:id', (req, res) => {
+    state.campusPresentations = (state.campusPresentations || []).filter(
+      (item) => item.id !== req.params.id
+    );
     saveDb();
     broadcast('state:updated', state);
     res.json({ ok: true });

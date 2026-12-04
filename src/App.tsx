@@ -12,6 +12,7 @@ import { DataKampusView } from './components/DataKampusView';
 import { DataOpdView } from './components/DataOpdView';
 import { DataPindahanView } from './components/DataPindahanView';
 import { DataPmView } from './components/DataPmView';
+import { DataPresentasiKampusView } from './components/DataPresentasiKampusView';
 import { DataUjianView } from './components/DataUjianView';
 import { DiknasCalendarView } from './components/DiknasCalendarView';
 import { ExtracurricularsView } from './components/ExtracurricularsView';
@@ -48,6 +49,7 @@ import type {
   ArchiveDocumentItem,
   BkServiceProgramItem,
   CampusInfoItem,
+  CampusPresentationItem,
   ClassRoomItem,
   CompetitionItem,
   CounselingNoteItem,
@@ -96,6 +98,7 @@ const PAGE_LABELS: Record<PageId, string> = {
   'data-ujian': 'Data Ujian',
   'data-pm': 'Data PM',
   'data-kampus': 'Data Kampus',
+  'presentasi-kampus': 'Data Presentasi Kampus',
   'tahsin-tahfiz': 'Data Tahfiz',
   'data-alumni': 'Data Alumni',
   'data-opd': 'Data OPD',
@@ -1497,6 +1500,51 @@ export default function App() {
     await fetchPortal();
   }
 
+  async function addCampusPresentation(
+    payload: Omit<CampusPresentationItem, 'id' | 'createdAt'>
+  ) {
+    const res = await fetch('/api/campus-presentations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menambahkan data presentasi kampus.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function updateCampusPresentation(
+    id: string,
+    patch: Partial<CampusPresentationItem>
+  ) {
+    const res = await fetch(`/api/campus-presentations/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal memperbarui data presentasi kampus.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function deleteCampusPresentation(id: string) {
+    const res = await fetch(`/api/campus-presentations/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menghapus data presentasi kampus.')
+      );
+    }
+    await fetchPortal();
+  }
+
   async function addBlock(payload: Partial<NotionModuleBlock>) {
     const res = await fetch('/api/blocks', {
       method: 'POST',
@@ -1862,6 +1910,23 @@ export default function App() {
                   onAddCampus={addBkCampus}
                   onUpdateCampus={updateBkCampus}
                   onDeleteCampus={deleteBkCampus}
+                  onNavigate={setActivePage}
+                />
+              )}
+
+              {activePage === 'presentasi-kampus' && (
+                <DataPresentasiKampusView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  presentations={portal.campusPresentations || []}
+                  students={portal.students || []}
+                  campuses={portal.campusDirectory || []}
+                  teachers={portal.teachers || []}
+                  canManage={canAccessStaffMenus}
+                  onAddPresentation={addCampusPresentation}
+                  onUpdatePresentation={updateCampusPresentation}
+                  onDeletePresentation={deleteCampusPresentation}
+                  onOpenStudentProfile={canAccessStaffMenus ? handleOpenStudentProfile : undefined}
                   onNavigate={setActivePage}
                 />
               )}

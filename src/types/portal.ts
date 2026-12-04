@@ -7,6 +7,7 @@ export type PageId =
   | 'data-ujian'
   | 'data-pm'
   | 'data-kampus'
+  | 'presentasi-kampus'
   | 'tahsin-tahfiz'
   | 'data-alumni'
   | 'data-siswa'
@@ -986,6 +987,37 @@ export interface CampusInfoItem {
   createdAt?: string;
 }
 
+export type CampusPresentationStatus =
+  | 'Terjadwal'
+  | 'Materi Siap'
+  | 'Sudah Presentasi'
+  | 'Perlu Revisi';
+
+export interface CampusPresentationItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  studentId?: string;
+  namaSiswa: string;
+  kelas: string;
+  jenisKelamin: 'Laki-laki' | 'Perempuan';
+  kampusId?: string;
+  kampusTujuan: string;
+  singkatanKampus?: string;
+  kategoriKampus: CampusType;
+  programStudiTujuan: string;
+  jalurTarget: string;
+  tanggalPresentasi: string; // YYYY-MM-DD
+  waktuPresentasi: string;
+  ruangAtauTempat: string;
+  guruPembimbing: string;
+  judulMateri?: string;
+  linkGoogleDrive: string;
+  statusPresentasi: CampusPresentationStatus;
+  catatanPembimbing?: string;
+  createdAt?: string;
+}
+
 export type BkProgramType =
   | 'Layanan Karier & SNBP'
   | 'Psikotes & Minat Bakat'
@@ -1250,6 +1282,7 @@ export interface PortalState {
   dinasDocuments?: DinasDocumentItem[];
   opdApplicants?: OpdApplicantItem[];
   studentTransfers?: StudentTransferItem[];
+  campusPresentations?: CampusPresentationItem[];
   notifications: NotificationItem[];
   blocks: NotionModuleBlock[];
 }
