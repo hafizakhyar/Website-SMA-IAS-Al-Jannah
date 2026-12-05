@@ -20,6 +20,12 @@ import type {
   TahsinTahfizItem,
   TeacherStaffItem,
 } from '../types/portal';
+import {
+  buildConfidentialCsv,
+  CONFIDENTIAL_PRINT_NOTICE,
+  formatExportTimestampLabel,
+  sanitizeCsvCell,
+} from './security';
 
 const BULAN_ID = [
   'Januari',
@@ -187,11 +193,6 @@ export function triggerFileDownload(content: string, filename: string, mimeType:
   URL.revokeObjectURL(url);
 }
 
-function escapeCsvCell(val: string | number): string {
-  const s = String(val ?? '').replace(/"/g, '""');
-  return `"${s}"`;
-}
-
 export function exportActivitiesToCsv(
   activities: ActivityItem[],
   filenamePrefix = 'jadwal-kegiatan'
@@ -212,27 +213,23 @@ export function exportActivitiesToCsv(
     'Terdaftar',
     'Status',
   ];
-  const rows = activities.map((a) =>
-    [
-      a.kode,
-      a.nama,
-      a.kategori,
-      a.tahunAjaran,
-      a.semester,
-      a.tanggalMulai,
-      a.tanggalSelesai,
-      a.waktu,
-      a.lokasi,
-      a.pembina,
-      a.pesertaTarget,
-      a.kuota,
-      a.terdaftar,
-      a.status,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = activities.map((a) => [
+    a.kode,
+    a.nama,
+    a.kategori,
+    a.tahunAjaran,
+    a.semester,
+    a.tanggalMulai,
+    a.tanggalSelesai,
+    a.waktu,
+    a.lokasi,
+    a.pembina,
+    a.pesertaTarget,
+    a.kuota,
+    a.terdaftar,
+    a.status,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Jadwal Kegiatan' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -256,23 +253,19 @@ export function exportLessonsToCsv(
     'Guru Pengampu',
     'Ruang',
   ];
-  const rows = lessons.map((l) =>
-    [
-      l.tahunAjaran,
-      l.semester,
-      l.hari,
-      l.jamKe,
-      l.waktu,
-      l.kelas,
-      l.mataPelajaran,
-      l.kelompok,
-      l.guru,
-      l.ruang,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = lessons.map((l) => [
+    l.tahunAjaran,
+    l.semester,
+    l.hari,
+    l.jamKe,
+    l.waktu,
+    l.kelas,
+    l.mataPelajaran,
+    l.kelompok,
+    l.guru,
+    l.ruang,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Jadwal Pelajaran' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -285,10 +278,8 @@ export function exportAlumniToCsv(
   filenamePrefix = 'data-alumni'
 ): void {
   const headers = ['Tahun Lulusan', 'Nama', 'Jurusan', 'Kampus', 'Jalur'];
-  const rows = alumni.map((a) =>
-    [a.tahunLulusan, a.nama, a.jurusan, a.kampus, a.jalur].map(escapeCsvCell).join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = alumni.map((a) => [a.tahunLulusan, a.nama, a.jurusan, a.kampus, a.jalur]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Alumni' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -301,12 +292,8 @@ export function exportStudentsToCsv(
   filenamePrefix = 'data-siswa'
 ): void {
   const headers = ['NIS / NISN', 'Nama Siswa', 'Kelas', 'Jenis Kelamin', 'Tahun Masuk', 'Status'];
-  const rows = students.map((s) =>
-    [s.nis, s.nama, s.kelas, s.jenisKelamin, s.tahunMasuk, s.status]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = students.map((s) => [s.nis, s.nama, s.kelas, s.jenisKelamin, s.tahunMasuk, s.status]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Siswa' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -319,12 +306,8 @@ export function exportTeachersToCsv(
   filenamePrefix = 'data-guru-staf'
 ): void {
   const headers = ['NIP / NUPTK', 'Nama Lengkap', 'Jabatan', 'Bidang / Mapel', 'Status Kepegawaian', 'No. HP'];
-  const rows = teachers.map((t) =>
-    [t.nip, t.nama, t.jabatan, t.bidang, t.statusKepegawaian, t.noHp]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = teachers.map((t) => [t.nip, t.nama, t.jabatan, t.bidang, t.statusKepegawaian, t.noHp]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Guru & Staf' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -337,12 +320,8 @@ export function exportClassesToCsv(
   filenamePrefix = 'data-kelas'
 ): void {
   const headers = ['Tingkat', 'Nama Kelas', 'Program / Peminatan', 'Wali Kelas', 'Ruang', 'Jumlah Siswa', 'Kapasitas'];
-  const rows = classes.map((c) =>
-    [c.tingkat, c.namaKelas, c.program, c.waliKelas, c.ruang, c.jumlahSiswa, c.kapasitas]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = classes.map((c) => [c.tingkat, c.namaKelas, c.program, c.waliKelas, c.ruang, c.jumlahSiswa, c.kapasitas]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Kelas' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -355,12 +334,8 @@ export function exportSubjectsToCsv(
   filenamePrefix = 'data-pelajaran'
 ): void {
   const headers = ['Kode Mapel', 'Nama Mata Pelajaran', 'Kelompok', 'Tingkat', 'JP / Minggu', 'Guru Pengampu', 'KKM'];
-  const rows = subjects.map((s) =>
-    [s.kode, s.namaPelajaran, s.kelompok, s.tingkat, s.jpPerMinggu, s.guruPengampu, s.kkm]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = subjects.map((s) => [s.kode, s.namaPelajaran, s.kelompok, s.tingkat, s.jpPerMinggu, s.guruPengampu, s.kkm]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Pelajaran' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -383,22 +358,18 @@ export function exportExtracurricularsToCsv(
     'Jumlah Anggota',
     'Status',
   ];
-  const rows = items.map((e) =>
-    [
-      e.kode,
-      e.namaEkskul,
-      e.bidang,
-      e.jadwalHari,
-      e.waktu,
-      e.tempat,
-      e.pembina,
-      e.jumlahAnggota,
-      e.status,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = items.map((e) => [
+    e.kode,
+    e.namaEkskul,
+    e.bidang,
+    e.jadwalHari,
+    e.waktu,
+    e.tempat,
+    e.pembina,
+    e.jumlahAnggota,
+    e.status,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Ekstrakurikuler' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -419,20 +390,16 @@ export function exportInternshipsToCsv(
     'Pembimbing Sekolah',
     'Status',
   ];
-  const rows = items.map((m) =>
-    [
-      m.namaSiswa,
-      m.kelas,
-      m.instansi,
-      m.bidang,
-      m.periode,
-      m.pembimbingSekolah,
-      m.status,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = items.map((m) => [
+    m.namaSiswa,
+    m.kelas,
+    m.instansi,
+    m.bidang,
+    m.periode,
+    m.pembimbingSekolah,
+    m.status,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Magang' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -456,23 +423,19 @@ export function exportPartnershipsToCsv(
     'Status',
     'Keterangan',
   ];
-  const rows = items.map((p) =>
-    [
-      p.kodeMoU,
-      p.namaMitra,
-      p.kategoriInstansi,
-      p.jenisKerjaSama,
-      p.periodeBerlaku,
-      p.picSekolah,
-      p.narahubungMitra,
-      p.kontakMitra,
-      p.status,
-      p.keterangan,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = items.map((p) => [
+    p.kodeMoU,
+    p.namaMitra,
+    p.kategoriInstansi,
+    p.jenisKerjaSama,
+    p.periodeBerlaku,
+    p.picSekolah,
+    p.narahubungMitra,
+    p.kontakMitra,
+    p.status,
+    p.keterangan,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Kerja Sama / MoU' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -500,27 +463,23 @@ export function exportCompetitionsToCsv(
     'Status',
     'Keterangan',
   ];
-  const rows = items.map((c) =>
-    [
-      c.kode,
-      c.namaKompetisi,
-      c.lingkup,
-      c.kategoriPenyelenggara,
-      c.penyelenggara,
-      c.bidang,
-      c.tingkat,
-      c.tanggalPelaksanaan,
-      c.batasPendaftaran,
-      c.sasaranPeserta,
-      c.lokasi,
-      c.pembina,
-      c.status,
-      c.keterangan,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = items.map((c) => [
+    c.kode,
+    c.namaKompetisi,
+    c.lingkup,
+    c.kategoriPenyelenggara,
+    c.penyelenggara,
+    c.bidang,
+    c.tingkat,
+    c.tanggalPelaksanaan,
+    c.batasPendaftaran,
+    c.sasaranPeserta,
+    c.lokasi,
+    c.pembina,
+    c.status,
+    c.keterangan,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Kompetisi' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -546,25 +505,21 @@ export function exportTahsinToCsv(
     'Tanggal Setoran',
     'Catatan',
   ];
-  const rows = records.map((r) =>
-    [
-      r.tahunAjaran,
-      r.semester,
-      r.namaSiswa,
-      r.kelas,
-      r.program,
-      r.surahAtauJilid,
-      r.juzTercapai,
-      r.predikat,
-      r.statusTarget,
-      r.pembina,
-      r.tanggalSetoran,
-      r.catatan,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = records.map((r) => [
+    r.tahunAjaran,
+    r.semester,
+    r.namaSiswa,
+    r.kelas,
+    r.program,
+    r.surahAtauJilid,
+    r.juzTercapai,
+    r.predikat,
+    r.statusTarget,
+    r.pembina,
+    r.tanggalSetoran,
+    r.catatan,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Capaian Tahsin & Tahfiz' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -590,25 +545,21 @@ export function exportAchievementsToCsv(
     'Tanggal Raih',
     'Catatan',
   ];
-  const rows = records.map((r) =>
-    [
-      r.tahunAjaran,
-      r.semester,
-      r.namaSiswa,
-      r.kelas,
-      r.namaPrestasi,
-      r.kategori,
-      r.tingkat,
-      r.peringkat,
-      r.penyelenggara,
-      r.pembimbing,
-      r.tanggalRaih,
-      r.catatan,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = records.map((r) => [
+    r.tahunAjaran,
+    r.semester,
+    r.namaSiswa,
+    r.kelas,
+    r.namaPrestasi,
+    r.kategori,
+    r.tingkat,
+    r.peringkat,
+    r.penyelenggara,
+    r.pembimbing,
+    r.tanggalRaih,
+    r.catatan,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Prestasi Siswa' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -632,23 +583,19 @@ export function exportAttendanceToCsv(
     'Keterangan',
     'Tindak Lanjut',
   ];
-  const rows = records.map((r) =>
-    [
-      r.tahunAjaran,
-      r.semester,
-      r.bulan || r.tanggal.slice(0, 7),
-      r.namaSiswa,
-      r.kelas,
-      r.status,
-      String(r.jumlahHari || 1),
-      r.dicatatOleh,
-      r.keterangan,
-      r.tindakLanjut,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = records.map((r) => [
+    r.tahunAjaran,
+    r.semester,
+    r.bulan || r.tanggal.slice(0, 7),
+    r.namaSiswa,
+    r.kelas,
+    r.status,
+    String(r.jumlahHari || 1),
+    r.dicatatOleh,
+    r.keterangan,
+    r.tindakLanjut,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Kehadiran Bulanan Siswa' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -674,25 +621,21 @@ export function exportDisciplineToCsv(
     'Tindak Lanjut',
     'Status',
   ];
-  const rows = records.map((r) =>
-    [
-      r.tahunAjaran,
-      r.semester,
-      r.tanggal,
-      r.namaSiswa,
-      r.kelas,
-      r.kategori,
-      r.jenis,
-      r.poin,
-      r.pelapor,
-      r.deskripsi,
-      r.tindakLanjut,
-      r.status,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const rows = records.map((r) => [
+    r.tahunAjaran,
+    r.semester,
+    r.tanggal,
+    r.namaSiswa,
+    r.kelas,
+    r.kategori,
+    r.jenis,
+    r.poin,
+    r.pelapor,
+    r.deskripsi,
+    r.tindakLanjut,
+    r.status,
+  ]);
+  const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Catatan Kedisiplinan Siswa' });
   triggerFileDownload(
     csv,
     `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -703,6 +646,8 @@ export function exportDisciplineToCsv(
 export function downloadSingleArchiveDoc(doc: ArchiveDocumentItem): void {
   const text = [
     `SMA ISLAM ALAM DAN SAINS AL-JANNAH — ARSIP RESMI SEKOLAH`,
+    CONFIDENTIAL_PRINT_NOTICE,
+    `Diekspor pada  : ${formatExportTimestampLabel()}`,
     `============================================================`,
     `Kode Dokumen   : ${doc.kode}`,
     `Judul          : ${doc.judul}`,
@@ -757,7 +702,18 @@ export function downloadUnifiedArchive(
   if (format === 'json') {
     const clean = rows.map(({ rawDoc: _raw, ...rest }) => rest);
     triggerFileDownload(
-      JSON.stringify({ exportedAt: new Date().toISOString(), keyword, total: clean.length, data: clean }, null, 2),
+      JSON.stringify(
+        {
+          confidentialityNotice: CONFIDENTIAL_PRINT_NOTICE,
+          exportedAt: new Date().toISOString(),
+          exportedAtLabel: formatExportTimestampLabel(),
+          keyword,
+          total: clean.length,
+          data: clean,
+        },
+        null,
+        2
+      ),
       `${baseName}.json`,
       'application/json;charset=utf-8;'
     );
@@ -767,7 +723,8 @@ export function downloadUnifiedArchive(
   if (format === 'txt') {
     const lines = [
       `PAKET UNDUH ARSIP — SMA ISLAM ALAM DAN SAINS AL-JANNAH`,
-      `Tanggal Unduh : ${dateTag}`,
+      CONFIDENTIAL_PRINT_NOTICE,
+      `Diekspor pada : ${formatExportTimestampLabel()}`,
       `Kata Kunci    : ${keyword || '(Semua)'}`,
       `Total Entri   : ${rows.length}`,
       `============================================================`,
@@ -791,20 +748,19 @@ export function downloadUnifiedArchive(
     'Tanggal / Waktu',
     'Ringkasan / Rincian',
   ];
-  const csvRows = rows.map((r) =>
-    [
-      r.sumber,
-      r.kode,
-      r.judul,
-      r.kategori,
-      r.tahunAjaran,
-      r.semester,
-      r.tanggal,
-      r.ringkasan,
-    ]
-      .map(escapeCsvCell)
-      .join(',')
-  );
-  const csv = '\uFEFF' + [headers.join(','), ...csvRows].join('\n');
+  const csvRows = rows.map((r) => [
+    r.sumber,
+    r.kode,
+    r.judul,
+    r.kategori,
+    r.tahunAjaran,
+    r.semester,
+    r.tanggal,
+    r.ringkasan,
+  ]);
+  const csv = buildConfidentialCsv(headers, csvRows, {
+    moduleName: 'Paket Unduh Arsip Portal',
+    extraNote: keyword ? `Filter Kata Kunci: ${keyword}` : undefined,
+  });
   triggerFileDownload(csv, `${baseName}.csv`, 'text/csv;charset=utf-8;');
 }

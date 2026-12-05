@@ -39,6 +39,7 @@ import { FormatToolbar } from './FormatToolbar';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { formatTanggal } from '../utils/formatters';
 import { downloadGalleryFormat, parseGalleryCsv } from '../utils/formatTemplates';
+import { portalFetch } from '../utils/authClient';
 
 interface GalleryViewProps {
   selectedPeriod: AcademicPeriod;
@@ -378,7 +379,7 @@ export function GalleryView({
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch('/api/archives/upload', {
+      const res = await portalFetch('/api/archives/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

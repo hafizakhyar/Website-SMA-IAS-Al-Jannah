@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
   Check,
@@ -15,7 +15,10 @@ import {
   X,
 } from 'lucide-react';
 import type { AcademicPeriod, DiknasCalendarItem, DiknasCategory } from '../types/portal';
-import { formatRentangTanggal } from '../utils/formatters';
+import { formatRentangTanggal, triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv } from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 
 interface DiknasCalendarViewProps {
   schoolName?: string;
@@ -52,6 +55,15 @@ const NAMA_BULAN = [
 
 const HARI_SINGKAT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
+function getLocalTodayInfo() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const day = now.getDate();
+  const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return { year, month, day, iso };
+}
+
 function getCategoryStyle(kategori: DiknasCategory): string {
   switch (kategori) {
     case 'Hari Libur Nasional':
@@ -80,14 +92,6 @@ function getCategoryTextAccent(kategori: DiknasCategory): string {
   }
 }
 
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
-}
-
 export function DiknasCalendarView({
   schoolName = 'SMA ISLAM ALAM DAN SAINS AL-JANNAH',
   selectedPeriod,
@@ -97,37 +101,53 @@ export function DiknasCalendarView({
   onUpdateItem,
   onDeleteItem,
 }: DiknasCalendarViewProps) {
+  const [today, setToday] = useState(() => getLocalTodayInfo());
   const [viewMode, setViewMode] = useState<'kalender' | 'tabel'>('kalender');
   const [kategoriFilter, setKategoriFilter] = useState<'Semua' | DiknasCategory>('Semua');
   const [yearFilter, setYearFilter] = useState<string>('Semua');
   const [search, setSearch] = useState('');
 
-  // Default calendar focus on November 2026 (current period) or first available item
+  // Otomatis memposisikan kalender ke bulan & tanggal yang sedang berlangsung hari ini
   const [currentMonth, setCurrentMonth] = useState(() => {
-    const startYear = Number(selectedPeriod.tanggalMulai.slice(0, 4)) || 2026;
-    const startMonth = (Number(selectedPeriod.tanggalMulai.slice(5, 7)) || 12) - 1;
-    // If period starts July 2026, default to current working month Nov 2026 if inside 2026
-    if (startYear === 2026 && startMonth === 6) {
-      return { year: 2026, month: 10 };
-    }
-    return { year: startYear, month: startMonth };
+    const initial = getLocalTodayInfo();
+    return { year: initial.year, month: initial.month };
   });
-  const [selectedDay, setSelectedDay] = useState<string>('2026-11-25');
+  const [selectedDay, setSelectedDay] = useState<string>(() => getLocalTodayInfo().iso);
+
+  useEffect(() => {
+    const syncToday = () => {
+      const latest = getLocalTodayInfo();
+      setToday((prev) => {
+        if (prev.iso !== latest.iso) {
+          setCurrentMonth({ year: latest.year, month: latest.month });
+          setSelectedDay(latest.iso);
+          return latest;
+        }
+        return prev;
+      });
+    };
+    const timer = window.setInterval(syncToday, 60_000);
+    window.addEventListener('focus', syncToday);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncToday);
+    };
+  }, []);
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [formState, setFormState] = useState({
+  const [formState, setFormState] = useState(() => ({
     judul: '',
     kategori: 'Kegiatan Diknas' as DiknasCategory,
-    tanggalMulai: '2026-12-01',
-    tanggalSelesai: '2026-12-01',
+    tanggalMulai: getLocalTodayInfo().iso,
+    tanggalSelesai: getLocalTodayInfo().iso,
     penyelenggara: 'Kemendikdasmen RI',
     dasarHukum: '',
     isHariLibur: false,
     status: 'Terjadwal' as 'Terjadwal' | 'Berlangsung' | 'Selesai',
     keterangan: '',
-  });
+  }));
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editState, setEditState] = useState({
@@ -141,6 +161,8 @@ export function DiknasCalendarView({
     status: 'Terjadwal' as 'Terjadwal' | 'Berlangsung' | 'Selesai',
     keterangan: '',
   });
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<DiknasCalendarItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const availableYears = useMemo(() => {
     const set = new Set<string>();
@@ -228,6 +250,40 @@ export function DiknasCalendarView({
 
   const selectedDateEvents = selectedDay ? eventsOnDate(selectedDay) : [];
 
+  const selectableYears = useMemo(() => {
+    const yearSet = new Set<number>([2026, 2027, today.year]);
+    for (const item of items) {
+      const y = Number((item.tahun || item.tanggalMulai).slice(0, 4));
+      if (!isNaN(y) && y > 2000) yearSet.add(y);
+    }
+    return Array.from(yearSet).sort((a, b) => a - b);
+  }, [items, today.year]);
+
+  const upcomingAgendaFeed = useMemo(() => {
+    const ongoing = filteredItems.filter(
+      (item) => item.tanggalMulai <= today.iso && item.tanggalSelesai >= today.iso
+    );
+    const upcoming = filteredItems
+      .filter((item) => item.tanggalMulai > today.iso)
+      .slice(0, Math.max(3, 5 - ongoing.length));
+    return [...ongoing, ...upcoming];
+  }, [filteredItems, today.iso]);
+
+  function jumpToToday() {
+    const latest = getLocalTodayInfo();
+    setToday(latest);
+    setCurrentMonth({ year: latest.year, month: latest.month });
+    setSelectedDay(latest.iso);
+  }
+
+  function jumpToEvent(ev: DiknasCalendarItem) {
+    const [y, m] = ev.tanggalMulai.split('-').map(Number);
+    if (!isNaN(y) && !isNaN(m)) {
+      setCurrentMonth({ year: y, month: m - 1 });
+    }
+    setSelectedDay(ev.tanggalMulai);
+  }
+
   function shiftMonth(delta: number) {
     setCurrentMonth((prev) => {
       const next = new Date(prev.year, prev.month + delta, 1);
@@ -255,7 +311,7 @@ export function DiknasCalendarView({
       });
       setSelectedDay(formState.tanggalMulai);
       setCurrentMonth({
-        year: Number(formState.tanggalMulai.slice(0, 4)) || 2026,
+        year: Number(formState.tanggalMulai.slice(0, 4)) || today.year,
         month: (Number(formState.tanggalMulai.slice(5, 7)) || 1) - 1,
       });
       setFormState((prev) => ({
@@ -266,7 +322,7 @@ export function DiknasCalendarView({
       }));
       setShowAddForm(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal menambahkan agenda Kalender Diknas.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal menambahkan agenda Kalender Nasional.');
     } finally {
       setSubmitting(false);
     }
@@ -306,13 +362,14 @@ export function DiknasCalendarView({
       });
       setEditingId(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memperbarui agenda Kalender Diknas.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memperbarui agenda Kalender Nasional.');
     } finally {
       setSubmitting(false);
     }
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const headers = [
       'Tanggal Mulai',
       'Tanggal Selesai',
@@ -324,31 +381,26 @@ export function DiknasCalendarView({
       'Status',
       'Keterangan',
     ];
-    const rows = filteredItems.map((item) =>
-      [
-        item.tanggalMulai,
-        item.tanggalSelesai,
-        item.judul,
-        item.kategori,
-        item.isHariLibur ? 'Hari Libur Resmi' : 'Hari Kerja / Peringatan',
-        item.penyelenggara,
-        item.dasarHukum || '-',
-        item.status,
-        item.keterangan,
-      ]
-        .map(escapeCsvCell)
-        .join(',')
+    const rows = filteredItems.map((item) => [
+      item.tanggalMulai,
+      item.tanggalSelesai,
+      item.judul,
+      item.kategori,
+      item.isHariLibur ? 'Hari Libur Resmi' : 'Hari Kerja / Peringatan',
+      item.penyelenggara,
+      item.dasarHukum || '-',
+      item.status,
+      item.keterangan,
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Kalender Nasional & Agenda Kedinasan',
+      periodLabel: `TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`,
+    });
+    triggerFileDownload(
+      csv,
+      `kalender-nasional-${today.iso}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `kalender-diknas-hari-besar-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -360,10 +412,10 @@ export function DiknasCalendarView({
             PTK &amp; Kedinasan · Akses Guru &amp; Admin Sekolah · TA {selectedPeriod.tahunAjaran}
           </p>
           <h1 className="mt-1 font-serif text-2xl font-bold text-[#1C1B18] dark:text-[#F3F2EE] sm:text-3xl">
-            Kalender Diknas &amp; Hari Besar Nasional
+            Kalender Nasional
           </h1>
           <p className="mt-1 text-sm text-[#4A4740] dark:text-[#D5D2CA]">
-            Rujukan kegiatan resmi Kemendikdasmen &amp; Dinas Pendidikan, hari libur nasional, cuti bersama, serta hari peringatan nasional.
+            Rujukan hari libur nasional, cuti bersama, peringatan hari nasional Indonesia, serta kegiatan resmi Kemendikdasmen &amp; Dinas Pendidikan.
           </p>
         </div>
 
@@ -393,33 +445,35 @@ export function DiknasCalendarView({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            CSV
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
-
           {canManage && (
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Tambah Agenda Diknas
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                CSV
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Cetak
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Agenda
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -428,7 +482,7 @@ export function DiknasCalendarView({
       <div className="hidden print:block border-b-2 border-[#1C1B18] dark:border-[#E8E6DF] pb-3 text-center">
         <p className="text-xs font-semibold uppercase text-[#4A4740] dark:text-[#D5D2CA]">{schoolName}</p>
         <h1 className="mt-1 text-lg font-bold uppercase text-[#1C1B18] dark:text-[#F3F2EE]">
-          Kalender Diknas, Hari Libur Nasional &amp; Peringatan Nasional
+          Kalender Nasional, Hari Libur &amp; Peringatan Nasional
         </h1>
         <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
           Tahun {yearFilter === 'Semua' ? '2026–2027' : yearFilter} · Periode TA {selectedPeriod.tahunAjaran} ({selectedPeriod.semester})
@@ -486,7 +540,7 @@ export function DiknasCalendarView({
         >
           <div className="flex items-center justify-between border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
             <h2 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
-              Tambah Agenda Kalender Diknas / Hari Besar Nasional
+              Tambah Agenda Kalender Nasional
             </h2>
             <button
               type="button"
@@ -644,7 +698,7 @@ export function DiknasCalendarView({
               disabled={submitting}
               className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] disabled:opacity-60"
             >
-              {submitting ? 'Menyimpan...' : 'Simpan ke Kalender Diknas'}
+              {submitting ? 'Menyimpan...' : 'Simpan ke Kalender Nasional'}
             </button>
           </div>
         </form>
@@ -720,7 +774,7 @@ export function DiknasCalendarView({
                   {eventsInCurrentMonth.length} agenda kedinasan &amp; hari besar di bulan ini
                 </p>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => shiftMonth(-1)}
@@ -729,6 +783,13 @@ export function DiknasCalendarView({
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
+                <button
+                  type="button"
+                  onClick={jumpToToday}
+                  className="rounded-md border border-teal-300 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50"
+                >
+                  Hari Ini
+                </button>
                 <select
                   aria-label="Pilih bulan dan tahun"
                   value={`${currentMonth.year}-${String(currentMonth.month + 1).padStart(2, '0')}`}
@@ -736,12 +797,13 @@ export function DiknasCalendarView({
                     const [y, m] = e.target.value.split('-').map(Number);
                     if (!isNaN(y) && !isNaN(m)) {
                       setCurrentMonth({ year: y, month: m - 1 });
-                      setSelectedDay(`${y}-${String(m).padStart(2, '0')}-01`);
+                      const prefix = `${y}-${String(m).padStart(2, '0')}`;
+                      setSelectedDay(today.iso.startsWith(prefix) ? today.iso : `${prefix}-01`);
                     }
                   }}
                   className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 >
-                  {[2026, 2027].map((yr) =>
+                  {selectableYears.map((yr) =>
                     NAMA_BULAN.map((nama, mIdx) => {
                       const val = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
                       return (
@@ -777,13 +839,14 @@ export function DiknasCalendarView({
                   return (
                     <div
                       key={`empty-${idx}`}
-                      className="min-h-[82px] rounded-md bg-[#FAF9F7]/50"
+                      className="min-h-[82px] rounded-md bg-[#FAF9F7]/50 dark:bg-[#171714]/50"
                     />
                   );
                 }
                 const dayEvents = eventsOnDate(cell.dateStr);
                 const hasHoliday = dayEvents.some((ev) => ev.isHariLibur);
                 const isSelected = selectedDay === cell.dateStr;
+                const isToday = cell.dateStr === today.iso;
 
                 return (
                   <button
@@ -791,26 +854,38 @@ export function DiknasCalendarView({
                     type="button"
                     onClick={() => setSelectedDay(cell.dateStr!)}
                     className={`flex min-h-[82px] flex-col items-start rounded-md border p-1.5 text-left transition-colors ${
-                      isSelected
-                        ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#FAF9F7] dark:bg-[#171714]'
-                        : hasHoliday
-                          ? 'border-rose-200/80 dark:border-rose-800/80 bg-rose-50/35 dark:bg-rose-950/35 hover:bg-rose-50/60 dark:hover:bg-rose-950/60'
-                          : 'border-[#E7E5E0]/70 bg-white dark:bg-[#1B1B18] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
+                      isToday
+                        ? isSelected
+                          ? 'border-teal-600 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/45 ring-1 ring-teal-500/40'
+                          : 'border-teal-400 dark:border-teal-700 bg-teal-50/40 dark:bg-teal-950/25 hover:bg-teal-50/70 dark:hover:bg-teal-950/45'
+                        : isSelected
+                          ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#FAF9F7] dark:bg-[#171714]'
+                          : hasHoliday
+                            ? 'border-rose-200/80 dark:border-rose-800/80 bg-rose-50/35 dark:bg-rose-950/35 hover:bg-rose-50/60 dark:hover:bg-rose-950/60'
+                            : 'border-[#E7E5E0]/70 bg-white dark:bg-[#1B1B18] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-1">
                       <span
-                        className={`font-mono text-xs font-semibold tabular-nums ${
-                          hasHoliday || cell.isSunday ? 'text-rose-700 dark:text-rose-400' : 'text-[#1C1B18] dark:text-[#F3F2EE]'
+                        className={`inline-flex items-center justify-center font-mono text-xs font-semibold tabular-nums ${
+                          isToday
+                            ? 'rounded-full bg-teal-700 dark:bg-teal-500 px-1.5 py-0.5 text-white dark:text-[#111]'
+                            : hasHoliday || cell.isSunday
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : 'text-[#1C1B18] dark:text-[#F3F2EE]'
                         }`}
                       >
                         {cell.dayNum}
                       </span>
-                      {hasHoliday && (
+                      {isToday ? (
+                        <span className="text-[9px] font-bold uppercase text-teal-700 dark:text-teal-300">
+                          Hari Ini
+                        </span>
+                      ) : hasHoliday ? (
                         <span className="text-[9px] font-semibold uppercase text-rose-700 dark:text-rose-400">
                           Libur
                         </span>
-                      )}
+                      ) : null}
                     </div>
                     <div className="mt-1 w-full space-y-1">
                       {dayEvents.slice(0, 2).map((ev) => (
@@ -868,22 +943,29 @@ export function DiknasCalendarView({
             )}
           </div>
 
-          {/* Right Panel: Selected Day Details */}
+          {/* Right Panel: Selected Day Details & Upcoming Live Feed */}
           <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 space-y-4 h-fit">
-            <div className="flex items-center gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
-              <CalendarDays className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
-              <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
-                Rincian Tanggal <span className="font-mono tabular-nums">{selectedDay}</span>
-              </h3>
+            <div className="flex items-center justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  Rincian Tanggal <span className="font-mono tabular-nums">{selectedDay}</span>
+                </h3>
+              </div>
+              {selectedDay === today.iso && (
+                <span className="rounded bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-2 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-teal-300">
+                  Hari Ini
+                </span>
+              )}
             </div>
 
             {selectedDateEvents.length === 0 ? (
-              <div className="space-y-2 py-2">
+              <div className="space-y-2 py-1">
                 <p className="text-xs leading-relaxed text-[#6B675F] dark:text-[#A09C92]">
-                  Tidak ada agenda Diknas, hari libur nasional, atau peringatan nasional pada tanggal ini.
+                  Tidak ada agenda nasional atau kegiatan Diknas pada tanggal ini.
                 </p>
                 <p className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
-                  Pilih tanggal bertanda agenda pada kalender atau beralih ke tab <strong>Daftar &amp; Lini Masa</strong> untuk melihat seluruh jadwal 2026–2027.
+                  Lihat jadwal berlangsung dan agenda terdekat di bawah atau beralih ke tab <strong>Daftar &amp; Lini Masa</strong>.
                 </p>
               </div>
             ) : (
@@ -944,7 +1026,7 @@ export function DiknasCalendarView({
                         </button>
                         <button
                           type="button"
-                          onClick={() => void onDeleteItem(ev.id)}
+                          onClick={() => setConfirmDeleteItem(ev)}
                           className="inline-flex items-center gap-1 rounded border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -954,6 +1036,53 @@ export function DiknasCalendarView({
                     )}
                   </div>
                 ))}
+              </div>
+            )}
+
+            {upcomingAgendaFeed.length > 0 && (
+              <div className="border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                    Jadwal Berlangsung &amp; Terdekat
+                  </p>
+                  <span className="font-mono text-[10px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
+                    Update {today.iso}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {upcomingAgendaFeed.map((ev) => {
+                    const isOngoingNow =
+                      ev.tanggalMulai <= today.iso && ev.tanggalSelesai >= today.iso;
+                    return (
+                      <button
+                        key={`up-${ev.id}`}
+                        type="button"
+                        onClick={() => jumpToEvent(ev)}
+                        className="w-full rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-3 py-2 text-left transition-colors hover:border-[#C8C3B8] dark:hover:border-[#4A4842]"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10px]">
+                          <span className={`font-semibold ${getCategoryTextAccent(ev.kategori)}`}>
+                            {ev.kategori}
+                          </span>
+                          <span
+                            className={`font-mono tabular-nums ${
+                              isOngoingNow
+                                ? 'font-bold text-teal-700 dark:text-teal-400'
+                                : 'text-[#6B675F] dark:text-[#A09C92]'
+                            }`}
+                          >
+                            {isOngoingNow
+                              ? 'Sedang Berlangsung'
+                              : formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] line-clamp-2">
+                          {ev.judul}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -984,7 +1113,7 @@ export function DiknasCalendarView({
                   colSpan={canManage ? 6 : 5}
                   className="px-4 py-10 text-center text-sm text-[#6B675F] dark:text-[#A09C92]"
                 >
-                  Belum ada agenda Kalender Diknas yang sesuai dengan filter.
+                  Belum ada agenda Kalender Nasional yang sesuai dengan filter.
                 </td>
               </tr>
             ) : (
@@ -1104,10 +1233,24 @@ export function DiknasCalendarView({
                   );
                 }
 
+                const isOngoingRow =
+                  item.tanggalMulai <= today.iso && item.tanggalSelesai >= today.iso;
                 return (
-                  <tr key={item.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                  <tr
+                    key={item.id}
+                    className={
+                      isOngoingRow
+                        ? 'bg-teal-50/40 dark:bg-teal-950/25 hover:bg-teal-50/70 dark:hover:bg-teal-950/40'
+                        : 'hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
+                    }
+                  >
                     <td className="px-4 py-3 align-top font-mono text-xs text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums whitespace-nowrap">
-                      {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
+                      <p>{formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}</p>
+                      {isOngoingRow && (
+                        <span className="mt-1 inline-block rounded bg-teal-100 dark:bg-teal-900/60 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-teal-300">
+                          Berlangsung
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 align-top min-w-[240px]">
                       <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">{item.judul}</p>
@@ -1150,7 +1293,7 @@ export function DiknasCalendarView({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void onDeleteItem(item.id)}
+                            onClick={() => setConfirmDeleteItem(item)}
                             className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                             title="Hapus agenda"
                           >
@@ -1166,6 +1309,50 @@ export function DiknasCalendarView({
           </tbody>
         </table>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteItem)}
+        title="Hapus Agenda Kalender Nasional?"
+        description="Agenda resmi atau hari besar nasional ini akan dihapus dari Kalender Nasional."
+        details={
+          confirmDeleteItem
+            ? [
+                confirmDeleteItem.judul,
+                `${confirmDeleteItem.kategori} · ${formatRentangTanggal(
+                  confirmDeleteItem.tanggalMulai,
+                  confirmDeleteItem.tanggalSelesai,
+                  false
+                )}`,
+              ]
+            : undefined
+        }
+        confirmLabel="Ya, Hapus Agenda"
+        tone="danger"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmDeleteItem(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmDeleteItem) return;
+          setDeleting(true);
+          try {
+            await onDeleteItem(confirmDeleteItem.id);
+            setConfirmDeleteItem(null);
+          } catch (err) {
+            setErrorMsg(
+              err instanceof Error ? err.message : 'Gagal menghapus agenda Kalender Nasional.'
+            );
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Kalender Nasional"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`}
+      />
     </div>
   );
 }

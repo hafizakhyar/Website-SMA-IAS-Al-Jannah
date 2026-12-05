@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
 import http from 'http';
@@ -44,33 +45,290 @@ import type {
   PageId,
   PartnershipItem,
   PeriodStatus,
+  PiketDay,
+  PiketDutyStatus,
   PmProgramItem,
   PmSessionItem,
   PortalSettings,
   PortalState,
+  ProgramActivityStatus,
+  ProgramCadence,
+  ProgramDivision,
+  ProgramKegiatanItem,
   RegistrationItem,
   RegistrationStatus,
   SchoolFacilityItem,
+  SchoolInfoCategory,
+  SchoolInfoItem,
+  SchoolInfoStatus,
+  SchoolInfoUnit,
   StudentAchievementItem,
   StudentAttendanceItem,
   StudentDisciplineItem,
+  StudentFormStatus,
+  StudentFormSubmissionItem,
+  StudentFormType,
   StudentItem,
   StudentTransferItem,
   StudentWorkItem,
   SubjectItem,
   TahsinTahfizItem,
   TeacherMeetingItem,
+  TeacherPiketDutyItem,
+  TeacherPiketJobdeskItem,
   TeacherStaffItem,
   TeacherTrainingItem,
   TransferDirection,
   TransferStatus,
+  UserRole,
 } from './src/types/portal.ts';
 
 const PORT = 3000;
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'portal-db.json');
-const ADMIN_PASSCODE = process.env.PORTAL_ADMIN_PIN || '2026';
+const ADMIN_CRED_FILE = path.join(DATA_DIR, 'admin-cred.json');
+const ENV_ADMIN_PIN = (process.env.PORTAL_ADMIN_PIN || '').trim();
+const SESSION_SECRET =
+  (process.env.PORTAL_SESSION_SECRET || '').trim() ||
+  crypto.randomBytes(32).toString('hex');
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const VALID_PORTAL_ROLES = new Set<UserRole>(['siswa', 'orangtua', 'staf', 'guru', 'admin']);
+
+interface StoredAdminCredential {
+  salt: string;
+  hash: string;
+  updatedAt: string;
+}
+
+function readStoredAdminCred(): StoredAdminCredential | null {
+  try {
+    if (!fs.existsSync(ADMIN_CRED_FILE)) return null;
+    const raw = fs.readFileSync(ADMIN_CRED_FILE, 'utf-8');
+    const parsed = JSON.parse(raw) as Partial<StoredAdminCredential>;
+    if (typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
+      return {
+        salt: parsed.salt,
+        hash: parsed.hash,
+        updatedAt: String(parsed.updatedAt || new Date().toISOString()),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function hashAdminPin(pin: string, saltHex: string): Buffer {
+  return crypto.scryptSync(pin, saltHex, 64);
+}
+
+function writeStoredAdminCred(pin: string): void {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = hashAdminPin(pin, salt).toString('hex');
+  fs.writeFileSync(
+    ADMIN_CRED_FILE,
+    JSON.stringify({ salt, hash, updatedAt: new Date().toISOString() }, null, 2),
+    'utf-8'
+  );
+}
+
+function isAdminConfigured(): boolean {
+  return Boolean(ENV_ADMIN_PIN || readStoredAdminCred());
+}
+
+function verifyAdminPasscode(candidate: string): boolean {
+  const clean = candidate.trim();
+  if (!clean) return false;
+
+  if (ENV_ADMIN_PIN) {
+    const a = crypto.createHash('sha256').update(clean).digest();
+    const b = crypto.createHash('sha256').update(ENV_ADMIN_PIN).digest();
+    return crypto.timingSafeEqual(a, b);
+  }
+
+  const stored = readStoredAdminCred();
+  if (!stored) return false;
+  try {
+    const derived = hashAdminPin(clean, stored.salt);
+    const expected = Buffer.from(stored.hash, 'hex');
+    return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+function signPortalToken(
+  role: UserRole,
+  teacherId?: string | null
+): { token: string; expiresIn: number } {
+  const now = Date.now();
+  const payloadObj: { role: UserRole; teacherId?: string; iat: number; exp: number } = {
+    role,
+    iat: now,
+    exp: now + SESSION_TTL_MS,
+  };
+  if (role === 'guru' && teacherId) {
+    payloadObj.teacherId = String(teacherId).trim().slice(0, 80);
+  }
+  const payload = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(payload)
+    .digest('base64url');
+  return {
+    token: `${payload}.${sig}`,
+    expiresIn: Math.floor(SESSION_TTL_MS / 1000),
+  };
+}
+
+function verifyPortalTokenFromRequest(
+  req: express.Request
+): { role: UserRole; teacherId?: string; exp: number } | null {
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (!authHeader.startsWith('Bearer ')) return null;
+  const rawToken = authHeader.slice(7).trim();
+  const parts = rawToken.split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, sigB64] = parts;
+  if (!payloadB64 || !sigB64) return null;
+
+  try {
+    const expectedSig = crypto
+      .createHmac('sha256', SESSION_SECRET)
+      .update(payloadB64)
+      .digest('base64url');
+    const a = Buffer.from(sigB64, 'utf-8');
+    const b = Buffer.from(expectedSig, 'utf-8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+    const decoded = JSON.parse(
+      Buffer.from(payloadB64, 'base64url').toString('utf-8')
+    ) as { role?: UserRole; teacherId?: string; exp?: number };
+    if (
+      !decoded.role ||
+      !VALID_PORTAL_ROLES.has(decoded.role) ||
+      typeof decoded.exp !== 'number' ||
+      decoded.exp <= Date.now()
+    ) {
+      return null;
+    }
+    return {
+      role: decoded.role,
+      ...(typeof decoded.teacherId === 'string' && decoded.teacherId.trim()
+        ? { teacherId: decoded.teacherId.trim() }
+        : {}),
+      exp: decoded.exp,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeSafeWebUrl(raw?: string, allowRelativeApi = false): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (allowRelativeApi && trimmed.startsWith('/api/')) {
+    return trimmed.slice(0, 500);
+  }
+  let candidate = trimmed;
+  if (/^(drive|docs|sheets|slides)\.google\.com\//i.test(candidate)) {
+    candidate = `https://${candidate}`;
+  }
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString().slice(0, 600);
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+function maskPhone(raw?: string): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return '';
+  if (clean.length <= 6) return '••••••';
+  return `${clean.slice(0, 4)}••••${clean.slice(-3)}`;
+}
+
+function sanitizePortalForViewer(
+  fullState: PortalState,
+  viewerRole: UserRole | null
+): PortalState {
+  const isStaff = viewerRole === 'admin' || viewerRole === 'guru';
+  const canViewOperations = isStaff || viewerRole === 'staf';
+
+  if (isStaff) {
+    return fullState;
+  }
+
+  return {
+    ...fullState,
+    settings: {
+      ...fullState.settings,
+      programEditorTeacherIds: undefined,
+    },
+    // Private student/staff PII & sensitive records are protected for non-staff viewers
+    counselingNotes: [],
+    disciplineRecords: [],
+    opdApplicants: [],
+    studentTransfers: [],
+    programActivities: [],
+    teacherPiketDuties: [],
+    teacherPiketJobdesks: [],
+    schoolInfoItems: [],
+    students: (fullState.students || []).map((s) => ({
+      id: s.id,
+      nis: s.nis,
+      nama: s.nama,
+      kelas: s.kelas,
+      jenisKelamin: s.jenisKelamin,
+      tahunMasuk: s.tahunMasuk,
+      status: s.status,
+      fotoUrl: s.fotoUrl,
+      isPindahan: s.isPindahan,
+      jenisPindahan: s.jenisPindahan,
+    })),
+    teachers: (fullState.teachers || []).map((t) => ({
+      ...t,
+      noHp: canViewOperations ? t.noHp : maskPhone(t.noHp),
+    })),
+    counselingRequests: (fullState.counselingRequests || []).map((r) => ({
+      ...r,
+      noWaSiswa: '',
+      uraianSingkat: '[Isi pengajuan dilindungi — khusus Guru BK & Admin]',
+      catatanKonselor: r.status === 'Dijadwalkan' ? r.catatanKonselor : '',
+      lokasiAtauLink: r.status === 'Dijadwalkan' ? r.lokasiAtauLink : '',
+    })),
+    studentForms: (fullState.studentForms || []).map((f) => ({
+      ...f,
+      nis: '',
+      noWaKontak: '',
+      namaPendampingAtauPenjemput: '',
+      tautanLampiran: '',
+      tujuanAtauNamaKegiatan: f.jenisFormulir,
+      uraianKeperluan: '[Detail pengajuan formulir dilindungi — hanya dilihat Guru & Admin]',
+      catatanVerifikator:
+        f.status === 'Disetujui' || f.status === 'Ditolak' || f.status === 'Selesai'
+          ? f.catatanVerifikator
+          : '',
+    })),
+    campusPresentations: (fullState.campusPresentations || []).map((p) => ({
+      ...p,
+      catatanPembimbing: '',
+    })),
+    registrations: canViewOperations
+      ? fullState.registrations
+      : (fullState.registrations || []).map((r) => ({
+          ...r,
+          email: '***',
+          noHp: maskPhone(r.noHp),
+        })),
+  };
+}
 
 const ALLOWED_UPLOAD_MIMES = new Set([
   'application/pdf',
@@ -137,6 +395,9 @@ function ensureDb(): PortalState {
     const settings: PortalSettings = parsed.settings
       ? {
           ...parsed.settings,
+          programEditorTeacherIds: Array.isArray(parsed.settings.programEditorTeacherIds)
+            ? parsed.settings.programEditorTeacherIds
+            : structuredClone(INITIAL_PORTAL_DATA.settings.programEditorTeacherIds),
           schoolProfile: parsed.settings.schoolProfile
             ? {
                 ...INITIAL_PORTAL_DATA.settings.schoolProfile!,
@@ -258,6 +519,36 @@ function ensureDb(): PortalState {
       Array.isArray(parsed.studentTransfers) && parsed.studentTransfers.length > 0;
     const hasCampusPresentations =
       Array.isArray(parsed.campusPresentations) && parsed.campusPresentations.length > 0;
+    const hasProgramActivities =
+      Array.isArray(parsed.programActivities) && parsed.programActivities.length > 0;
+    const hasTeacherPiketDuties =
+      Array.isArray(parsed.teacherPiketDuties) && parsed.teacherPiketDuties.length > 0;
+    const hasTeacherPiketJobdesks =
+      Array.isArray(parsed.teacherPiketJobdesks) && parsed.teacherPiketJobdesks.length > 0;
+    const hasStudentForms =
+      Array.isArray(parsed.studentForms) && parsed.studentForms.length > 0;
+    const hasSchoolInfoItems =
+      Array.isArray(parsed.schoolInfoItems) && parsed.schoolInfoItems.length > 0;
+    const hasProgramEditorConfig = Array.isArray(parsed.settings?.programEditorTeacherIds);
+
+    let teachersBackfilled = false;
+    const migratedTeachers: TeacherStaffItem[] = hasTeachers
+      ? [...parsed.teachers!]
+      : structuredClone(INITIAL_PORTAL_DATA.teachers);
+    if (hasTeachers) {
+      for (const seedTeacher of INITIAL_PORTAL_DATA.teachers) {
+        if (
+          !migratedTeachers.some(
+            (t) =>
+              t.id === seedTeacher.id ||
+              t.nama.trim().toLowerCase() === seedTeacher.nama.trim().toLowerCase()
+          )
+        ) {
+          migratedTeachers.push(structuredClone(seedTeacher));
+          teachersBackfilled = true;
+        }
+      }
+    }
 
     let studentsEnriched = false;
     const seedStudentMap = new Map(INITIAL_PORTAL_DATA.students.map((s) => [s.id, s]));
@@ -366,9 +657,7 @@ function ensureDb(): PortalState {
         ? parsed.alumni!
         : structuredClone(INITIAL_PORTAL_DATA.alumni),
       students: migratedStudents,
-      teachers: hasTeachers
-        ? parsed.teachers!
-        : structuredClone(INITIAL_PORTAL_DATA.teachers),
+      teachers: migratedTeachers,
       classes: hasClasses
         ? parsed.classes!
         : structuredClone(INITIAL_PORTAL_DATA.classes),
@@ -465,6 +754,21 @@ function ensureDb(): PortalState {
       campusPresentations: hasCampusPresentations
         ? parsed.campusPresentations!
         : structuredClone(INITIAL_PORTAL_DATA.campusPresentations),
+      programActivities: hasProgramActivities
+        ? parsed.programActivities!
+        : structuredClone(INITIAL_PORTAL_DATA.programActivities),
+      teacherPiketDuties: hasTeacherPiketDuties
+        ? parsed.teacherPiketDuties!
+        : structuredClone(INITIAL_PORTAL_DATA.teacherPiketDuties),
+      teacherPiketJobdesks: hasTeacherPiketJobdesks
+        ? parsed.teacherPiketJobdesks!
+        : structuredClone(INITIAL_PORTAL_DATA.teacherPiketJobdesks),
+      studentForms: hasStudentForms
+        ? parsed.studentForms!
+        : structuredClone(INITIAL_PORTAL_DATA.studentForms),
+      schoolInfoItems: hasSchoolInfoItems
+        ? parsed.schoolInfoItems!
+        : structuredClone(INITIAL_PORTAL_DATA.schoolInfoItems),
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : structuredClone(INITIAL_PORTAL_DATA.notifications),
@@ -614,6 +918,35 @@ function ensureDb(): PortalState {
       }
     }
 
+    let diknasNationalDaysBackfilled = false;
+    if (hasDiknasCalendar) {
+      const existingCal = migrated.diknasCalendar || [];
+      const existingIds = new Set(existingCal.map((item) => item.id));
+      const existingKeys = new Set(
+        existingCal.map(
+          (item) => `${item.tanggalMulai}::${item.judul.trim().toLowerCase()}`
+        )
+      );
+      const additions: DiknasCalendarItem[] = [];
+      for (const seedItem of INITIAL_PORTAL_DATA.diknasCalendar || []) {
+        if (!seedItem.id.startsWith('dkn-nat-') && seedItem.id !== 'dkn-2026-02') {
+          continue;
+        }
+        const key = `${seedItem.tanggalMulai}::${seedItem.judul.trim().toLowerCase()}`;
+        if (!existingIds.has(seedItem.id) && !existingKeys.has(key)) {
+          additions.push(structuredClone(seedItem));
+          existingIds.add(seedItem.id);
+          existingKeys.add(key);
+        }
+      }
+      if (additions.length > 0) {
+        migrated.diknasCalendar = [...existingCal, ...additions].sort((a, b) =>
+          a.tanggalMulai.localeCompare(b.tanggalMulai)
+        );
+        diknasNationalDaysBackfilled = true;
+      }
+    }
+
     const blk5Migrated = Array.isArray(parsed.blocks)
       ? parsed.blocks.some(
           (blk) =>
@@ -740,10 +1073,18 @@ function ensureDb(): PortalState {
       !hasOpdApplicants ||
       !hasStudentTransfers ||
       !hasCampusPresentations ||
+      !hasProgramActivities ||
+      !hasTeacherPiketDuties ||
+      !hasTeacherPiketJobdesks ||
+      !hasStudentForms ||
+      !hasSchoolInfoItems ||
+      !hasProgramEditorConfig ||
+      teachersBackfilled ||
       transfersReconciled ||
       dinasDocsMigrated ||
       campusesMigrated ||
       subjectsMigrated ||
+      diknasNationalDaysBackfilled ||
       pmMigrated ||
       blk5Migrated
     ) {
@@ -937,12 +1278,25 @@ function isPeriodArchived(tahunAjaran: string, semester: 'Ganjil' | 'Genap'): bo
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '16mb' }));
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws' });
 
   function broadcast(event: string, payload: unknown) {
-    const message = JSON.stringify({ event, payload, timestamp: new Date().toISOString() });
+    const safePayload =
+      event === 'state:updated' || event === 'sync:state'
+        ? sanitizePortalForViewer(payload as PortalState, null)
+        : payload;
+    const message = JSON.stringify({
+      event,
+      payload: safePayload,
+      timestamp: new Date().toISOString(),
+    });
     for (const client of wss.clients) {
       if (client.readyState === WebSocket.OPEN) {
         client.send(message);
@@ -968,27 +1322,261 @@ async function startServer() {
     ws.send(
       JSON.stringify({
         event: 'sync:state',
-        payload: state,
+        payload: sanitizePortalForViewer(state, null),
         timestamp: new Date().toISOString(),
       })
     );
   });
 
+  function requireRoles(allowed: UserRole[]): express.RequestHandler {
+    return (req, res, next) => {
+      const session = verifyPortalTokenFromRequest(req);
+      if (!session) {
+        return res.status(401).json({
+          ok: false,
+          message: 'Sesi otorisasi diperlukan. Silakan aktifkan peran pengguna terlebih dahulu.',
+        });
+      }
+      if (!allowed.includes(session.role)) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Akses ditolak: peran aktif Anda tidak berwenang melakukan perubahan ini.',
+        });
+      }
+      next();
+    };
+  }
+
+  // Centralized Route-Level Authorization Guard across all /api routes
+  app.use('/api', (req, res, next) => {
+    const p = req.path;
+    const method = req.method.toUpperCase();
+
+    // Public / auth bootstrap & read routes
+    if (
+      p === '/portal' ||
+      p === '/auth/status' ||
+      p === '/auth/admin-setup' ||
+      p === '/auth/role-session' ||
+      p === '/admin/verify' ||
+      p === '/dinas-info' ||
+      p === '/dinas-info/article' ||
+      p.startsWith('/archives/files/')
+    ) {
+      return next();
+    }
+
+    // Student/User self-service form submissions (strictly validated in route handlers)
+    if (
+      method === 'POST' &&
+      (p === '/registrations' ||
+        p === '/bk/requests' ||
+        p === '/mgmp-registrations' ||
+        p === '/student-forms')
+    ) {
+      return next();
+    }
+
+    // Admin-only routes
+    if (
+      p === '/backup' ||
+      p === '/settings' ||
+      p.startsWith('/periods') ||
+      p.startsWith('/blocks') ||
+      p === '/activities/duplicate' ||
+      p === '/exams/sync-all' ||
+      p === '/notifications' ||
+      p === '/school-info/featured' ||
+      p.startsWith('/osis')
+    ) {
+      return requireRoles(['admin'])(req, res, next);
+    }
+
+    // Admin, Guru, or Staf operational routes
+    if (
+      p.startsWith('/activities') ||
+      p.startsWith('/kaldik') ||
+      p.startsWith('/schedules') ||
+      p.startsWith('/alumni') ||
+      p.startsWith('/archives') ||
+      p.startsWith('/gallery') ||
+      p.startsWith('/registrations')
+    ) {
+      return requireRoles(['admin', 'guru', 'staf'])(req, res, next);
+    }
+
+    // All remaining academic, student, BK, discipline, transfer, OPD & campus routes: Guru & Admin
+    return requireRoles(['admin', 'guru'])(req, res, next);
+  });
+
   // --- API Routes ---
 
-  app.get('/api/portal', (_req, res) => {
-    res.json(state);
+  app.get('/api/auth/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      adminConfigured: isAdminConfigured(),
+      envManaged: Boolean(ENV_ADMIN_PIN),
+    });
+  });
+
+  app.post('/api/auth/admin-setup', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (isAdminConfigured()) {
+      return res.status(403).json({
+        ok: false,
+        message: 'PIN Admin sudah dikonfigurasi. Gunakan formulir verifikasi Admin.',
+      });
+    }
+    const pin = String(req.body?.pin ?? '').trim();
+    if (pin.length < 4 || pin.length > 64) {
+      return res.status(400).json({
+        ok: false,
+        message: 'PIN Admin minimal 4 karakter dan maksimal 64 karakter.',
+      });
+    }
+    writeStoredAdminCred(pin);
+    const { token, expiresIn } = signPortalToken('admin');
+    return res.status(201).json({ ok: true, role: 'admin', token, expiresIn });
+  });
+
+  app.post('/api/auth/role-session', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const requested = String(req.body?.role ?? 'siswa') as UserRole;
+    if (requested === 'admin') {
+      return res.status(403).json({
+        ok: false,
+        message: 'Mode Admin Sekolah hanya dapat diaktifkan melalui verifikasi PIN.',
+      });
+    }
+    if (!VALID_PORTAL_ROLES.has(requested)) {
+      return res.status(400).json({ ok: false, message: 'Peran pengguna tidak valid.' });
+    }
+    let resolvedTeacherId: string | null = null;
+    let resolvedTeacherName: string | null = null;
+    if (requested === 'guru') {
+      const requestedTeacherId = String(req.body?.teacherId ?? '').trim();
+      const teachers = state.teachers || [];
+      if (requestedTeacherId) {
+        const matched = teachers.find((t) => t.id === requestedTeacherId);
+        if (!matched) {
+          return res.status(400).json({
+            ok: false,
+            message: 'Akun guru yang dipilih tidak ditemukan dalam data PTK.',
+          });
+        }
+        resolvedTeacherId = matched.id;
+        resolvedTeacherName = matched.nama;
+      } else if (teachers.length > 0) {
+        resolvedTeacherId = teachers[0].id;
+        resolvedTeacherName = teachers[0].nama;
+      }
+    }
+    const { token, expiresIn } = signPortalToken(requested, resolvedTeacherId);
+    return res.json({
+      ok: true,
+      role: requested,
+      teacherId: resolvedTeacherId,
+      teacherName: resolvedTeacherName,
+      token,
+      expiresIn,
+    });
+  });
+
+  app.get('/api/portal', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const session = verifyPortalTokenFromRequest(req);
+    res.json(sanitizePortalForViewer(state, session?.role || null));
   });
 
   app.post('/api/admin/verify', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!isAdminConfigured()) {
+      return res.status(409).json({
+        ok: false,
+        needsSetup: true,
+        message: 'PIN Admin awal belum diatur. Silakan buat PIN Admin terlebih dahulu.',
+      });
+    }
     const pin = String(req.body?.pin ?? '').trim();
-    if (pin === ADMIN_PASSCODE) {
-      return res.json({ ok: true });
+    if (verifyAdminPasscode(pin)) {
+      const { token, expiresIn } = signPortalToken('admin');
+      return res.json({ ok: true, role: 'admin', token, expiresIn });
     }
     return res.status(401).json({ ok: false, message: 'Kode akses admin tidak sesuai.' });
   });
 
-  app.patch('/api/settings', (req, res) => {
+  app.get('/api/backup', requireRoles(['admin']), (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const moduleParam = String(req.query.module || 'all').trim();
+    const tahunAjaran = String(req.query.tahunAjaran || '').trim();
+    const semester = String(req.query.semester || '').trim();
+
+    const matchesPeriod = (item: { tahunAjaran?: string; semester?: string }) => {
+      if (tahunAjaran && item.tahunAjaran && item.tahunAjaran !== tahunAjaran) return false;
+      if (semester && item.semester && item.semester !== semester) return false;
+      return true;
+    };
+
+    const backupModules: Record<string, unknown> = {
+      settings: state.settings,
+      academicPeriods: state.academicPeriods,
+      activities: (state.activities || []).filter(matchesPeriod),
+      kaldik: (state.kaldik || []).filter(matchesPeriod),
+      schedules: (state.schedules || []).filter(matchesPeriod),
+      students: state.students || [],
+      studentTransfers: (state.studentTransfers || []).filter((t) =>
+        !tahunAjaran || !t.tahunAjaran ? true : t.tahunAjaran === tahunAjaran
+      ),
+      opdApplicants: (state.opdApplicants || []).filter((o) =>
+        !tahunAjaran || !o.tahunAjaran ? true : o.tahunAjaran === tahunAjaran
+      ),
+      disciplineRecords: (state.disciplineRecords || []).filter(matchesPeriod),
+      attendance: (state.attendance || []).filter(matchesPeriod),
+      achievements: (state.achievements || []).filter(matchesPeriod),
+      tahsinTahfiz: (state.tahsinTahfiz || []).filter(matchesPeriod),
+      counselingRequests: (state.counselingRequests || []).filter(matchesPeriod),
+      counselingNotes: (state.counselingNotes || []).filter(matchesPeriod),
+      studentForms: (state.studentForms || []).filter(matchesPeriod),
+      campusPresentations: (state.campusPresentations || []).filter((p) =>
+        !tahunAjaran || !p.tahunAjaran ? true : p.tahunAjaran === tahunAjaran
+      ),
+      programActivities: (state.programActivities || []).filter(matchesPeriod),
+      schoolInfoItems: (state.schoolInfoItems || []).filter(matchesPeriod),
+      teacherPiketDuties: (state.teacherPiketDuties || []).filter(matchesPeriod),
+      teacherPiketJobdesks: state.teacherPiketJobdesks || [],
+      campusDirectory: state.campusDirectory || [],
+      bkPrograms: state.bkPrograms || [],
+      teachers: state.teachers || [],
+      classes: state.classes || [],
+      subjects: state.subjects || [],
+      alumni: state.alumni || [],
+      archives: (state.archives || []).filter(matchesPeriod),
+      exams: (state.exams || []).filter(matchesPeriod),
+      pmPrograms: (state.pmPrograms || []).filter(matchesPeriod),
+      pmSessions: (state.pmSessions || []).filter(matchesPeriod),
+    };
+
+    const selectedData =
+      moduleParam && moduleParam !== 'all' && moduleParam in backupModules
+        ? { [moduleParam]: backupModules[moduleParam] }
+        : backupModules;
+
+    res.json({
+      confidentialityNotice:
+        'DOKUMEN CADANGAN RAHASIA INTERNAL SEKOLAH — Simpan di media terenkripsi milik pengelola resmi.',
+      exportedAt: new Date().toISOString(),
+      schoolName: state.settings.schoolName,
+      dataMode: state.settings.dataMode || 'simulasi',
+      filters: {
+        module: moduleParam || 'all',
+        tahunAjaran: tahunAjaran || 'Semua',
+        semester: semester || 'Semua',
+      },
+      data: selectedData,
+    });
+  });
+
+  app.patch('/api/settings', requireRoles(['admin']), (req, res) => {
     const body = req.body as Partial<PortalSettings> & {
       menuOrder?: PageId[] | null;
       studentMenuOrder?: PageId[] | null;
@@ -1001,7 +1589,9 @@ async function startServer() {
         ? { activeSemester: body.activeSemester }
         : {}),
       ...(body.motto !== undefined ? { motto: String(body.motto).slice(0, 260) } : {}),
-      ...(body.coverImage ? { coverImage: String(body.coverImage) } : {}),
+      ...(body.coverImage && sanitizeSafeWebUrl(body.coverImage, true)
+        ? { coverImage: sanitizeSafeWebUrl(body.coverImage, true) }
+        : {}),
       ...(body.tahsinReminderQuote !== undefined
         ? { tahsinReminderQuote: String(body.tahsinReminderQuote).slice(0, 320) }
         : {}),
@@ -1016,6 +1606,15 @@ async function startServer() {
         : {}),
       ...(body.disciplineTargetNote !== undefined
         ? { disciplineTargetNote: String(body.disciplineTargetNote).slice(0, 320) }
+        : {}),
+      ...(body.dataMode === 'simulasi' || body.dataMode === 'sekolah'
+        ? {
+            dataMode: body.dataMode,
+            dataModeUpdatedAt: new Date().toISOString(),
+          }
+        : {}),
+      ...(body.dataModeNote !== undefined
+        ? { dataModeNote: String(body.dataModeNote).slice(0, 260) }
         : {}),
       ...(body.schoolProfile
         ? {
@@ -1056,6 +1655,16 @@ async function startServer() {
       if (cleanedStudentOrder.length > 0) {
         nextSettings.studentMenuOrder = cleanedStudentOrder;
       }
+    }
+    if (Array.isArray(body.programEditorTeacherIds)) {
+      const validTeacherIds = new Set((state.teachers || []).map((t) => t.id));
+      nextSettings.programEditorTeacherIds = Array.from(
+        new Set(
+          body.programEditorTeacherIds
+            .map((id) => String(id).trim())
+            .filter((id) => Boolean(id) && validTeacherIds.has(id))
+        )
+      );
     }
     state.settings = nextSettings;
     saveDb();
@@ -1193,10 +1802,19 @@ async function startServer() {
       deskripsi: body.deskripsi || '',
       wajib: Boolean(body.wajib),
       persyaratan: body.persyaratan || 'Siswa aktif SMA ISLAM ALAM DAN SAINS AL-JANNAH',
-      ...(body.driveFolderId ? { driveFolderId: String(body.driveFolderId) } : {}),
-      ...(body.driveFolderName ? { driveFolderName: String(body.driveFolderName) } : {}),
-      ...(body.driveFolderUrl ? { driveFolderUrl: String(body.driveFolderUrl) } : {}),
-      ...(Array.isArray(body.driveFiles) ? { driveFiles: body.driveFiles } : {}),
+      ...(body.driveFolderId ? { driveFolderId: String(body.driveFolderId).slice(0, 160) } : {}),
+      ...(body.driveFolderName ? { driveFolderName: String(body.driveFolderName).slice(0, 160) } : {}),
+      ...(sanitizeSafeWebUrl(body.driveFolderUrl)
+        ? { driveFolderUrl: sanitizeSafeWebUrl(body.driveFolderUrl) }
+        : {}),
+      ...(Array.isArray(body.driveFiles)
+        ? {
+            driveFiles: body.driveFiles.slice(0, 50).map((f) => ({
+              ...f,
+              webViewLink: sanitizeSafeWebUrl(f?.webViewLink) || undefined,
+            })),
+          }
+        : {}),
     };
     state.activities = [newActivity, ...state.activities];
     saveDb();
@@ -1288,6 +1906,16 @@ async function startServer() {
       ...prev,
       ...body,
       id: prev.id,
+      driveFolderUrl:
+        body.driveFolderUrl !== undefined
+          ? sanitizeSafeWebUrl(body.driveFolderUrl)
+          : prev.driveFolderUrl,
+      driveFiles: Array.isArray(body.driveFiles)
+        ? body.driveFiles.slice(0, 50).map((f) => ({
+            ...f,
+            webViewLink: sanitizeSafeWebUrl(f?.webViewLink) || undefined,
+          }))
+        : prev.driveFiles,
       kuota: body.kuota !== undefined ? Math.max(1, Number(body.kuota)) : prev.kuota,
       terdaftar: body.terdaftar !== undefined ? Math.max(0, Number(body.terdaftar)) : prev.terdaftar,
     };
@@ -2706,14 +3334,11 @@ async function startServer() {
       '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     };
     const contentType = mimeByExt[ext] || 'application/octet-stream';
-    const inlineAllowed = ['.pdf', '.txt', '.csv', '.md', '.png', '.jpg', '.jpeg', '.webp'].includes(ext);
     const displayName = path.basename(filePath);
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Content-Type', contentType);
-    res.setHeader(
-      'Content-Disposition',
-      `${inlineAllowed ? 'inline' : 'attachment'}; filename="${displayName}"`
-    );
+    res.setHeader('Content-Disposition', `attachment; filename="${displayName}"`);
     res.sendFile(filePath);
   });
 
@@ -3812,7 +4437,7 @@ async function startServer() {
     const list = state.diknasCalendar || [];
     const idx = list.findIndex((item) => item.id === req.params.id);
     if (idx === -1) {
-      return res.status(404).json({ message: 'Agenda Kalender Diknas tidak ditemukan.' });
+      return res.status(404).json({ message: 'Agenda Kalender Nasional tidak ditemukan.' });
     }
     const prev = list[idx];
     const body = req.body as Partial<DiknasCalendarItem>;
@@ -4099,14 +4724,10 @@ async function startServer() {
         body.urgensi === 'Prioritas' || body.urgensi === 'Mendesak'
           ? body.urgensi
           : 'Normal',
-      status:
-        body.status === 'Dijadwalkan' || body.status === 'Selesai' || body.status === 'Dibatalkan'
-          ? body.status
-          : 'Menunggu Konfirmasi',
-      catatanKonselor: body.catatanKonselor ? String(body.catatanKonselor).trim().slice(0, 600) : '',
-      lokasiAtauLink: body.lokasiAtauLink
-        ? String(body.lokasiAtauLink).trim().slice(0, 240)
-        : body.modeLayanan === 'Daring (Video / WA)'
+      status: 'Menunggu Konfirmasi',
+      catatanKonselor: '',
+      lokasiAtauLink:
+        body.modeLayanan === 'Daring (Video / WA)'
           ? 'Tautan daring disiapkan Guru BK'
           : 'Menunggu konfirmasi ruang BK',
       createdAt: new Date().toISOString(),
@@ -4176,7 +4797,9 @@ async function startServer() {
           : prev.catatanKonselor,
       lokasiAtauLink:
         body.lokasiAtauLink !== undefined
-          ? String(body.lokasiAtauLink).trim().slice(0, 240)
+          ? /^(javascript|data|vbscript|file):/i.test(String(body.lokasiAtauLink).trim())
+            ? prev.lokasiAtauLink
+            : String(body.lokasiAtauLink).trim().slice(0, 240)
           : prev.lokasiAtauLink,
     };
     list[idx] = updated;
@@ -5743,6 +6366,959 @@ async function startServer() {
 
   app.delete('/api/campus-presentations/:id', (req, res) => {
     state.campusPresentations = (state.campusPresentations || []).filter(
+      (item) => item.id !== req.params.id
+    );
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Data Program Kegiatan CRUD (visible to Guru & Admin; edits restricted to Admin or Admin-authorized Guru accounts)
+  const VALID_PROGRAM_CADENCES = new Set<ProgramCadence>([
+    'Program Harian',
+    'Program Pekanan',
+    'Program Bulanan',
+    'Program Semester',
+    'Program Tahunan',
+  ]);
+  const VALID_PROGRAM_DIVISIONS = new Set<ProgramDivision>(['Islam', 'Alam', 'Sains']);
+  const VALID_PROGRAM_STATUSES = new Set<ProgramActivityStatus>([
+    'Aktif',
+    'Terjadwal',
+    'Evaluasi',
+    'Selesai',
+  ]);
+
+  function canModifyProgramKegiatan(req: express.Request): boolean {
+    const session = verifyPortalTokenFromRequest(req);
+    if (!session) return false;
+    if (session.role === 'admin') return true;
+    if (session.role === 'guru' && session.teacherId) {
+      const allowed = state.settings.programEditorTeacherIds || [];
+      return allowed.includes(session.teacherId);
+    }
+    return false;
+  }
+
+  app.post('/api/program-kegiatan', (req, res) => {
+    if (!canModifyProgramKegiatan(req)) {
+      return res.status(403).json({
+        ok: false,
+        message:
+          'Akses edit ditolak: hanya Admin Sekolah atau akun Guru yang diberi izin oleh Admin yang dapat menambah Data Program Kegiatan.',
+      });
+    }
+    const body = req.body as Partial<ProgramKegiatanItem>;
+    const namaProgram = String(body.namaProgram || '').trim().slice(0, 180);
+    const penjelasanSingkat = String(body.penjelasanSingkat || '').trim().slice(0, 1000);
+    if (!namaProgram) {
+      return res.status(400).json({ message: 'Nama program kegiatan wajib diisi.' });
+    }
+    const list = state.programActivities || [];
+    const siklusProgram: ProgramCadence = VALID_PROGRAM_CADENCES.has(
+      body.siklusProgram as ProgramCadence
+    )
+      ? (body.siklusProgram as ProgramCadence)
+      : 'Program Harian';
+    const divisi: ProgramDivision = VALID_PROGRAM_DIVISIONS.has(body.divisi as ProgramDivision)
+      ? (body.divisi as ProgramDivision)
+      : 'Islam';
+    const status: ProgramActivityStatus = VALID_PROGRAM_STATUSES.has(
+      body.status as ProgramActivityStatus
+    )
+      ? (body.status as ProgramActivityStatus)
+      : 'Aktif';
+
+    const prefixMap: Record<ProgramCadence, string> = {
+      'Program Harian': 'HR',
+      'Program Pekanan': 'PK',
+      'Program Bulanan': 'BL',
+      'Program Semester': 'SM',
+      'Program Tahunan': 'TH',
+    };
+    const defaultCode = `PRG-${prefixMap[siklusProgram]}-${String(list.length + 1).padStart(2, '0')}`;
+
+    const item: ProgramKegiatanItem = {
+      id: makeId('prg'),
+      kode: String(body.kode || '').trim().slice(0, 32) || defaultCode,
+      tahunAjaran:
+        String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20) ||
+        state.settings.academicYear,
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      siklusProgram,
+      divisi,
+      namaProgram,
+      waktuPelaksanaan:
+        String(body.waktuPelaksanaan || 'Terjadwal').trim().slice(0, 120) || 'Terjadwal',
+      penanggungJawab:
+        String(body.penanggungJawab || 'Koordinator Divisi').trim().slice(0, 140) ||
+        'Koordinator Divisi',
+      sasaranPeserta:
+        String(body.sasaranPeserta || 'Seluruh Siswa').trim().slice(0, 140) || 'Seluruh Siswa',
+      penjelasanSingkat:
+        penjelasanSingkat || `Pelaksanaan ${siklusProgram} Divisi ${divisi}: ${namaProgram}.`,
+      ...(body.targetMenuId
+        ? {
+            targetMenuId: String(body.targetMenuId).trim().slice(0, 40) as PageId,
+            targetMenuLabel: String(body.targetMenuLabel || '').trim().slice(0, 80) || undefined,
+          }
+        : {}),
+      ...(body.linkDokumen
+        ? {
+            linkDokumen: sanitizeSafeWebUrl(body.linkDokumen),
+            labelDokumen: String(body.labelDokumen || '').trim().slice(0, 140) || undefined,
+          }
+        : {}),
+      status,
+      createdAt: new Date().toISOString(),
+    };
+
+    state.programActivities = [item, ...list];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/program-kegiatan/:id', (req, res) => {
+    if (!canModifyProgramKegiatan(req)) {
+      return res.status(403).json({
+        ok: false,
+        message:
+          'Akses edit ditolak: hanya Admin Sekolah atau akun Guru yang diberi izin oleh Admin yang dapat mengubah Data Program Kegiatan.',
+      });
+    }
+    const list = state.programActivities || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data program kegiatan tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<ProgramKegiatanItem>;
+    const updated: ProgramKegiatanItem = {
+      ...prev,
+      kode:
+        body.kode !== undefined
+          ? String(body.kode).trim().slice(0, 32) || prev.kode
+          : prev.kode,
+      tahunAjaran:
+        body.tahunAjaran !== undefined
+          ? String(body.tahunAjaran).trim().slice(0, 20) || prev.tahunAjaran
+          : prev.tahunAjaran,
+      semester:
+        body.semester === 'Ganjil' || body.semester === 'Genap'
+          ? body.semester
+          : prev.semester,
+      siklusProgram:
+        body.siklusProgram && VALID_PROGRAM_CADENCES.has(body.siklusProgram)
+          ? body.siklusProgram
+          : prev.siklusProgram,
+      divisi:
+        body.divisi && VALID_PROGRAM_DIVISIONS.has(body.divisi)
+          ? body.divisi
+          : prev.divisi,
+      namaProgram:
+        body.namaProgram !== undefined
+          ? String(body.namaProgram).trim().slice(0, 180) || prev.namaProgram
+          : prev.namaProgram,
+      waktuPelaksanaan:
+        body.waktuPelaksanaan !== undefined
+          ? String(body.waktuPelaksanaan).trim().slice(0, 120) || prev.waktuPelaksanaan
+          : prev.waktuPelaksanaan,
+      penanggungJawab:
+        body.penanggungJawab !== undefined
+          ? String(body.penanggungJawab).trim().slice(0, 140) || prev.penanggungJawab
+          : prev.penanggungJawab,
+      sasaranPeserta:
+        body.sasaranPeserta !== undefined
+          ? String(body.sasaranPeserta).trim().slice(0, 140) || prev.sasaranPeserta
+          : prev.sasaranPeserta,
+      penjelasanSingkat:
+        body.penjelasanSingkat !== undefined
+          ? String(body.penjelasanSingkat).trim().slice(0, 1000) || prev.penjelasanSingkat
+          : prev.penjelasanSingkat,
+      targetMenuId:
+        body.targetMenuId !== undefined
+          ? (String(body.targetMenuId || '').trim().slice(0, 40) as PageId) || undefined
+          : prev.targetMenuId,
+      targetMenuLabel:
+        body.targetMenuLabel !== undefined
+          ? String(body.targetMenuLabel || '').trim().slice(0, 80) || undefined
+          : prev.targetMenuLabel,
+      linkDokumen:
+        body.linkDokumen !== undefined
+          ? sanitizeSafeWebUrl(body.linkDokumen) || undefined
+          : prev.linkDokumen,
+      labelDokumen:
+        body.labelDokumen !== undefined
+          ? String(body.labelDokumen || '').trim().slice(0, 140) || undefined
+          : prev.labelDokumen,
+      status:
+        body.status && VALID_PROGRAM_STATUSES.has(body.status)
+          ? body.status
+          : prev.status,
+    };
+
+    list[idx] = updated;
+    state.programActivities = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/program-kegiatan/:id', (req, res) => {
+    if (!canModifyProgramKegiatan(req)) {
+      return res.status(403).json({
+        ok: false,
+        message:
+          'Akses hapus ditolak: hanya Admin Sekolah atau akun Guru yang diberi izin oleh Admin yang dapat menghapus Data Program Kegiatan.',
+      });
+    }
+    state.programActivities = (state.programActivities || []).filter(
+      (item) => item.id !== req.params.id
+    );
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Data Piket Guru & Jobdesk Piket CRUD (Guru & Admin)
+  const VALID_PIKET_DAYS = new Set<PiketDay>(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat']);
+  const VALID_PIKET_STATUSES = new Set<PiketDutyStatus>(['Aktif', 'Pengganti', 'Cuti']);
+  const PIKET_DAY_CODE: Record<PiketDay, string> = {
+    Senin: 'SEN',
+    Selasa: 'SEL',
+    Rabu: 'RAB',
+    Kamis: 'KAM',
+    Jumat: 'JUM',
+  };
+
+  app.post('/api/teacher-piket/duties', (req, res) => {
+    const body = req.body as Partial<TeacherPiketDutyItem>;
+    const namaGuru = String(body.namaGuru || '').trim().slice(0, 140);
+    if (!namaGuru) {
+      return res.status(400).json({ message: 'Nama guru piket wajib dipilih atau diisi.' });
+    }
+    const hari: PiketDay = VALID_PIKET_DAYS.has(body.hari as PiketDay)
+      ? (body.hari as PiketDay)
+      : 'Senin';
+    const status: PiketDutyStatus = VALID_PIKET_STATUSES.has(body.status as PiketDutyStatus)
+      ? (body.status as PiketDutyStatus)
+      : 'Aktif';
+    const tahunAjaran =
+      String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20) ||
+      state.settings.academicYear;
+    const semester = body.semester === 'Genap' ? 'Genap' : 'Ganjil';
+    const teacherId = String(body.teacherId || '').trim() || undefined;
+    const normalizedName = namaGuru.toLowerCase();
+
+    const periodList = (state.teacherPiketDuties || []).filter(
+      (d) => d.tahunAjaran === tahunAjaran && d.semester === semester
+    );
+
+    const sameDayDuplicate = periodList.some(
+      (d) =>
+        d.hari === hari &&
+        ((teacherId && d.teacherId === teacherId) ||
+          d.namaGuru.trim().toLowerCase() === normalizedName)
+    );
+    if (sameDayDuplicate) {
+      return res.status(409).json({
+        message: `${namaGuru} sudah terjadwal piket pada hari ${hari} periode ini.`,
+      });
+    }
+
+    if (status !== 'Cuti') {
+      const dayActiveCount = periodList.filter(
+        (d) => d.hari === hari && d.status !== 'Cuti'
+      ).length;
+      if (dayActiveCount >= 6) {
+        return res.status(400).json({
+          message: `Kuota piket hari ${hari} sudah penuh (maksimal 6 guru per hari).`,
+        });
+      }
+    }
+
+    if (status === 'Aktif') {
+      const teacherWeeklyCount = periodList.filter(
+        (d) =>
+          d.status === 'Aktif' &&
+          ((teacherId && d.teacherId === teacherId) ||
+            d.namaGuru.trim().toLowerCase() === normalizedName)
+      ).length;
+      if (teacherWeeklyCount >= 2) {
+        return res.status(400).json({
+          message: `${namaGuru} sudah memiliki 2 hari tugas piket dalam sepekan. Pilih status "Pengganti" bila untuk tugas pengganti sementara.`,
+        });
+      }
+    }
+
+    const dayCountAll = periodList.filter((d) => d.hari === hari).length;
+    const defaultCode = `PKT-${PIKET_DAY_CODE[hari]}-${String(dayCountAll + 1).padStart(2, '0')}`;
+    const matchedTeacher = (state.teachers || []).find(
+      (t) =>
+        (teacherId && t.id === teacherId) ||
+        t.nama.trim().toLowerCase() === normalizedName
+    );
+
+    const item: TeacherPiketDutyItem = {
+      id: makeId('pkt'),
+      kode: String(body.kode || '').trim().slice(0, 32) || defaultCode,
+      tahunAjaran,
+      semester,
+      hari,
+      ...(matchedTeacher?.id || teacherId ? { teacherId: matchedTeacher?.id || teacherId } : {}),
+      namaGuru: matchedTeacher?.nama || namaGuru,
+      jabatanAtauMapel:
+        String(body.jabatanAtauMapel || '').trim().slice(0, 140) ||
+        matchedTeacher?.bidang ||
+        matchedTeacher?.jabatan ||
+        'Guru Mata Pelajaran',
+      peranPiket:
+        String(body.peranPiket || '').trim().slice(0, 120) || 'Anggota Piket Harian',
+      shiftWaktu:
+        String(body.shiftWaktu || '').trim().slice(0, 80) || '06:30 – 15:30 WIB',
+      lokasiPos:
+        String(body.lokasiPos || '').trim().slice(0, 120) || 'Meja Piket Utama & Selasar',
+      fokusJobdesk:
+        String(body.fokusJobdesk || '').trim().slice(0, 300) ||
+        'JOB-01 s.d. JOB-06 · Pendampingan KBM & kedisiplinan harian',
+      status,
+      catatan: String(body.catatan || '').trim().slice(0, 400) || undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    state.teacherPiketDuties = [item, ...(state.teacherPiketDuties || [])];
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/teacher-piket/duties/:id', (req, res) => {
+    const list = state.teacherPiketDuties || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data jadwal piket guru tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<TeacherPiketDutyItem>;
+    const nextHari: PiketDay =
+      body.hari && VALID_PIKET_DAYS.has(body.hari) ? body.hari : prev.hari;
+    const nextStatus: PiketDutyStatus =
+      body.status && VALID_PIKET_STATUSES.has(body.status) ? body.status : prev.status;
+    const nextNama =
+      body.namaGuru !== undefined
+        ? String(body.namaGuru).trim().slice(0, 140) || prev.namaGuru
+        : prev.namaGuru;
+    const nextTeacherId =
+      body.teacherId !== undefined ? String(body.teacherId || '').trim() || undefined : prev.teacherId;
+    const normalizedName = nextNama.toLowerCase();
+    const tahunAjaran = prev.tahunAjaran;
+    const semester = prev.semester;
+
+    const othersInPeriod = list.filter(
+      (d) => d.id !== prev.id && d.tahunAjaran === tahunAjaran && d.semester === semester
+    );
+
+    const sameDayDuplicate = othersInPeriod.some(
+      (d) =>
+        d.hari === nextHari &&
+        ((nextTeacherId && d.teacherId === nextTeacherId) ||
+          d.namaGuru.trim().toLowerCase() === normalizedName)
+    );
+    if (sameDayDuplicate) {
+      return res.status(409).json({
+        message: `${nextNama} sudah terjadwal piket pada hari ${nextHari}.`,
+      });
+    }
+
+    if (nextStatus !== 'Cuti') {
+      const dayActiveCount = othersInPeriod.filter(
+        (d) => d.hari === nextHari && d.status !== 'Cuti'
+      ).length;
+      if (dayActiveCount >= 6) {
+        return res.status(400).json({
+          message: `Kuota piket hari ${nextHari} sudah penuh (maksimal 6 guru per hari).`,
+        });
+      }
+    }
+
+    if (nextStatus === 'Aktif') {
+      const teacherWeeklyCount = othersInPeriod.filter(
+        (d) =>
+          d.status === 'Aktif' &&
+          ((nextTeacherId && d.teacherId === nextTeacherId) ||
+            d.namaGuru.trim().toLowerCase() === normalizedName)
+      ).length;
+      if (teacherWeeklyCount >= 2) {
+        return res.status(400).json({
+          message: `${nextNama} sudah memiliki 2 hari tugas piket aktif dalam sepekan.`,
+        });
+      }
+    }
+
+    const updated: TeacherPiketDutyItem = {
+      ...prev,
+      kode:
+        body.kode !== undefined
+          ? String(body.kode).trim().slice(0, 32) || prev.kode
+          : prev.kode,
+      hari: nextHari,
+      teacherId: nextTeacherId,
+      namaGuru: nextNama,
+      jabatanAtauMapel:
+        body.jabatanAtauMapel !== undefined
+          ? String(body.jabatanAtauMapel).trim().slice(0, 140) || prev.jabatanAtauMapel
+          : prev.jabatanAtauMapel,
+      peranPiket:
+        body.peranPiket !== undefined
+          ? String(body.peranPiket).trim().slice(0, 120) || prev.peranPiket
+          : prev.peranPiket,
+      shiftWaktu:
+        body.shiftWaktu !== undefined
+          ? String(body.shiftWaktu).trim().slice(0, 80) || prev.shiftWaktu
+          : prev.shiftWaktu,
+      lokasiPos:
+        body.lokasiPos !== undefined
+          ? String(body.lokasiPos).trim().slice(0, 120) || prev.lokasiPos
+          : prev.lokasiPos,
+      fokusJobdesk:
+        body.fokusJobdesk !== undefined
+          ? String(body.fokusJobdesk).trim().slice(0, 300) || prev.fokusJobdesk
+          : prev.fokusJobdesk,
+      status: nextStatus,
+      catatan:
+        body.catatan !== undefined ? String(body.catatan || '').trim().slice(0, 400) || undefined : prev.catatan,
+    };
+
+    list[idx] = updated;
+    state.teacherPiketDuties = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/teacher-piket/duties/:id', (req, res) => {
+    state.teacherPiketDuties = (state.teacherPiketDuties || []).filter(
+      (item) => item.id !== req.params.id
+    );
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/teacher-piket/jobdesks', (req, res) => {
+    const body = req.body as Partial<TeacherPiketJobdeskItem>;
+    const namaTugas = String(body.namaTugas || '').trim().slice(0, 160);
+    const uraianJobdesk = String(body.uraianJobdesk || '').trim().slice(0, 800);
+    if (!namaTugas || !uraianJobdesk) {
+      return res.status(400).json({ message: 'Nama tugas dan uraian jobdesk piket wajib diisi.' });
+    }
+    const list = state.teacherPiketJobdesks || [];
+    const nextUrutan = list.reduce((acc, j) => Math.max(acc, j.urutan), 0) + 1;
+    const item: TeacherPiketJobdeskItem = {
+      id: makeId('pjd'),
+      urutan: Number(body.urutan) > 0 ? Number(body.urutan) : nextUrutan,
+      kode:
+        String(body.kode || '').trim().slice(0, 20) ||
+        `JOB-${String(nextUrutan).padStart(2, '0')}`,
+      waktuTugas: String(body.waktuTugas || '').trim().slice(0, 80) || '06:30 – 15:30 WIB',
+      namaTugas,
+      areaTugas: String(body.areaTugas || '').trim().slice(0, 120) || 'Lingkungan Sekolah',
+      uraianJobdesk,
+      isWajib: body.isWajib ?? true,
+    };
+    state.teacherPiketJobdesks = [...list, item].sort((a, b) => a.urutan - b.urutan);
+    saveDb();
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/teacher-piket/jobdesks/:id', (req, res) => {
+    const list = state.teacherPiketJobdesks || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Item jobdesk piket tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<TeacherPiketJobdeskItem>;
+    const updated: TeacherPiketJobdeskItem = {
+      ...prev,
+      urutan: Number(body.urutan) > 0 ? Number(body.urutan) : prev.urutan,
+      kode:
+        body.kode !== undefined ? String(body.kode).trim().slice(0, 20) || prev.kode : prev.kode,
+      waktuTugas:
+        body.waktuTugas !== undefined
+          ? String(body.waktuTugas).trim().slice(0, 80) || prev.waktuTugas
+          : prev.waktuTugas,
+      namaTugas:
+        body.namaTugas !== undefined
+          ? String(body.namaTugas).trim().slice(0, 160) || prev.namaTugas
+          : prev.namaTugas,
+      areaTugas:
+        body.areaTugas !== undefined
+          ? String(body.areaTugas).trim().slice(0, 120) || prev.areaTugas
+          : prev.areaTugas,
+      uraianJobdesk:
+        body.uraianJobdesk !== undefined
+          ? String(body.uraianJobdesk).trim().slice(0, 800) || prev.uraianJobdesk
+          : prev.uraianJobdesk,
+      isWajib: body.isWajib !== undefined ? Boolean(body.isWajib) : prev.isWajib,
+    };
+    list[idx] = updated;
+    state.teacherPiketJobdesks = list.sort((a, b) => a.urutan - b.urutan);
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/teacher-piket/jobdesks/:id', (req, res) => {
+    state.teacherPiketJobdesks = (state.teacherPiketJobdesks || []).filter(
+      (item) => item.id !== req.params.id
+    );
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Data Formulir Pengajuan Siswa
+  const VALID_STUDENT_FORM_TYPES = new Set<StudentFormType>([
+    'Form Izin Pulang Cepat',
+    'Form Meninggalkan Sekolah',
+    'Form Lomba',
+    'Form BK',
+    'Form Lainnya',
+  ]);
+  const VALID_STUDENT_FORM_STATUSES = new Set<StudentFormStatus>([
+    'Menunggu',
+    'Diproses',
+    'Disetujui',
+    'Ditolak',
+    'Selesai',
+  ]);
+  const STUDENT_FORM_CODE_PREFIX: Record<StudentFormType, string> = {
+    'Form Izin Pulang Cepat': 'IPC',
+    'Form Meninggalkan Sekolah': 'MS',
+    'Form Lomba': 'LMB',
+    'Form BK': 'BK',
+    'Form Lainnya': 'LN',
+  };
+
+  function validateSafeAttachmentUrl(rawUrl?: string): { ok: true; url?: string } | { ok: false; message: string } {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return { ok: true, url: undefined };
+    let candidate = trimmed;
+    if (/^(drive|docs|sheets|slides)\.google\.com\//i.test(candidate)) {
+      candidate = `https://${candidate}`;
+    }
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return {
+          ok: false,
+          message: 'Tautan lampiran harus menggunakan protokol https:// atau http:// yang aman.',
+        };
+      }
+      return { ok: true, url: parsed.toString().slice(0, 400) };
+    } catch {
+      return {
+        ok: false,
+        message: 'Format tautan lampiran tidak valid. Contoh: https://drive.google.com/...',
+      };
+    }
+  }
+
+  app.post('/api/student-forms', (req, res) => {
+    const body = req.body as Partial<StudentFormSubmissionItem>;
+    const namaSiswaRaw = String(body.namaSiswa || '').trim();
+    if (!namaSiswaRaw) {
+      return res.status(400).json({ message: 'Nama siswa wajib diisi.' });
+    }
+    const jenisFormulir: StudentFormType = VALID_STUDENT_FORM_TYPES.has(
+      body.jenisFormulir as StudentFormType
+    )
+      ? (body.jenisFormulir as StudentFormType)
+      : 'Form Lainnya';
+
+    const tujuanRaw = String(body.tujuanAtauNamaKegiatan || '').trim();
+    const uraianRaw = String(body.uraianKeperluan || '').trim();
+    if (!tujuanRaw && !uraianRaw) {
+      return res.status(400).json({
+        message: 'Perihal/tujuan atau uraian keperluan formulir wajib diisi.',
+      });
+    }
+
+    const attachmentCheck = validateSafeAttachmentUrl(body.tautanLampiran);
+    if (!attachmentCheck.ok) {
+      return res.status(400).json({ message: attachmentCheck.message });
+    }
+
+    const resolved = resolveCanonicalStudent(namaSiswaRaw, body.kelas, '10 X');
+    const matchedStudent = (state.students || []).find(
+      (s) => s.nama.trim().toLowerCase() === resolved.namaSiswa.trim().toLowerCase()
+    );
+    const prefix = STUDENT_FORM_CODE_PREFIX[jenisFormulir];
+    const typeCount =
+      (state.studentForms || []).filter((f) => f.jenisFormulir === jenisFormulir).length + 1;
+    const defaultCode = `FRM-${prefix}-${String(typeCount).padStart(2, '0')}`;
+
+    const callerSession = verifyPortalTokenFromRequest(req);
+    const isCallerStaff =
+      callerSession?.role === 'admin' || callerSession?.role === 'guru';
+
+    const item: StudentFormSubmissionItem = {
+      id: makeId('sform'),
+      kode: String(body.kode || defaultCode).trim().slice(0, 32) || defaultCode,
+      tahunAjaran: String(body.tahunAjaran || state.settings.academicYear)
+        .trim()
+        .slice(0, 20),
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      jenisFormulir,
+      namaSiswa: resolved.namaSiswa.slice(0, 140),
+      nis:
+        String(body.nis || matchedStudent?.nis || '')
+          .trim()
+          .slice(0, 32) || undefined,
+      kelas: resolved.kelas,
+      tanggalPengajuan:
+        String(body.tanggalPengajuan || new Date().toISOString().slice(0, 10))
+          .trim()
+          .slice(0, 20) || new Date().toISOString().slice(0, 10),
+      waktuAtauRentang:
+        String(body.waktuAtauRentang || 'Sesuai jadwal pengajuan')
+          .trim()
+          .slice(0, 120) || 'Sesuai jadwal pengajuan',
+      tujuanAtauNamaKegiatan: (tujuanRaw || uraianRaw).slice(0, 240),
+      uraianKeperluan: (uraianRaw || tujuanRaw).slice(0, 1200),
+      noWaKontak: String(body.noWaKontak || '').trim().slice(0, 40) || undefined,
+      namaPendampingAtauPenjemput:
+        String(body.namaPendampingAtauPenjemput || '').trim().slice(0, 140) || undefined,
+      tautanLampiran: attachmentCheck.url,
+      status:
+        isCallerStaff &&
+        body.status &&
+        VALID_STUDENT_FORM_STATUSES.has(body.status as StudentFormStatus)
+          ? (body.status as StudentFormStatus)
+          : 'Menunggu',
+      verifikator: isCallerStaff
+        ? String(body.verifikator || '').trim().slice(0, 140) || undefined
+        : undefined,
+      catatanVerifikator: isCallerStaff
+        ? String(body.catatanVerifikator || '').trim().slice(0, 600) || undefined
+        : undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    state.studentForms = [item, ...(state.studentForms || [])];
+    saveDb();
+    pushNotification({
+      judul: `${item.jenisFormulir}: ${item.namaSiswa} (${item.kelas})`,
+      pesan: `${item.tujuanAtauNamaKegiatan} · Kode ${item.kode}.`,
+      tipe: 'pendaftaran',
+      targetAudience: 'Guru & Admin Sekolah',
+      penting: item.jenisFormulir === 'Form Izin Pulang Cepat' || item.jenisFormulir === 'Form Meninggalkan Sekolah',
+    });
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/student-forms/:id', (req, res) => {
+    const list = state.studentForms || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Data formulir siswa tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<StudentFormSubmissionItem>;
+    const attachmentCheck =
+      body.tautanLampiran !== undefined
+        ? validateSafeAttachmentUrl(body.tautanLampiran)
+        : ({ ok: true, url: prev.tautanLampiran } as const);
+    if (!attachmentCheck.ok) {
+      return res.status(400).json({ message: attachmentCheck.message });
+    }
+
+    const updated: StudentFormSubmissionItem = {
+      ...prev,
+      jenisFormulir:
+        body.jenisFormulir && VALID_STUDENT_FORM_TYPES.has(body.jenisFormulir)
+          ? body.jenisFormulir
+          : prev.jenisFormulir,
+      status:
+        body.status && VALID_STUDENT_FORM_STATUSES.has(body.status)
+          ? body.status
+          : prev.status,
+      verifikator:
+        body.verifikator !== undefined
+          ? String(body.verifikator).trim().slice(0, 140) || undefined
+          : prev.verifikator,
+      catatanVerifikator:
+        body.catatanVerifikator !== undefined
+          ? String(body.catatanVerifikator).trim().slice(0, 600) || undefined
+          : prev.catatanVerifikator,
+      tautanLampiran: attachmentCheck.url,
+    };
+
+    list[idx] = updated;
+    state.studentForms = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/student-forms/:id', (req, res) => {
+    state.studentForms = (state.studentForms || []).filter(
+      (item) => item.id !== req.params.id
+    );
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true });
+  });
+
+  // Info Sekolah Al-Jannah (Khusus Guru & Admin; Admin mengatur Tampilan Awal)
+  const VALID_SCHOOL_INFO_UNITS = new Set<SchoolInfoUnit>([
+    'Pra Dasar',
+    'SD',
+    'SMP',
+    'SMA',
+    'Semua Unit (Yayasan)',
+  ]);
+  const VALID_SCHOOL_INFO_CATEGORIES = new Set<SchoolInfoCategory>([
+    'Kegiatan',
+    'Peraturan',
+    'Sosialisasi',
+    'Pengumuman',
+    'Edaran & SOP',
+    'Lainnya',
+  ]);
+  const VALID_SCHOOL_INFO_STATUSES = new Set<SchoolInfoStatus>([
+    'Aktif',
+    'Terjadwal',
+    'Arsip',
+  ]);
+  const SCHOOL_INFO_UNIT_CODE: Record<SchoolInfoUnit, string> = {
+    'Pra Dasar': 'PD',
+    SD: 'SD',
+    SMP: 'SMP',
+    SMA: 'SMA',
+    'Semua Unit (Yayasan)': 'YYS',
+  };
+
+  app.put('/api/school-info/featured', (req, res) => {
+    const orderedIds = Array.isArray(req.body?.orderedIds)
+      ? (req.body.orderedIds as unknown[])
+          .map((id) => String(id || '').trim())
+          .filter(Boolean)
+      : [];
+    const orderMap = new Map<string, number>();
+    orderedIds.forEach((id, idx) => {
+      if (!orderMap.has(id)) orderMap.set(id, idx + 1);
+    });
+    state.schoolInfoItems = (state.schoolInfoItems || []).map((item) => {
+      const rank = orderMap.get(item.id);
+      if (rank !== undefined) {
+        return { ...item, tampilDiAwal: true, urutanTampilAwal: rank };
+      }
+      return { ...item, tampilDiAwal: false, urutanTampilAwal: 99 };
+    });
+    saveDb();
+    broadcast('state:updated', state);
+    res.json({ ok: true, featuredCount: orderMap.size });
+  });
+
+  app.post('/api/school-info', (req, res) => {
+    const session = verifyPortalTokenFromRequest(req);
+    const isCallerAdmin = session?.role === 'admin';
+    const body = req.body as Partial<SchoolInfoItem>;
+    const judul = String(body.judul || '').trim().slice(0, 220);
+    if (!judul) {
+      return res.status(400).json({ message: 'Judul informasi wajib diisi.' });
+    }
+    const unit: SchoolInfoUnit = VALID_SCHOOL_INFO_UNITS.has(body.unit as SchoolInfoUnit)
+      ? (body.unit as SchoolInfoUnit)
+      : 'Semua Unit (Yayasan)';
+    const kategori: SchoolInfoCategory = VALID_SCHOOL_INFO_CATEGORIES.has(
+      body.kategori as SchoolInfoCategory
+    )
+      ? (body.kategori as SchoolInfoCategory)
+      : 'Pengumuman';
+    const status: SchoolInfoStatus = VALID_SCHOOL_INFO_STATUSES.has(
+      body.status as SchoolInfoStatus
+    )
+      ? (body.status as SchoolInfoStatus)
+      : 'Aktif';
+
+    if ((body.tampilDiAwal === true || body.urutanTampilAwal !== undefined) && !isCallerAdmin) {
+      return res.status(403).json({
+        ok: false,
+        message: 'Hanya Admin Sekolah yang dapat mengatur informasi yang muncul di tampilan awal.',
+      });
+    }
+
+    const list = state.schoolInfoItems || [];
+    const unitCount = list.filter((i) => i.unit === unit).length + 1;
+    const defaultCode = `INF-${SCHOOL_INFO_UNIT_CODE[unit]}-${String(unitCount).padStart(2, '0')}`;
+    const currentFeaturedMax = list
+      .filter((i) => i.tampilDiAwal)
+      .reduce((acc, i) => Math.max(acc, Number(i.urutanTampilAwal) || 0), 0);
+
+    const tampilDiAwal = isCallerAdmin ? Boolean(body.tampilDiAwal) : false;
+    const urutanTampilAwal = tampilDiAwal
+      ? Math.max(1, Number(body.urutanTampilAwal) || currentFeaturedMax + 1)
+      : 99;
+
+    const ringkasan = String(body.ringkasan || '').trim().slice(0, 360);
+    const isiLengkap = String(body.isiLengkap || '').trim().slice(0, 2500);
+    const safeDocUrl = body.tautanDokumen ? sanitizeSafeWebUrl(body.tautanDokumen) : '';
+
+    const item: SchoolInfoItem = {
+      id: makeId('sinfo'),
+      kode: String(body.kode || defaultCode).trim().slice(0, 32) || defaultCode,
+      tahunAjaran:
+        String(body.tahunAjaran || state.settings.academicYear).trim().slice(0, 20) ||
+        state.settings.academicYear,
+      semester: body.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      unit,
+      kategori,
+      judul,
+      ringkasan: ringkasan || isiLengkap.slice(0, 220) || judul,
+      isiLengkap: isiLengkap || ringkasan || judul,
+      tanggalTerbit:
+        String(body.tanggalTerbit || new Date().toISOString().slice(0, 10))
+          .trim()
+          .slice(0, 20) || new Date().toISOString().slice(0, 10),
+      tanggalBerlaku: String(body.tanggalBerlaku || '').trim().slice(0, 20) || undefined,
+      penerbit:
+        String(body.penerbit || 'Admin & Humas IAS Al-Jannah').trim().slice(0, 140) ||
+        'Admin & Humas IAS Al-Jannah',
+      tautanDokumen: safeDocUrl || undefined,
+      labelDokumen: String(body.labelDokumen || '').trim().slice(0, 140) || undefined,
+      tampilDiAwal,
+      urutanTampilAwal,
+      status,
+      createdAt: new Date().toISOString(),
+    };
+
+    state.schoolInfoItems = [item, ...list];
+    saveDb();
+    pushNotification({
+      judul: `Info ${item.unit}: ${item.judul}`,
+      pesan: `${item.kategori} · ${item.ringkasan.slice(0, 140)}`,
+      tipe: 'pengumuman',
+      targetAudience: 'Guru & Admin Sekolah',
+      penting: item.tampilDiAwal,
+    });
+    broadcast('state:updated', state);
+    res.status(201).json(item);
+  });
+
+  app.patch('/api/school-info/:id', (req, res) => {
+    const session = verifyPortalTokenFromRequest(req);
+    const isCallerAdmin = session?.role === 'admin';
+    const list = state.schoolInfoItems || [];
+    const idx = list.findIndex((item) => item.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ message: 'Info sekolah tidak ditemukan.' });
+    }
+    const prev = list[idx];
+    const body = req.body as Partial<SchoolInfoItem>;
+
+    if (
+      !isCallerAdmin &&
+      ((body.tampilDiAwal !== undefined && body.tampilDiAwal !== prev.tampilDiAwal) ||
+        (body.urutanTampilAwal !== undefined &&
+          Number(body.urutanTampilAwal) !== prev.urutanTampilAwal))
+    ) {
+      return res.status(403).json({
+        ok: false,
+        message: 'Hanya Admin Sekolah yang dapat mengatur informasi yang muncul di tampilan awal.',
+      });
+    }
+
+    const nextTampil =
+      isCallerAdmin && body.tampilDiAwal !== undefined
+        ? Boolean(body.tampilDiAwal)
+        : prev.tampilDiAwal;
+    const maxFeatured = list
+      .filter((i) => i.tampilDiAwal && i.id !== prev.id)
+      .reduce((acc, i) => Math.max(acc, Number(i.urutanTampilAwal) || 0), 0);
+    const nextUrutan = nextTampil
+      ? isCallerAdmin && body.urutanTampilAwal !== undefined
+        ? Math.max(1, Number(body.urutanTampilAwal) || 1)
+        : prev.tampilDiAwal
+          ? prev.urutanTampilAwal
+          : maxFeatured + 1
+      : 99;
+
+    const updated: SchoolInfoItem = {
+      ...prev,
+      kode:
+        body.kode !== undefined
+          ? String(body.kode).trim().slice(0, 32) || prev.kode
+          : prev.kode,
+      unit:
+        body.unit && VALID_SCHOOL_INFO_UNITS.has(body.unit)
+          ? body.unit
+          : prev.unit,
+      kategori:
+        body.kategori && VALID_SCHOOL_INFO_CATEGORIES.has(body.kategori)
+          ? body.kategori
+          : prev.kategori,
+      judul:
+        body.judul !== undefined
+          ? String(body.judul).trim().slice(0, 220) || prev.judul
+          : prev.judul,
+      ringkasan:
+        body.ringkasan !== undefined
+          ? String(body.ringkasan).trim().slice(0, 360) || prev.ringkasan
+          : prev.ringkasan,
+      isiLengkap:
+        body.isiLengkap !== undefined
+          ? String(body.isiLengkap).trim().slice(0, 2500) || prev.isiLengkap
+          : prev.isiLengkap,
+      tanggalTerbit:
+        body.tanggalTerbit !== undefined
+          ? String(body.tanggalTerbit).trim().slice(0, 20) || prev.tanggalTerbit
+          : prev.tanggalTerbit,
+      tanggalBerlaku:
+        body.tanggalBerlaku !== undefined
+          ? String(body.tanggalBerlaku).trim().slice(0, 20) || undefined
+          : prev.tanggalBerlaku,
+      penerbit:
+        body.penerbit !== undefined
+          ? String(body.penerbit).trim().slice(0, 140) || prev.penerbit
+          : prev.penerbit,
+      tautanDokumen:
+        body.tautanDokumen !== undefined
+          ? sanitizeSafeWebUrl(body.tautanDokumen) || undefined
+          : prev.tautanDokumen,
+      labelDokumen:
+        body.labelDokumen !== undefined
+          ? String(body.labelDokumen).trim().slice(0, 140) || undefined
+          : prev.labelDokumen,
+      tampilDiAwal: nextTampil,
+      urutanTampilAwal: nextUrutan,
+      status:
+        body.status && VALID_SCHOOL_INFO_STATUSES.has(body.status)
+          ? body.status
+          : prev.status,
+    };
+
+    list[idx] = updated;
+    state.schoolInfoItems = list;
+    saveDb();
+    broadcast('state:updated', state);
+    res.json(updated);
+  });
+
+  app.delete('/api/school-info/:id', (req, res) => {
+    const session = verifyPortalTokenFromRequest(req);
+    if (session?.role !== 'admin') {
+      return res.status(403).json({
+        ok: false,
+        message: 'Hanya Admin Sekolah yang dapat menghapus data Info Sekolah Al-Jannah.',
+      });
+    }
+    state.schoolInfoItems = (state.schoolInfoItems || []).filter(
       (item) => item.id !== req.params.id
     );
     saveDb();

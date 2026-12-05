@@ -25,7 +25,17 @@ import type {
   StudentItem,
   TeacherStaffItem,
 } from '../types/portal';
-import { formatTanggal } from '../utils/formatters';
+import { formatTanggal, triggerFileDownload } from '../utils/formatters';
+import {
+  analyzeExternalLink,
+  buildConfidentialCsv,
+  getSafeExternalUrl,
+} from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import {
+  ExternalLinkSecurityIndicator,
+  PrintConfidentialityFooter,
+} from './SecurityIndicators';
 
 interface DataPresentasiKampusViewProps {
   schoolName?: string;
@@ -75,14 +85,6 @@ const JALUR_SUGGESTIONS = [
   'Beasiswa Luar Negeri / BIM',
 ];
 
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
-}
-
 function getNextPresentationCode(items: CampusPresentationItem[]): string {
   let maxNum = 2600;
   for (const item of items) {
@@ -93,16 +95,6 @@ function getNextPresentationCode(items: CampusPresentationItem[]): string {
     }
   }
   return `PRK-${maxNum + 1}`;
-}
-
-function getSafeExternalUrl(raw?: string): string | null {
-  const trimmed = String(raw || '').trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^(drive\.google\.com|docs\.google\.com)/i.test(trimmed)) {
-    return `https://${trimmed}`;
-  }
-  return null;
 }
 
 function getCategoryAccent(kategori: CampusType): string {
@@ -147,6 +139,7 @@ export function DataPresentasiKampusView({
   onOpenStudentProfile,
   onNavigate,
 }: DataPresentasiKampusViewProps) {
+  const [periodScope, setPeriodScope] = useState<'aktif' | 'semua'>('aktif');
   const [search, setSearch] = useState('');
   const [kelasFilter, setKelasFilter] = useState<string>('Semua');
   const [kategoriFilter, setKategoriFilter] = useState<'Semua' | CampusType>('Semua');
@@ -155,7 +148,9 @@ export function DataPresentasiKampusView({
   >('Semua');
 
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pendingDeleteItem, setPendingDeleteItem] =
+    useState<CampusPresentationItem | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -232,6 +227,13 @@ export function DataPresentasiKampusView({
     return Array.from(new Set([...fromTeachers, ...defaults]));
   }, [teachers]);
 
+  const scopedPresentations = useMemo(() => {
+    if (periodScope === 'semua') return presentations;
+    return presentations.filter(
+      (item) => !item.tahunAjaran || item.tahunAjaran === selectedPeriod.tahunAjaran
+    );
+  }, [presentations, periodScope, selectedPeriod.tahunAjaran]);
+
   const summary = useMemo(() => {
     let sudah = 0;
     let siap = 0;
@@ -239,7 +241,7 @@ export function DataPresentasiKampusView({
     let revisi = 0;
     let hasDrive = 0;
     const uniqueCampuses = new Set<string>();
-    for (const item of presentations) {
+    for (const item of scopedPresentations) {
       if (item.statusPresentasi === 'Sudah Presentasi') sudah += 1;
       else if (item.statusPresentasi === 'Materi Siap') siap += 1;
       else if (item.statusPresentasi === 'Terjadwal') terjadwal += 1;
@@ -250,7 +252,7 @@ export function DataPresentasiKampusView({
       }
     }
     return {
-      total: presentations.length,
+      total: scopedPresentations.length,
       sudah,
       siap,
       terjadwal,
@@ -258,11 +260,11 @@ export function DataPresentasiKampusView({
       hasDrive,
       uniqueCampuses: uniqueCampuses.size,
     };
-  }, [presentations]);
+  }, [scopedPresentations]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...presentations]
+    return [...scopedPresentations]
       .sort((a, b) => {
         const dateCmp = (a.tanggalPresentasi || '').localeCompare(
           b.tanggalPresentasi || ''
@@ -288,7 +290,7 @@ export function DataPresentasiKampusView({
           (item.judulMateri || '').toLowerCase().includes(q)
         );
       });
-  }, [presentations, search, kelasFilter, kategoriFilter, statusFilter]);
+  }, [scopedPresentations, search, kelasFilter, kategoriFilter, statusFilter]);
 
   const detailItem = useMemo(
     () => (detailId ? presentations.find((p) => p.id === detailId) || null : null),
@@ -501,16 +503,17 @@ export function DataPresentasiKampusView({
     }
   }
 
-  async function handleDelete(item: CampusPresentationItem) {
-    if (!canManage) return;
+  async function handleDeleteConfirmed() {
+    if (!canManage || !pendingDeleteItem) return;
+    setDeletingBusy(true);
     try {
-      await onDeletePresentation(item.id);
-      setConfirmDeleteId(null);
-      if (detailId === item.id) setDetailId(null);
+      await onDeletePresentation(pendingDeleteItem.id);
+      if (detailId === pendingDeleteItem.id) setDetailId(null);
       showNotice(
         'ok',
-        `Data presentasi kampus ${item.namaSiswa} berhasil dihapus.`
+        `Data presentasi kampus ${pendingDeleteItem.namaSiswa} berhasil dihapus.`
       );
+      setPendingDeleteItem(null);
     } catch (err) {
       showNotice(
         'err',
@@ -518,12 +521,16 @@ export function DataPresentasiKampusView({
           ? err.message
           : 'Gagal menghapus data presentasi kampus.'
       );
+    } finally {
+      setDeletingBusy(false);
     }
   }
 
   function handleExportCsv() {
-    const header = [
+    if (!canManage) return;
+    const headers = [
       'Kode',
+      'Tahun Ajaran',
       'Nama Siswa',
       'Kelas',
       'Jenis Kelamin',
@@ -540,36 +547,39 @@ export function DataPresentasiKampusView({
       'Link Google Drive',
       'Status Presentasi',
       'Catatan Pembimbing',
-    ].join(',');
-    const rows = filteredItems.map((item) =>
-      [
-        escapeCsvCell(item.kode),
-        escapeCsvCell(item.namaSiswa),
-        escapeCsvCell(item.kelas),
-        escapeCsvCell(item.jenisKelamin),
-        escapeCsvCell(item.kampusTujuan),
-        escapeCsvCell(item.singkatanKampus || ''),
-        escapeCsvCell(item.kategoriKampus),
-        escapeCsvCell(item.programStudiTujuan),
-        escapeCsvCell(item.jalurTarget),
-        escapeCsvCell(item.tanggalPresentasi),
-        escapeCsvCell(item.waktuPresentasi),
-        escapeCsvCell(item.ruangAtauTempat),
-        escapeCsvCell(item.guruPembimbing),
-        escapeCsvCell(item.judulMateri || ''),
-        escapeCsvCell(item.linkGoogleDrive || ''),
-        escapeCsvCell(item.statusPresentasi),
-        escapeCsvCell(item.catatanPembimbing || ''),
-      ].join(',')
+    ];
+    const rows = filteredItems.map((item) => [
+      item.kode,
+      item.tahunAjaran || selectedPeriod.tahunAjaran,
+      item.namaSiswa,
+      item.kelas,
+      item.jenisKelamin,
+      item.kampusTujuan,
+      item.singkatanKampus || '',
+      item.kategoriKampus,
+      item.programStudiTujuan,
+      item.jalurTarget,
+      item.tanggalPresentasi,
+      item.waktuPresentasi,
+      item.ruangAtauTempat,
+      item.guruPembimbing,
+      item.judulMateri || '',
+      getSafeExternalUrl(item.linkGoogleDrive) || '',
+      item.statusPresentasi,
+      item.catatanPembimbing || '',
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Data Presentasi Kampus (Kelas 11)',
+      periodLabel:
+        periodScope === 'aktif'
+          ? `TA ${selectedPeriod.tahunAjaran}`
+          : 'Semua Tahun Ajaran',
+    });
+    triggerFileDownload(
+      csv,
+      `data-presentasi-kampus-kelas11-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = `\uFEFF${header}\n${rows.join('\n')}`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `data-presentasi-kampus-kelas11-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -615,31 +625,33 @@ export function DataPresentasiKampusView({
               Direktori Data Kampus
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
           {canManage && (
-            <button
-              type="button"
-              onClick={() => (showForm ? setShowForm(false) : resetFormForNew())}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Tambah Presentasi
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Cetak
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => (showForm ? setShowForm(false) : resetFormForNew())}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Presentasi
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -995,6 +1007,16 @@ export function DataPresentasiKampusView({
                 placeholder="https://drive.google.com/drive/folders/..."
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#171714] px-3 py-2 font-mono text-xs text-[#1C1B18] dark:text-[#F3F2EE]"
               />
+              {linkGoogleDrive.trim() && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <ExternalLinkSecurityIndicator url={linkGoogleDrive} />
+                  {analyzeExternalLink(linkGoogleDrive).warningText && (
+                    <span className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
+                      {analyzeExternalLink(linkGoogleDrive).warningText}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -1053,7 +1075,7 @@ export function DataPresentasiKampusView({
       {/* Filter Bar */}
       <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="relative lg:col-span-5">
+          <div className="relative lg:col-span-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
@@ -1063,6 +1085,16 @@ export function DataPresentasiKampusView({
               className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
             />
           </div>
+
+          <select
+            aria-label="Filter Tahun Ajaran Presentasi"
+            value={periodScope}
+            onChange={(e) => setPeriodScope(e.target.value as 'aktif' | 'semua')}
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
+          >
+            <option value="aktif">TA {selectedPeriod.tahunAjaran}</option>
+            <option value="semua">Semua Tahun Ajaran</option>
+          </select>
 
           <select
             aria-label="Filter Kelas 11"
@@ -1101,9 +1133,9 @@ export function DataPresentasiKampusView({
                 e.target.value as 'Semua' | CampusPresentationStatus
               )
             }
-            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-1"
           >
-            <option value="Semua">Status: Semua</option>
+            <option value="Semua">Status</option>
             {PRESENTATION_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {st}
@@ -1122,7 +1154,7 @@ export function DataPresentasiKampusView({
               </button>
             ) : (
               <span className="text-[11px] font-mono text-[#6B675F] dark:text-[#A09C92] tabular-nums">
-                {filteredItems.length}/{presentations.length}
+                {filteredItems.length}/{scopedPresentations.length}
               </span>
             )}
           </div>
@@ -1163,7 +1195,6 @@ export function DataPresentasiKampusView({
             ) : (
               filteredItems.map((item) => {
                 const safeDrive = getSafeExternalUrl(item.linkGoogleDrive);
-                const isDeleting = confirmDeleteId === item.id;
                 const copied = copiedId === item.id;
 
                 return (
@@ -1250,7 +1281,13 @@ export function DataPresentasiKampusView({
                               <Copy className="h-3 w-3" />
                             )}
                           </button>
+                          <ExternalLinkSecurityIndicator
+                            url={item.linkGoogleDrive}
+                            compact
+                          />
                         </div>
+                      ) : item.linkGoogleDrive?.trim() ? (
+                        <ExternalLinkSecurityIndicator url={item.linkGoogleDrive} compact />
                       ) : (
                         <span className="text-[11px] italic text-[#9E9A90] dark:text-[#78746C]">
                           Belum diunggah
@@ -1317,34 +1354,15 @@ export function DataPresentasiKampusView({
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
-                            {isDeleting ? (
-                              <span className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDelete(item)}
-                                  className="rounded bg-rose-700 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-800"
-                                >
-                                  Hapus
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  className="rounded border border-[#D6D3CB] dark:border-[#3A3833] px-1.5 py-1 text-[11px] text-[#6B675F] dark:text-[#A09C92]"
-                                >
-                                  Batal
-                                </button>
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(item.id)}
-                                className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
-                                title="Hapus jadwal presentasi"
-                                aria-label={`Hapus ${item.namaSiswa}`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteItem(item)}
+                              className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                              title="Hapus jadwal presentasi"
+                              aria-label={`Hapus ${item.namaSiswa}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </>
                         )}
                       </div>
@@ -1442,15 +1460,18 @@ export function DataPresentasiKampusView({
               </div>
             )}
 
-            <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 text-xs">
+            <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 text-xs space-y-2">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
-                    Tautan Google Drive Materi
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                      Tautan Google Drive Materi
+                    </p>
+                    <ExternalLinkSecurityIndicator url={detailItem.linkGoogleDrive} />
+                  </div>
                   <p className="mt-0.5 truncate font-mono text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                     {getSafeExternalUrl(detailItem.linkGoogleDrive) ||
-                      'Belum ada link Google Drive yang dicantumkan'}
+                      'Belum ada link Google Drive yang valid'}
                   </p>
                 </div>
                 {getSafeExternalUrl(detailItem.linkGoogleDrive) && (
@@ -1490,9 +1511,15 @@ export function DataPresentasiKampusView({
                   </div>
                 )}
               </div>
+              {analyzeExternalLink(detailItem.linkGoogleDrive).warningText &&
+                detailItem.linkGoogleDrive?.trim() && (
+                  <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+                    {analyzeExternalLink(detailItem.linkGoogleDrive).warningText}
+                  </p>
+                )}
             </div>
 
-            {detailItem.catatanPembimbing && (
+            {canManage && detailItem.catatanPembimbing && (
               <div className="rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] p-3 text-xs">
                 <p className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
                   Catatan Guru Pembimbing / BK
@@ -1547,6 +1574,29 @@ export function DataPresentasiKampusView({
           </div>
         </div>
       )}
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Data Presentasi Kampus Kelas 11"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran}`}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteItem)}
+        tone="danger"
+        busy={deletingBusy}
+        title="Hapus Data Presentasi Kampus"
+        description={
+          pendingDeleteItem
+            ? `Jadwal presentasi kampus milik ${pendingDeleteItem.namaSiswa} (${pendingDeleteItem.kampusTujuan}) akan dihapus permanen.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Data"
+        onCancel={() => {
+          if (!deletingBusy) setPendingDeleteItem(null);
+        }}
+        onConfirm={handleDeleteConfirmed}
+      />
     </div>
   );
 }

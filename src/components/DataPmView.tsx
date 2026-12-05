@@ -23,7 +23,10 @@ import type {
   PmSessionItem,
   PmSessionStatus,
 } from '../types/portal';
-import { formatTanggal } from '../utils/formatters';
+import { formatTanggal, triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv } from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 
 interface DataPmViewProps {
   schoolName?: string;
@@ -70,14 +73,6 @@ function getStatusAccent(status: PmSessionStatus): string {
   }
 }
 
-function escapeCsvCell(value: string | number): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
-}
-
 export function DataPmView({
   schoolName = 'SMA ISLAM ALAM DAN SAINS AL-JANNAH',
   selectedPeriod,
@@ -102,6 +97,8 @@ export function DataPmView({
 
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [confirmDeleteSession, setConfirmDeleteSession] = useState<PmSessionItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const ruangguruMoU = useMemo(() => {
     const partner = partnerships.find((p) => /ruangguru/i.test(p.namaMitra));
@@ -280,6 +277,7 @@ export function DataPmView({
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const headers = [
       'Kode',
       'Hari',
@@ -308,20 +306,15 @@ export function DataPmView({
       s.status,
       s.rataRataSkor || '-',
     ]);
-    const csv =
-      '\uFEFF' +
-      [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.map(escapeCsvCell).join(','))].join(
-        '\n'
-      );
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `jadwal-data-pm-ruangguru-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Jadwal Pemantapan Materi (PM)',
+      periodLabel: `TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`,
+    });
+    triggerFileDownload(
+      csv,
+      `jadwal-data-pm-ruangguru-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+      'text/csv;charset=utf-8;'
+    );
   }
 
   return (
@@ -352,35 +345,37 @@ export function DataPmView({
             <BookOpenCheck className="h-3.5 w-3.5" />
             Data Ujian
           </button>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
           {canManage && (
-            <button
-              type="button"
-              onClick={() => (showForm && !editingId ? setShowForm(false) : openCreateForm())}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
-            >
-              {showForm && !editingId ? (
-                <X className="h-3.5 w-3.5" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
-              )}
-              {showForm && !editingId ? 'Tutup Form' : 'Tambah Jadwal PM'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Cetak
+              </button>
+              <button
+                type="button"
+                onClick={() => (showForm && !editingId ? setShowForm(false) : openCreateForm())}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
+              >
+                {showForm && !editingId ? (
+                  <X className="h-3.5 w-3.5" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                {showForm && !editingId ? 'Tutup Form' : 'Tambah Jadwal PM'}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -901,7 +896,7 @@ export function DataPmView({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void onDeleteSession(item.id)}
+                                onClick={() => setConfirmDeleteSession(item)}
                                 className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 title="Hapus jadwal PM"
                                 aria-label={`Hapus ${mapel}`}
@@ -1025,11 +1020,7 @@ export function DataPmView({
               <div className="flex items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    const id = detailSession.id;
-                    setDetailId(null);
-                    void onDeleteSession(id);
-                  }}
+                  onClick={() => setConfirmDeleteSession(detailSession)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1052,6 +1043,58 @@ export function DataPmView({
           </aside>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteSession)}
+        title="Hapus Jadwal Pemantapan Materi?"
+        description="Sesi Pemantapan Materi (PM) ini akan dihapus dari jadwal sekolah."
+        details={
+          confirmDeleteSession
+            ? [
+                `${confirmDeleteSession.kode} · ${
+                  confirmDeleteSession.mataPelajaran || confirmDeleteSession.judulSesi
+                }`,
+                `${confirmDeleteSession.hari || deriveDayName(confirmDeleteSession.tanggal)}, ${formatTanggal(
+                  confirmDeleteSession.tanggal
+                )} · ${confirmDeleteSession.sasaranKelas}`,
+              ]
+            : undefined
+        }
+        confirmLabel="Ya, Hapus Jadwal PM"
+        tone="danger"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmDeleteSession(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmDeleteSession) return;
+          setDeleting(true);
+          try {
+            await onDeleteSession(confirmDeleteSession.id);
+            if (detailId === confirmDeleteSession.id) setDetailId(null);
+            setConfirmDeleteSession(null);
+            setFeedback({
+              type: 'ok',
+              text: `Jadwal PM "${
+                confirmDeleteSession.mataPelajaran || confirmDeleteSession.judulSesi
+              }" telah dihapus.`,
+            });
+          } catch (err) {
+            setFeedback({
+              type: 'err',
+              text: err instanceof Error ? err.message : 'Gagal menghapus jadwal PM.',
+            });
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Jadwal Pemantapan Materi (PM)"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`}
+      />
     </div>
   );
 }

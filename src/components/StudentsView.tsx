@@ -21,8 +21,10 @@ import {
   X,
 } from 'lucide-react';
 import type { StudentItem, StudentStatus } from '../types/portal';
+import { ConfirmDialog } from './ConfirmDialog';
 import { FormatToolbar } from './FormatToolbar';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 import { exportStudentsToCsv } from '../utils/formatters';
 import { downloadStudentFormat, parseStudentCsv } from '../utils/formatTemplates';
 import {
@@ -229,6 +231,13 @@ export function StudentsView({
   const [photoFeedback, setPhotoFeedback] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [previewStudentId, setPreviewStudentId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    run: () => Promise<void>;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadTargetStudentRef = useRef<StudentItem | null>(null);
@@ -1348,7 +1357,14 @@ export function StudentsView({
                         {hasPhoto && (
                           <button
                             type="button"
-                            onClick={() => handleRemoveStudentPhoto(item)}
+                            onClick={() =>
+                              setConfirmAction({
+                                title: 'Hapus Foto Siswa?',
+                                description: `Foto profil ${item.nama} (${item.kelas}) akan dihapus dari data siswa dan penyimpanan online.`,
+                                confirmLabel: 'Hapus Foto',
+                                run: () => handleRemoveStudentPhoto(item),
+                              })
+                            }
                             disabled={isUploading}
                             className="rounded-md p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65 disabled:opacity-50"
                             title="Hapus foto siswa"
@@ -1629,7 +1645,14 @@ export function StudentsView({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => onDeleteStudent(item.id)}
+                                onClick={() =>
+                                  setConfirmAction({
+                                    title: 'Hapus Data Siswa?',
+                                    description: `Data siswa "${item.nama}" (${item.kelas} · NIS ${item.nis}) akan dihapus permanen dari Data Siswa.`,
+                                    confirmLabel: 'Hapus Siswa',
+                                    run: () => onDeleteStudent(item.id),
+                                  })
+                                }
                                 className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 title="Hapus data siswa"
                               >
@@ -1862,7 +1885,14 @@ export function StudentsView({
                     {isSafeStudentPhotoUrl(previewStudent.fotoUrl) && (
                       <button
                         type="button"
-                        onClick={() => handleRemoveStudentPhoto(previewStudent)}
+                        onClick={() =>
+                          setConfirmAction({
+                            title: 'Hapus Foto Siswa?',
+                            description: `Foto profil ${previewStudent.nama} (${previewStudent.kelas}) akan dihapus dari data siswa.`,
+                            confirmLabel: 'Hapus Foto',
+                            run: () => handleRemoveStudentPhoto(previewStudent),
+                          })
+                        }
                         disabled={uploadingStudentId === previewStudent.id}
                         className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/75 disabled:opacity-50"
                       >
@@ -1877,6 +1907,33 @@ export function StudentsView({
           </div>
         </div>
       )}
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel={`Data Siswa Sekolah (${printModeLabel})`}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        description={confirmAction?.description || ''}
+        confirmLabel={confirmAction?.confirmLabel}
+        tone="danger"
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmAction(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmAction) return;
+          setConfirmBusy(true);
+          try {
+            await confirmAction.run();
+            setConfirmAction(null);
+          } finally {
+            setConfirmBusy(false);
+          }
+        }}
+      />
     </div>
   );
 }

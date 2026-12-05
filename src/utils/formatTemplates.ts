@@ -49,20 +49,21 @@ import type {
   TeacherStaffItem,
 } from '../types/portal';
 import { triggerFileDownload } from './formatters';
-
-function escapeCsvCell(val: string | number): string {
-  const s = String(val ?? '').replace(/"/g, '""');
-  return `"${s}"`;
-}
+import {
+  buildConfidentialCsv,
+  sanitizeImportedCell,
+  validateAndReadCsvFile,
+} from './security';
 
 export function downloadCsvFormat(
   headers: string[],
   exampleRows: (string | number)[][],
   filename: string
 ): void {
-  const headerLine = headers.map(escapeCsvCell).join(',');
-  const bodyLines = exampleRows.map((row) => row.map(escapeCsvCell).join(','));
-  const csv = '\uFEFF' + [headerLine, ...bodyLines].join('\n');
+  const csv = buildConfidentialCsv(headers, exampleRows, {
+    moduleName: `Template Impor (${filename})`,
+    extraNote: 'Baris contoh siap diubah dan diunggah kembali oleh pengguna berwenang.',
+  });
   triggerFileDownload(csv, filename, 'text/csv;charset=utf-8;');
 }
 
@@ -83,9 +84,12 @@ function detectDelimiter(firstLine: string): ',' | ';' {
 
 export function parseCsvText(rawText: string): string[][] {
   const clean = rawText.replace(/^\uFEFF/, '');
-  const firstBreak = clean.search(/\r?\n|\r/);
-  const firstLine = firstBreak === -1 ? clean : clean.slice(0, firstBreak);
-  const delimiter = detectDelimiter(firstLine);
+  const firstDataLine =
+    clean
+      .split(/\r?\n|\r/)
+      .map((l) => l.trim())
+      .find((l) => l.length > 0 && !l.startsWith('#')) || '';
+  const delimiter = detectDelimiter(firstDataLine);
 
   const rows: string[][] = [];
   let row: string[] = [];
@@ -132,7 +136,7 @@ export function parseCsvText(rawText: string): string[][] {
   row.push(cell.trim());
   if (row.some((c) => c !== '')) rows.push(row);
 
-  return rows.filter((r) => !r[0]?.startsWith('#'));
+  return rows.filter((r) => !r[0]?.trim().startsWith('#'));
 }
 
 function normalizeHeader(h: string): string {
@@ -140,19 +144,26 @@ function normalizeHeader(h: string): string {
 }
 
 export async function parseCsvFileAsRecords(file: File): Promise<Record<string, string>[]> {
-  const text = await file.text();
+  const { text } = await validateAndReadCsvFile(file);
   const matrix = parseCsvText(text);
-  if (matrix.length < 2) return [];
+  if (matrix.length < 2) {
+    throw new Error('Berkas CSV tidak memiliki baris data setelah header.');
+  }
 
-  const headerKeys = matrix[0].map(normalizeHeader);
+  const headerKeys = matrix[0].map(normalizeHeader).filter(Boolean);
+  if (headerKeys.length === 0) {
+    throw new Error('Header kolom CSV tidak valid.');
+  }
+
+  const rawHeaders = matrix[0].map(normalizeHeader);
   const records: Record<string, string>[] = [];
 
   for (let i = 1; i < matrix.length; i++) {
     const cols = matrix[i];
     if (!cols.some((c) => c.trim() !== '')) continue;
     const obj: Record<string, string> = {};
-    headerKeys.forEach((key, idx) => {
-      if (key) obj[key] = (cols[idx] ?? '').trim();
+    rawHeaders.forEach((key, idx) => {
+      if (key) obj[key] = sanitizeImportedCell(cols[idx] ?? '');
     });
     records.push(obj);
   }

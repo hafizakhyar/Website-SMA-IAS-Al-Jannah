@@ -23,7 +23,9 @@ import {
   uploadFileToDrive,
 } from '../lib/googleDrive';
 import type { ActivityDriveFile, ActivityItem, DriveFileItem } from '../types/portal';
+import { getSafeExternalUrl } from '../utils/security';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { ExternalLinkSecurityIndicator } from './SecurityIndicators';
 
 interface ActivityDriveFolderPanelProps {
   activity: ActivityItem;
@@ -36,7 +38,8 @@ interface BreadcrumbNode {
 }
 
 function isSafeDriveUrl(url?: string): boolean {
-  return Boolean(url && url.startsWith('https://'));
+  const safe = getSafeExternalUrl(url);
+  return Boolean(safe && safe.startsWith('https://'));
 }
 
 export function ActivityDriveFolderPanel({
@@ -333,15 +336,18 @@ export function ActivityDriveFolderPanel({
           </div>
           <div className="flex items-center gap-2">
             {isSafeDriveUrl(activity.driveFolderUrl) && (
-              <a
-                href={activity.driveFolderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-teal-800 dark:text-teal-300 hover:underline whitespace-nowrap"
-              >
-                Buka Folder
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <>
+                <ExternalLinkSecurityIndicator url={activity.driveFolderUrl} compact />
+                <a
+                  href={getSafeExternalUrl(activity.driveFolderUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-teal-800 dark:text-teal-300 hover:underline whitespace-nowrap"
+                >
+                  Buka Folder
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </>
             )}
             <button
               type="button"
@@ -636,7 +642,7 @@ export function ActivityDriveFolderPanel({
                       </div>
                       {isSafeDriveUrl(file.webViewLink) && (
                         <a
-                          href={file.webViewLink}
+                          href={getSafeExternalUrl(file.webViewLink)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
@@ -674,15 +680,18 @@ export function ActivityDriveFolderPanel({
                   </p>
                 </div>
                 {isSafeDriveUrl(f.webViewLink) && (
-                  <a
-                    href={f.webViewLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
-                  >
-                    Buka di Drive
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <ExternalLinkSecurityIndicator url={f.webViewLink} compact />
+                    <a
+                      href={getSafeExternalUrl(f.webViewLink)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
+                    >
+                      Buka di Drive
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
                 )}
               </div>
             ))}

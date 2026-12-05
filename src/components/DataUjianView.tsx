@@ -25,7 +25,10 @@ import type {
   ExamType,
   PageId,
 } from '../types/portal';
-import { formatRentangTanggal } from '../utils/formatters';
+import { formatRentangTanggal, triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv } from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 
 interface DataUjianViewProps {
   schoolName?: string;
@@ -85,14 +88,6 @@ function getStatusAccent(status: ExamStatus): string {
   }
 }
 
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
-}
-
 export function DataUjianView({
   schoolName = 'SMA ISLAM ALAM DAN SAINS AL-JANNAH',
   selectedPeriod,
@@ -117,6 +112,8 @@ export function DataUjianView({
   const [submitting, setSubmitting] = useState(false);
   const [syncingAll, setSyncingAll] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [confirmDeleteExam, setConfirmDeleteExam] = useState<ExamItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const detailExam = useMemo(
     () => (detailExamId ? exams.find((e) => e.id === detailExamId) ?? null : null),
@@ -355,6 +352,7 @@ export function DataUjianView({
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const headers = [
       'Kode',
       'Kelompok',
@@ -395,20 +393,15 @@ export function DataUjianView({
       item.syncToKaldik ? 'Ya' : 'Tidak',
       item.syncToActivities ? 'Ya' : 'Tidak',
     ]);
-    const csv =
-      '\uFEFF' +
-      [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.map(escapeCsvCell).join(','))].join(
-        '\n'
-      );
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `data-ujian-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Data Ujian Sekolah & Dinas',
+      periodLabel: `TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`,
+    });
+    triggerFileDownload(
+      csv,
+      `data-ujian-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+      'text/csv;charset=utf-8;'
+    );
   }
 
   return (
@@ -432,42 +425,42 @@ export function DataUjianView({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {canManage && (
-            <button
-              type="button"
-              disabled={syncingAll}
-              onClick={handleSyncAll}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
-              title="Pastikan seluruh jadwal ujian sinkron di Kaldik dan Jadwal Kegiatan"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncingAll ? 'animate-spin' : ''}`} />
-              Sinkronkan Kaldik &amp; Kegiatan
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
-          {canManage && (
-            <button
-              type="button"
-              onClick={() => (showForm && !editingId ? setShowForm(false) : openCreateForm())}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
-            >
-              {showForm && !editingId ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              {showForm && !editingId ? 'Tutup Form' : 'Tambah Data Ujian'}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={syncingAll}
+                onClick={handleSyncAll}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] disabled:opacity-50 whitespace-nowrap shrink-0"
+                title="Pastikan seluruh jadwal ujian sinkron di Kaldik dan Jadwal Kegiatan"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingAll ? 'animate-spin' : ''}`} />
+                Sinkronkan Kaldik &amp; Kegiatan
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Cetak
+              </button>
+              <button
+                type="button"
+                onClick={() => (showForm && !editingId ? setShowForm(false) : openCreateForm())}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
+              >
+                {showForm && !editingId ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {showForm && !editingId ? 'Tutup Form' : 'Tambah Data Ujian'}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -1161,7 +1154,7 @@ export function DataUjianView({
                             </button>
                             <button
                               type="button"
-                              onClick={() => void onDeleteExam(item.id)}
+                              onClick={() => setConfirmDeleteExam(item)}
                               className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                               title="Hapus jadwal ujian (termasuk tautan Kaldik/Kegiatan)"
                               aria-label={`Hapus ${item.namaUjian}`}
@@ -1349,11 +1342,7 @@ export function DataUjianView({
               <div className="flex items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-5 py-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    const id = detailExam.id;
-                    setDetailExamId(null);
-                    void onDeleteExam(id);
-                  }}
+                  onClick={() => setConfirmDeleteExam(detailExam)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1376,6 +1365,57 @@ export function DataUjianView({
           </aside>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteExam)}
+        title="Hapus Jadwal Ujian?"
+        description="Menghapus jadwal ujian ini juga akan melepas/menghapus entri terkait di Kalender Pendidikan (Kaldik) dan Jadwal Kegiatan."
+        details={
+          confirmDeleteExam
+            ? [
+                `${confirmDeleteExam.kode} · ${confirmDeleteExam.namaUjian}`,
+                `${confirmDeleteExam.kelompok} (${confirmDeleteExam.jenisUjian})`,
+                formatRentangTanggal(
+                  confirmDeleteExam.tanggalMulai,
+                  confirmDeleteExam.tanggalSelesai,
+                  false
+                ),
+              ]
+            : undefined
+        }
+        confirmLabel="Ya, Hapus Ujian"
+        tone="danger"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmDeleteExam(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmDeleteExam) return;
+          setDeleting(true);
+          try {
+            await onDeleteExam(confirmDeleteExam.id);
+            if (detailExamId === confirmDeleteExam.id) setDetailExamId(null);
+            setConfirmDeleteExam(null);
+            setFeedback({
+              type: 'ok',
+              text: `Jadwal ujian "${confirmDeleteExam.namaUjian}" telah dihapus.`,
+            });
+          } catch (err) {
+            setFeedback({
+              type: 'err',
+              text: err instanceof Error ? err.message : 'Gagal menghapus jadwal ujian.',
+            });
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Data Ujian Sekolah & Dinas"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`}
+      />
     </div>
   );
 }

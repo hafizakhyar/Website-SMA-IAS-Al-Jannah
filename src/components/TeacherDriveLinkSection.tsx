@@ -21,7 +21,9 @@ import {
   uploadFileToDrive,
 } from '../lib/googleDrive';
 import type { DriveFileItem } from '../types/portal';
+import { getSafeExternalUrl } from '../utils/security';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { ExternalLinkSecurityIndicator } from './SecurityIndicators';
 
 const ALLOWED_DRIVE_HOSTS = new Set([
   'drive.google.com',
@@ -134,7 +136,8 @@ export function TeacherDriveLinkSection({
 
   if (!canManage) return null;
 
-  const hasValidLink = isSafeGoogleDriveUrl(driveLink);
+  const safeDriveHref = getSafeExternalUrl(driveLink);
+  const hasValidLink = isSafeGoogleDriveUrl(driveLink) && Boolean(safeDriveHref);
   const sectionHeading =
     headingOverride ||
     (mode === 'pelatihan'
@@ -378,10 +381,13 @@ export function TeacherDriveLinkSection({
                   : 'Berkas Karya Siswa di Google Drive')}
             </p>
             <p className="truncate font-mono text-[11px] text-teal-800 dark:text-teal-300">{driveLink}</p>
+            <div className="mt-1">
+              <ExternalLinkSecurityIndicator url={driveLink} />
+            </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <a
-              href={driveLink}
+              href={safeDriveHref}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3 py-1.5 text-[11px] font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
@@ -466,6 +472,11 @@ export function TeacherDriveLinkSection({
               />
             </div>
           </div>
+          {urlInput.trim() && (
+            <div>
+              <ExternalLinkSecurityIndicator url={urlInput} />
+            </div>
+          )}
           <div className="flex items-center justify-end gap-2">
             {hasValidLink && (
               <button

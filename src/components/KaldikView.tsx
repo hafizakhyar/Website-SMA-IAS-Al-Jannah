@@ -42,22 +42,47 @@ const NAMA_BULAN = [
 
 const HARI_SINGKAT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
+function getLocalTodayInfo() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const day = now.getDate();
+  const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return { year, month, day, iso };
+}
+
 function getDefaultMonthForPeriod(
   period: AcademicPeriod,
-  kaldikItems: KaldikItem[]
+  kaldikItems: KaldikItem[],
+  todayInfo = getLocalTodayInfo()
 ): { year: number; month: number; defaultDay: string } {
-  const firstEvent = kaldikItems[0];
-  if (firstEvent && firstEvent.tanggalMulai) {
-    const [y, m] = firstEvent.tanggalMulai.split('-').map(Number);
+  const todayMonth = todayInfo.iso.slice(0, 7);
+  const startMonth = period.tanggalMulai.slice(0, 7);
+  const endMonth = period.tanggalSelesai.slice(0, 7);
+  const isTodayInPeriodRange =
+    (todayInfo.iso >= period.tanggalMulai && todayInfo.iso <= period.tanggalSelesai) ||
+    (period.status === 'Aktif' && todayMonth >= startMonth && todayMonth <= endMonth);
+
+  if (isTodayInPeriodRange) {
+    return { year: todayInfo.year, month: todayInfo.month, defaultDay: todayInfo.iso };
+  }
+
+  const upcomingInPeriod = [...kaldikItems]
+    .sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai))
+    .find((k) => k.tanggalSelesai >= todayInfo.iso);
+
+  const fallbackEvent = upcomingInPeriod || kaldikItems[0];
+  if (fallbackEvent && fallbackEvent.tanggalMulai) {
+    const [y, m] = fallbackEvent.tanggalMulai.split('-').map(Number);
     if (!isNaN(y) && !isNaN(m)) {
-      return { year: y, month: m - 1, defaultDay: firstEvent.tanggalMulai };
+      return { year: y, month: m - 1, defaultDay: fallbackEvent.tanggalMulai };
     }
   }
   const [y, m] = period.tanggalMulai.split('-').map(Number);
   if (!isNaN(y) && !isNaN(m)) {
     return { year: y, month: m - 1, defaultDay: period.tanggalMulai };
   }
-  return { year: 2026, month: 11, defaultDay: '2026-12-01' };
+  return { year: todayInfo.year, month: todayInfo.month, defaultDay: todayInfo.iso };
 }
 
 export function KaldikView({
@@ -71,10 +96,16 @@ export function KaldikView({
   onNavigateToExams,
 }: KaldikViewProps) {
   const canInput = isAdmin || Boolean(canUseFormats);
+  const [today, setToday] = useState(() => getLocalTodayInfo());
   const [viewMode, setViewMode] = useState<'kalender' | 'tabel'>('kalender');
   const [kategoriFilter, setKategoriFilter] = useState<'Semua' | KaldikCategory>('Semua');
-  const [currentMonth, setCurrentMonth] = useState({ year: 2026, month: 11 });
-  const [selectedDay, setSelectedDay] = useState<string>('2026-12-01');
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const target = getDefaultMonthForPeriod(selectedPeriod, kaldik);
+    return { year: target.year, month: target.month };
+  });
+  const [selectedDay, setSelectedDay] = useState<string>(
+    () => getDefaultMonthForPeriod(selectedPeriod, kaldik).defaultDay
+  );
   const [showAddForm, setShowAddForm] = useState(false);
 
   const [formState, setFormState] = useState({
@@ -87,15 +118,44 @@ export function KaldikView({
   });
 
   useEffect(() => {
-    const target = getDefaultMonthForPeriod(selectedPeriod, kaldik);
+    const latest = getLocalTodayInfo();
+    setToday(latest);
+    const target = getDefaultMonthForPeriod(selectedPeriod, kaldik, latest);
     setCurrentMonth({ year: target.year, month: target.month });
     setSelectedDay(target.defaultDay);
     setFormState((prev) => ({
       ...prev,
-      tanggalMulai: selectedPeriod.tanggalMulai,
-      tanggalSelesai: selectedPeriod.tanggalMulai,
+      tanggalMulai:
+        latest.iso >= selectedPeriod.tanggalMulai && latest.iso <= selectedPeriod.tanggalSelesai
+          ? latest.iso
+          : selectedPeriod.tanggalMulai,
+      tanggalSelesai:
+        latest.iso >= selectedPeriod.tanggalMulai && latest.iso <= selectedPeriod.tanggalSelesai
+          ? latest.iso
+          : selectedPeriod.tanggalMulai,
     }));
-  }, [selectedPeriod.id]);
+  }, [selectedPeriod.id, selectedPeriod.tanggalMulai, selectedPeriod.tanggalSelesai, selectedPeriod.status]);
+
+  useEffect(() => {
+    const syncToday = () => {
+      const latest = getLocalTodayInfo();
+      setToday((prev) => {
+        if (prev.iso !== latest.iso) {
+          const target = getDefaultMonthForPeriod(selectedPeriod, kaldik, latest);
+          setCurrentMonth({ year: target.year, month: target.month });
+          setSelectedDay(target.defaultDay);
+          return latest;
+        }
+        return prev;
+      });
+    };
+    const timer = window.setInterval(syncToday, 60_000);
+    window.addEventListener('focus', syncToday);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncToday);
+    };
+  }, [selectedPeriod, kaldik]);
 
   const linkedExamByKaldikId = useMemo(() => {
     const map = new Map<string, ExamItem>();
@@ -161,6 +221,31 @@ export function KaldikView({
     });
     setFormState((prev) => ({ ...prev, judul: '', keterangan: '' }));
     setShowAddForm(false);
+  }
+
+  const upcomingKaldikFeed = useMemo(() => {
+    const ongoing = filteredKaldik.filter(
+      (k) => k.tanggalMulai <= today.iso && k.tanggalSelesai >= today.iso
+    );
+    const upcoming = filteredKaldik
+      .filter((k) => k.tanggalMulai > today.iso)
+      .slice(0, Math.max(3, 5 - ongoing.length));
+    return [...ongoing, ...upcoming];
+  }, [filteredKaldik, today.iso]);
+
+  function jumpToToday() {
+    const latest = getLocalTodayInfo();
+    setToday(latest);
+    setCurrentMonth({ year: latest.year, month: latest.month });
+    setSelectedDay(latest.iso);
+  }
+
+  function jumpToEvent(ev: KaldikItem) {
+    const [y, m] = ev.tanggalMulai.split('-').map(Number);
+    if (!isNaN(y) && !isNaN(m)) {
+      setCurrentMonth({ year: y, month: m - 1 });
+    }
+    setSelectedDay(ev.tanggalMulai);
   }
 
   const selectedDateEvents = selectedDay ? eventsOnDate(selectedDay) : [];
@@ -373,14 +458,10 @@ export function KaldikView({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const target = getDefaultMonthForPeriod(selectedPeriod, kaldik);
-                    setCurrentMonth({ year: target.year, month: target.month });
-                    setSelectedDay(target.defaultDay);
-                  }}
-                  className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-2.5 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
+                  onClick={jumpToToday}
+                  className="rounded-md border border-teal-300 dark:border-teal-800/80 bg-teal-50 dark:bg-teal-950/45 px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50"
                 >
-                  Awal Periode
+                  Hari Ini
                 </button>
                 <button
                   type="button"
@@ -405,26 +486,44 @@ export function KaldikView({
                   return (
                     <div
                       key={`empty-${idx}`}
-                      className="min-h-[76px] rounded-md bg-[#FAF9F7]/50"
+                      className="min-h-[76px] rounded-md bg-[#FAF9F7]/50 dark:bg-[#171714]/50"
                     />
                   );
                 }
                 const dayEvents = eventsOnDate(cell.dateStr);
                 const isSelected = selectedDay === cell.dateStr;
+                const isToday = cell.dateStr === today.iso;
                 return (
                   <button
                     key={cell.dateStr}
                     type="button"
                     onClick={() => setSelectedDay(cell.dateStr!)}
                     className={`flex min-h-[76px] flex-col items-start rounded-md border p-1.5 text-left transition-colors ${
-                      isSelected
-                        ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#FAF9F7] dark:bg-[#171714]'
-                        : 'border-[#E7E5E0]/70 bg-white dark:bg-[#1B1B18] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
+                      isToday
+                        ? isSelected
+                          ? 'border-teal-600 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/45 ring-1 ring-teal-500/40'
+                          : 'border-teal-400 dark:border-teal-700 bg-teal-50/40 dark:bg-teal-950/25 hover:bg-teal-50/70 dark:hover:bg-teal-950/45'
+                        : isSelected
+                          ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#FAF9F7] dark:bg-[#171714]'
+                          : 'border-[#E7E5E0]/70 bg-white dark:bg-[#1B1B18] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
                     }`}
                   >
-                    <span className="font-mono text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums">
-                      {cell.dayNum}
-                    </span>
+                    <div className="flex w-full items-center justify-between gap-1">
+                      <span
+                        className={`inline-flex items-center justify-center font-mono text-xs font-semibold tabular-nums ${
+                          isToday
+                            ? 'rounded-full bg-teal-700 dark:bg-teal-500 px-1.5 py-0.5 text-white dark:text-[#111]'
+                            : 'text-[#1C1B18] dark:text-[#F3F2EE]'
+                        }`}
+                      >
+                        {cell.dayNum}
+                      </span>
+                      {isToday && (
+                        <span className="text-[9px] font-bold uppercase text-teal-700 dark:text-teal-300">
+                          Hari Ini
+                        </span>
+                      )}
+                    </div>
                     <div className="mt-1 w-full space-y-1">
                       {dayEvents.slice(0, 2).map((ev) => (
                         <div
@@ -448,13 +547,20 @@ export function KaldikView({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5">
-            <div className="flex items-center gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
-              <CalendarDays className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
-              <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
-                Agenda Tanggal{' '}
-                <span className="font-mono tabular-nums">{selectedDay}</span>
-              </h3>
+          <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 h-fit">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-[#4A4740] dark:text-[#D5D2CA]" />
+                <h3 className="text-sm font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  Agenda Tanggal{' '}
+                  <span className="font-mono tabular-nums">{selectedDay}</span>
+                </h3>
+              </div>
+              {selectedDay === today.iso && (
+                <span className="rounded bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-2 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-teal-300">
+                  Hari Ini
+                </span>
+              )}
             </div>
             <div className="mt-4 space-y-3">
               {selectedDateEvents.length === 0 ? (
@@ -499,6 +605,53 @@ export function KaldikView({
                 })
               )}
             </div>
+
+            {upcomingKaldikFeed.length > 0 && (
+              <div className="mt-5 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                    Jadwal Berlangsung &amp; Terdekat
+                  </p>
+                  <span className="font-mono text-[10px] text-[#6B675F] dark:text-[#A09C92] tabular-nums">
+                    Update {today.iso}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {upcomingKaldikFeed.map((ev) => {
+                    const isOngoingNow =
+                      ev.tanggalMulai <= today.iso && ev.tanggalSelesai >= today.iso;
+                    return (
+                      <button
+                        key={`up-${ev.id}`}
+                        type="button"
+                        onClick={() => jumpToEvent(ev)}
+                        className="w-full rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] px-3 py-2 text-left transition-colors hover:border-[#C8C3B8] dark:hover:border-[#4A4842]"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10px]">
+                          <span className="font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                            {ev.kategori}
+                          </span>
+                          <span
+                            className={`font-mono tabular-nums ${
+                              isOngoingNow
+                                ? 'font-bold text-teal-700 dark:text-teal-400'
+                                : 'text-[#6B675F] dark:text-[#A09C92]'
+                            }`}
+                          >
+                            {isOngoingNow
+                              ? 'Sedang Berlangsung'
+                              : formatRentangTanggal(ev.tanggalMulai, ev.tanggalSelesai, false)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] line-clamp-2">
+                          {ev.judul}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -527,10 +680,24 @@ export function KaldikView({
               ) : (
                 filteredKaldik.map((item) => {
                   const linkedExam = linkedExamByKaldikId.get(item.id);
+                  const isOngoingRow =
+                    item.tanggalMulai <= today.iso && item.tanggalSelesai >= today.iso;
                   return (
-                    <tr key={item.id} className="hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]">
+                    <tr
+                      key={item.id}
+                      className={
+                        isOngoingRow
+                          ? 'bg-teal-50/40 dark:bg-teal-950/25 hover:bg-teal-50/70 dark:hover:bg-teal-950/40'
+                          : 'hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
+                      }
+                    >
                       <td className="px-4 py-3 font-mono text-xs text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums whitespace-nowrap">
-                        {formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}
+                        <p>{formatRentangTanggal(item.tanggalMulai, item.tanggalSelesai)}</p>
+                        {isOngoingRow && (
+                          <span className="mt-1 inline-block rounded bg-teal-100 dark:bg-teal-900/60 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-teal-300">
+                            Berlangsung
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{item.judul}</p>

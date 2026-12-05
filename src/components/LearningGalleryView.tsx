@@ -26,6 +26,8 @@ import type {
   UserRole,
 } from '../types/portal';
 import { formatTanggal } from '../utils/formatters';
+import { getSafeExternalUrl } from '../utils/security';
+import { ExternalLinkSecurityIndicator } from './SecurityIndicators';
 import {
   TeacherDriveLinkSection,
   isSafeGoogleDriveUrl,
@@ -590,6 +592,11 @@ export function LearningGalleryView({
                   className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] py-2 pl-8 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE]"
                 />
               </div>
+              {formState.driveLink.trim() && (
+                <div className="mt-1.5">
+                  <ExternalLinkSecurityIndicator url={formState.driveLink} />
+                </div>
+              )}
             </div>
 
             <div>
@@ -746,16 +753,19 @@ export function LearningGalleryView({
                       >
                         Lihat Foto
                       </button>
-                      {hasDrive && (
-                        <a
-                          href={item.driveLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
-                        >
-                          Buka Drive
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
+                      {hasDrive && getSafeExternalUrl(item.driveLink) && (
+                        <>
+                          <a
+                            href={getSafeExternalUrl(item.driveLink)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
+                          >
+                            Buka Drive
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                          <ExternalLinkSecurityIndicator url={item.driveLink} compact />
+                        </>
                       )}
                     </div>
 
@@ -908,16 +918,19 @@ export function LearningGalleryView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {isSafeGoogleDriveUrl(activeItem.driveLink) && (
-                    <a
-                      href={activeItem.driveLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-teal-800 whitespace-nowrap shrink-0"
-                    >
-                      {activeItem.driveLabel ? activeItem.driveLabel : 'Lihat Karya di Google Drive'}
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                  {isSafeGoogleDriveUrl(activeItem.driveLink) && getSafeExternalUrl(activeItem.driveLink) && (
+                    <>
+                      <ExternalLinkSecurityIndicator url={activeItem.driveLink} />
+                      <a
+                        href={getSafeExternalUrl(activeItem.driveLink)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-teal-800 whitespace-nowrap shrink-0"
+                      >
+                        {activeItem.driveLabel ? activeItem.driveLabel : 'Lihat Karya di Google Drive'}
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </>
                   )}
                   {canManage && (
                     <button

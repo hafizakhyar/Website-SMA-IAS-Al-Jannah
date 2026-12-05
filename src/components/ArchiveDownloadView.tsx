@@ -62,6 +62,7 @@ import {
 import { FormatToolbar } from './FormatToolbar';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { downloadArchiveFormat, parseArchiveCsv } from '../utils/formatTemplates';
+import { portalFetch } from '../utils/authClient';
 
 interface ArchiveDownloadViewProps {
   portal: PortalState;
@@ -608,7 +609,7 @@ export function ArchiveDownloadView({
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch('/api/archives/upload', {
+      const res = await portalFetch('/api/archives/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

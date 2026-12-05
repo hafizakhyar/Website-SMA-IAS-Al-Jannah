@@ -10,6 +10,9 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
+import { triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv } from '../utils/security';
 import type { AcademicPeriod, PageId, PortalState } from '../types/portal';
 
 interface CodeRegistryViewProps {
@@ -22,6 +25,7 @@ type CodeModuleKey =
   | 'Semua'
   | 'MoU / Kerja Sama'
   | 'Jadwal Kegiatan'
+  | 'Program Kegiatan'
   | 'Data Pelajaran'
   | 'Data Ekskul'
   | 'Data Kompetisi'
@@ -67,6 +71,7 @@ const MODULE_OPTIONS: CodeModuleKey[] = [
   'Semua',
   'MoU / Kerja Sama',
   'Jadwal Kegiatan',
+  'Program Kegiatan',
   'Data Pelajaran',
   'Data Ekskul',
   'Data Kompetisi',
@@ -99,14 +104,6 @@ function computeNextSequentialCode(codes: string[], fallback: string): { last: s
   const [, prefix, numStr, suffix] = match;
   const nextNum = String(Number(numStr) + 1).padStart(numStr.length, '0');
   return { last, next: `${prefix}${nextNum}${suffix}` };
-}
-
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
 }
 
 export function CodeRegistryView({
@@ -154,6 +151,24 @@ export function CodeRegistryView({
         semester: a.semester,
         status: a.status,
         tanggalUrut: a.tanggalMulai || '',
+      });
+    }
+
+    // 2b. Data Program Kegiatan
+    for (const prg of portal.programActivities || []) {
+      items.push({
+        id: `prg-${prg.id}`,
+        kode: prg.kode?.trim() || '',
+        jenisKode: 'Kode Program Kegiatan',
+        modulSumber: 'Program Kegiatan',
+        sourcePage: 'program-kegiatan',
+        namaItem: prg.namaProgram,
+        detail: `${prg.siklusProgram} · Divisi ${prg.divisi} · ${prg.penanggungJawab}`,
+        periodeLabel: `TA ${prg.tahunAjaran} · ${prg.semester}`,
+        tahunAjaran: prg.tahunAjaran,
+        semester: prg.semester,
+        status: prg.status,
+        tanggalUrut: prg.createdAt || '',
       });
     }
 
@@ -614,6 +629,12 @@ export function CodeRegistryView({
         fallback: 'KGT-2601',
       },
       {
+        modul: 'Program Kegiatan',
+        sourcePage: 'program-kegiatan',
+        prefixLabel: 'Kode Program Kegiatan',
+        fallback: 'PRG-HR-01',
+      },
+      {
         modul: 'Pelatihan Guru',
         sourcePage: 'data-pelatihan-guru',
         prefixLabel: 'Kode Pelatihan',
@@ -730,29 +751,27 @@ export function CodeRegistryView({
       'Periode',
       'Status',
     ];
-    const rows = filteredEntries.map((row) =>
-      [
-        row.kode || '(Kosong)',
-        row.jenisKode,
-        row.modulSumber,
-        row.namaItem,
-        row.detail,
-        row.periodeLabel,
-        row.status,
-      ]
-        .map(escapeCsvCell)
-        .join(',')
+    const rows = filteredEntries.map((row) => [
+      row.kode || '(Kosong)',
+      row.jenisKode,
+      row.modulSumber,
+      row.namaItem,
+      row.detail,
+      row.periodeLabel,
+      row.status,
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Rekap Kode & Registrasi MoU',
+      periodLabel:
+        periodScope === 'aktif'
+          ? `TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`
+          : 'Seluruh Periode',
+    });
+    triggerFileDownload(
+      csv,
+      `rekap-kode-mou-portal-${new Date().toISOString().slice(0, 10)}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `rekap-kode-mou-portal-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -1161,6 +1180,16 @@ export function CodeRegistryView({
           </div>
         )}
       </section>
+
+      <PrintConfidentialityFooter
+        schoolName={portal.settings.schoolName}
+        moduleLabel="Rekap Kode & Registrasi MoU"
+        periodLabel={
+          periodScope === 'aktif'
+            ? `TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`
+            : 'Semua Periode'
+        }
+      />
     </div>
   );
 }

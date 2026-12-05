@@ -41,6 +41,18 @@ import type {
   TeacherStaffItem,
   UserRole,
 } from '../types/portal';
+import { triggerFileDownload } from '../utils/formatters';
+import {
+  analyzeExternalLink,
+  buildConfidentialCsv,
+  getSafeExternalUrl,
+  maskPhoneNumber,
+} from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import {
+  ExternalLinkSecurityIndicator,
+  PrintConfidentialityFooter,
+} from './SecurityIndicators';
 
 interface BimbinganKonselingViewProps {
   schoolName: string;
@@ -136,31 +148,6 @@ function buildWhatsAppHref(rawPhone: string, text: string): string {
   return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
 }
 
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
-}
-
-function downloadCsv(filename: string, headers: string[], rows: string[][]) {
-  const csv =
-    '\uFEFF' +
-    [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.map(escapeCsvCell).join(','))].join(
-      '\n'
-    );
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
 export function BimbinganKonselingView({
   schoolName,
   selectedPeriod,
@@ -194,6 +181,14 @@ export function BimbinganKonselingView({
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: 'request'; id: string; label: string }
+    | { kind: 'note'; id: string; label: string }
+    | { kind: 'campus'; id: string; label: string }
+    | { kind: 'program'; id: string; label: string }
+    | null
+  >(null);
 
   // Filters
   const [requestStatusFilter, setRequestStatusFilter] = useState<'Semua' | CounselingRequestStatus>(
@@ -758,10 +753,34 @@ export function BimbinganKonselingView({
     }));
   }
 
+  async function handleConfirmDelete() {
+    if (!canManage || !pendingDelete) return;
+    setConfirmBusy(true);
+    try {
+      if (pendingDelete.kind === 'request') {
+        await onDeleteRequest(pendingDelete.id);
+      } else if (pendingDelete.kind === 'note') {
+        await onDeleteNote(pendingDelete.id);
+      } else if (pendingDelete.kind === 'campus') {
+        await onDeleteCampus(pendingDelete.id);
+      } else {
+        await onDeleteProgram(pendingDelete.id);
+      }
+      setFeedback({ type: 'ok', text: `${pendingDelete.label} berhasil dihapus.` });
+      setPendingDelete(null);
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal menghapus data BK.',
+      });
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+
   function handleExportActiveTabCsv() {
     if (effectiveTab === 'kampus') {
-      downloadCsv(
-        `data-kampus-bk-${new Date().toISOString().slice(0, 10)}.csv`,
+      const csv = buildConfidentialCsv(
         [
           'Kode',
           'Nama Kampus',
@@ -786,15 +805,47 @@ export function BimbinganKonselingView({
           c.prodiUnggulan,
           c.infoBeasiswa,
           c.kuotaPassingInfo,
-          c.websiteUrl || '',
-        ])
+          getSafeExternalUrl(c.websiteUrl) || '',
+        ]),
+        { moduleName: 'Direktori Kampus BK' }
+      );
+      triggerFileDownload(
+        csv,
+        `data-kampus-bk-${new Date().toISOString().slice(0, 10)}.csv`,
+        'text/csv;charset=utf-8;'
       );
       return;
     }
 
-    if (effectiveTab === 'catatan' && canManage) {
-      downloadCsv(
-        `catatan-konsultasi-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+    if (effectiveTab === 'program') {
+      const csv = buildConfidentialCsv(
+        ['Kode', 'Judul Program', 'Jenis', 'Sasaran', 'Jadwal', 'Lokasi', 'Penanggung Jawab', 'Status'],
+        filteredPrograms.map((p) => [
+          p.kode,
+          p.judul,
+          p.jenis,
+          p.sasaran,
+          p.tanggalAtauJadwal,
+          p.lokasi,
+          p.penanggungJawab,
+          p.status,
+        ]),
+        {
+          moduleName: 'Program & Layanan BK',
+          periodLabel: `TA ${selectedPeriod.tahunAjaran} · Semester ${selectedPeriod.semester}`,
+        }
+      );
+      triggerFileDownload(
+        csv,
+        `program-layanan-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+        'text/csv;charset=utf-8;'
+      );
+      return;
+    }
+
+    if (effectiveTab === 'catatan') {
+      if (!canManage) return;
+      const csv = buildConfidentialCsv(
         [
           'Kode',
           'Tanggal',
@@ -822,13 +873,22 @@ export function BimbinganKonselingView({
           n.tindakLanjut,
           n.rekomendasiKampus || '',
           n.status,
-        ])
+        ]),
+        {
+          moduleName: 'Catatan Konsultasi BK',
+          periodLabel: `TA ${selectedPeriod.tahunAjaran} · Semester ${selectedPeriod.semester}`,
+        }
+      );
+      triggerFileDownload(
+        csv,
+        `catatan-konsultasi-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+        'text/csv;charset=utf-8;'
       );
       return;
     }
 
-    downloadCsv(
-      `pengajuan-konsultasi-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+    if (!canManage) return;
+    const csv = buildConfidentialCsv(
       [
         'Kode',
         'Tanggal Pilihan',
@@ -856,7 +916,16 @@ export function BimbinganKonselingView({
         r.urgensi,
         r.status,
         r.catatanKonselor || '',
-      ])
+      ]),
+      {
+        moduleName: 'Pengajuan Konsultasi BK',
+        periodLabel: `TA ${selectedPeriod.tahunAjaran} · Semester ${selectedPeriod.semester}`,
+      }
+    );
+    triggerFileDownload(
+      csv,
+      `pengajuan-konsultasi-bk-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+      'text/csv;charset=utf-8;'
     );
   }
 
@@ -887,7 +956,9 @@ export function BimbinganKonselingView({
             <Plus className="h-3.5 w-3.5" />
             Ajukan Konsultasi
           </button>
-          {(!isStudentView || effectiveTab !== 'pengajuan') && (
+          {(effectiveTab === 'kampus' ||
+            effectiveTab === 'program' ||
+            (canManage && (effectiveTab === 'pengajuan' || effectiveTab === 'catatan'))) && (
             <>
               <button
                 type="button"
@@ -1450,7 +1521,9 @@ export function BimbinganKonselingView({
                           )}
                           <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">
                             {req.kelas}
-                            {req.noWaSiswa ? ` · ${req.noWaSiswa}` : ''}
+                            {req.noWaSiswa
+                              ? ` · ${canManage ? req.noWaSiswa : maskPhoneNumber(req.noWaSiswa)}`
+                              : ''}
                           </p>
                         </td>
 
@@ -1471,9 +1544,34 @@ export function BimbinganKonselingView({
                         <td className="px-4 py-3 align-top whitespace-nowrap">
                           <p className="font-medium text-[#1C1B18] dark:text-[#F3F2EE]">{req.konselorTujuan}</p>
                           <p className="mt-0.5 text-[11px] text-[#6B675F] dark:text-[#A09C92]">{req.modeLayanan}</p>
-                          {req.lokasiAtauLink && (
-                            <p className="mt-0.5 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">{req.lokasiAtauLink}</p>
-                          )}
+                          {req.lokasiAtauLink &&
+                            (canManage || req.status === 'Dijadwalkan') &&
+                            (() => {
+                              const trimmedLoc = req.lokasiAtauLink.trim();
+                              const isUrlLike = /^(https?:\/\/|meet\.google\.com|drive\.google\.com)/i.test(trimmedLoc);
+                              const safeLocUrl = isUrlLike ? getSafeExternalUrl(trimmedLoc) : '';
+                              if (safeLocUrl) {
+                                return (
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <a
+                                      href={safeLocUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                                    >
+                                      Buka Tautan Sesi
+                                      <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                    <ExternalLinkSecurityIndicator url={trimmedLoc} compact />
+                                  </div>
+                                );
+                              }
+                              return (
+                                <p className="mt-0.5 text-[11px] text-[#4A4740] dark:text-[#D5D2CA]">
+                                  {req.lokasiAtauLink}
+                                </p>
+                              );
+                            })()}
                         </td>
 
                         <td className="px-4 py-3 align-top min-w-[180px]">
@@ -1519,7 +1617,13 @@ export function BimbinganKonselingView({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void onDeleteRequest(req.id)}
+                                onClick={() =>
+                                  setPendingDelete({
+                                    kind: 'request',
+                                    id: req.id,
+                                    label: `Pengajuan konsultasi ${req.namaSiswa}`,
+                                  })
+                                }
                                 className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                                 title="Hapus pengajuan"
                                 aria-label="Hapus pengajuan"
@@ -1708,6 +1812,11 @@ export function BimbinganKonselingView({
                     placeholder="https://www.its.ac.id/admission"
                     className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                   />
+                  {campusForm.websiteUrl.trim() && (
+                    <div className="mt-1.5">
+                      <ExternalLinkSecurityIndicator url={campusForm.websiteUrl} compact />
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1862,17 +1971,28 @@ export function BimbinganKonselingView({
 
                           <td className="px-4 py-3 align-top min-w-[200px]">
                             <p className="text-[#1C1B18] dark:text-[#F3F2EE]">{c.infoBeasiswa}</p>
-                            {c.websiteUrl && (
-                              <a
-                                href={c.websiteUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline"
-                              >
-                                {c.kontakPmb || 'Portal PMB Resmi'}
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            )}
+                            {c.websiteUrl &&
+                              (() => {
+                                const safeSiteUrl = getSafeExternalUrl(c.websiteUrl);
+                                return safeSiteUrl ? (
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <a
+                                      href={safeSiteUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                                    >
+                                      {c.kontakPmb || 'Portal PMB Resmi'}
+                                      <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                    <ExternalLinkSecurityIndicator url={c.websiteUrl} compact />
+                                  </div>
+                                ) : (
+                                  <div className="mt-1">
+                                    <ExternalLinkSecurityIndicator url={c.websiteUrl} compact />
+                                  </div>
+                                );
+                              })()}
                           </td>
 
                           <td className="px-4 py-3 align-top text-right whitespace-nowrap print:hidden">
@@ -1898,7 +2018,13 @@ export function BimbinganKonselingView({
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => void onDeleteCampus(c.id)}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'campus',
+                                        id: c.id,
+                                        label: `Data kampus ${c.namaKampus}`,
+                                      })
+                                    }
                                     className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                                     title="Hapus data kampus"
                                     aria-label="Hapus data kampus"
@@ -2374,7 +2500,13 @@ export function BimbinganKonselingView({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => void onDeleteNote(n.id)}
+                                  onClick={() =>
+                                    setPendingDelete({
+                                      kind: 'note',
+                                      id: n.id,
+                                      label: `Catatan konseling ${n.namaSiswa}`,
+                                    })
+                                  }
                                   className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                                   title="Hapus catatan"
                                   aria-label="Hapus catatan"
@@ -2636,7 +2768,13 @@ export function BimbinganKonselingView({
                             )}
                             <button
                               type="button"
-                              onClick={() => void onDeleteProgram(p.id)}
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: 'program',
+                                  id: p.id,
+                                  label: `Program BK ${p.judul}`,
+                                })
+                              }
                               className="rounded p-1.5 text-[#6B675F] dark:text-[#A09C92] hover:bg-rose-50 dark:hover:bg-rose-950/65 hover:text-rose-700 dark:hover:text-rose-300"
                               title="Hapus program"
                               aria-label="Hapus program"
@@ -2739,6 +2877,21 @@ export function BimbinganKonselingView({
                   }
                   className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-xs focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
                 />
+                {/^(https?:\/\/|meet\.google\.com|drive\.google\.com)/i.test(
+                  scheduleDraft.lokasiAtauLink.trim()
+                ) && (
+                  <div className="mt-1.5">
+                    <ExternalLinkSecurityIndicator
+                      url={scheduleDraft.lokasiAtauLink}
+                      compact
+                    />
+                    {analyzeExternalLink(scheduleDraft.lokasiAtauLink).warningText && (
+                      <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
+                        {analyzeExternalLink(scheduleDraft.lokasiAtauLink).warningText}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -2776,6 +2929,29 @@ export function BimbinganKonselingView({
           </form>
         </div>
       )}
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Layanan Bimbingan Konseling (BK)"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran} · Semester ${selectedPeriod.semester}`}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        tone="danger"
+        busy={confirmBusy}
+        title="Hapus Data Bimbingan Konseling"
+        description={
+          pendingDelete
+            ? `${pendingDelete.label} akan dihapus permanen dari sistem BK.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Data"
+        onCancel={() => {
+          if (!confirmBusy) setPendingDelete(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

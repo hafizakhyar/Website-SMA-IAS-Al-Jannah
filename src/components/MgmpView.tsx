@@ -13,6 +13,10 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
+import { triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv, getSafeExternalUrl, maskPhoneNumber } from '../utils/security';
 import type {
   MgmpItem,
   MgmpRegistrationItem,
@@ -46,15 +50,7 @@ function formatWhatsAppHref(
       ? digits
       : `62${digits}`;
   const text = `Assalamu'alaikum / Selamat pagi Bapak/Ibu ${ketuaNama}. Kami guru dari ${schoolName} ingin menanyakan informasi dan pendaftaran keanggotaan ${namaMgmp}. Terima kasih.`;
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
-}
-
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
+  return getSafeExternalUrl(`https://wa.me/${normalized}?text=${encodeURIComponent(text)}`);
 }
 
 export function MgmpView({
@@ -100,8 +96,11 @@ export function MgmpView({
     ketuaEmail: '',
   });
 
-  // Registration Modal
+  // Registration Modal & Delete Confirmations
   const [regTargetMgmp, setRegTargetMgmp] = useState<MgmpItem | null>(null);
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState<MgmpItem | null>(null);
+  const [confirmDeleteReg, setConfirmDeleteReg] = useState<MgmpRegistrationItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [regForm, setRegForm] = useState({
     selectedTeacherId: '',
     namaGuru: '',
@@ -288,30 +287,25 @@ export function MgmpView({
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const headers = ['Kode', 'MGMP', 'Nama Ketua', 'Sekolah', 'Alamat', 'Nomor WA', 'Email'];
-    const rows = filteredGroups.map((item) =>
-      [
-        item.kode,
-        item.namaMgmp,
-        item.ketuaNama,
-        item.ketuaAsalSekolah,
-        item.alamat || item.lokasiPertemuan || '-',
-        item.ketuaNoHp,
-        item.ketuaEmail || '-',
-      ]
-        .map(escapeCsvCell)
-        .join(',')
+    const rows = filteredGroups.map((item) => [
+      item.kode,
+      item.namaMgmp,
+      item.ketuaNama,
+      item.ketuaAsalSekolah,
+      item.alamat || item.lokasiPertemuan || '-',
+      item.ketuaNoHp,
+      item.ketuaEmail || '-',
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Data MGMP & Kontak Ketua',
+    });
+    triggerFileDownload(
+      csv,
+      `data-mgmp-${new Date().toISOString().slice(0, 10)}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `data-mgmp-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -330,24 +324,24 @@ export function MgmpView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
-          {canManage && (
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Unduh CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Cetak
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -367,8 +361,8 @@ export function MgmpView({
               <Plus className="h-3.5 w-3.5" />
               Tambah MGMP
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Print Header */}
@@ -693,21 +687,27 @@ export function MgmpView({
                         {alamatDisplay}
                       </td>
                       <td className="px-4 py-3 align-top whitespace-nowrap">
-                        <a
-                          href={formatWhatsAppHref(
-                            item.ketuaNoHp,
-                            item.ketuaNama,
-                            item.namaMgmp,
-                            schoolName
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-700 dark:text-emerald-400 hover:underline tabular-nums"
-                          title="Hubungi Ketua MGMP via WhatsApp"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                          {item.ketuaNoHp}
-                        </a>
+                        {canManage ? (
+                          <a
+                            href={formatWhatsAppHref(
+                              item.ketuaNoHp,
+                              item.ketuaNama,
+                              item.namaMgmp,
+                              schoolName
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 font-mono font-semibold text-emerald-700 dark:text-emerald-400 hover:underline tabular-nums"
+                            title="Hubungi Ketua MGMP via WhatsApp"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                            {item.ketuaNoHp}
+                          </a>
+                        ) : (
+                          <span className="font-mono text-[#6B675F] dark:text-[#A09C92] tabular-nums">
+                            {maskPhoneNumber(item.ketuaNoHp)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 align-top whitespace-nowrap">
                         {item.ketuaEmail ? (
@@ -744,7 +744,7 @@ export function MgmpView({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void onDeleteMgmp(item.id)}
+                                onClick={() => setConfirmDeleteGroup(item)}
                                 className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 title="Hapus"
                               >
@@ -802,7 +802,7 @@ export function MgmpView({
                       )}
                     </td>
                     <td className="px-4 py-3 align-top font-mono text-[#1C1B18] dark:text-[#F3F2EE] tabular-nums whitespace-nowrap">
-                      {reg.noWa}
+                      {canManage ? reg.noWa : maskPhoneNumber(reg.noWa)}
                     </td>
                     <td className="px-4 py-3 align-top text-[#4A4740] dark:text-[#D5D2CA]">
                       {reg.email || '-'}
@@ -833,7 +833,7 @@ export function MgmpView({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void onDeleteRegistration(reg.id)}
+                            onClick={() => setConfirmDeleteReg(reg)}
                             className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                             title="Hapus"
                           >
@@ -869,7 +869,7 @@ export function MgmpView({
                   {regTargetMgmp.namaMgmp}
                 </h3>
                 <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
-                  Ketua: {regTargetMgmp.ketuaNama} ({regTargetMgmp.ketuaNoHp})
+                  Ketua: {regTargetMgmp.ketuaNama} ({canManage ? regTargetMgmp.ketuaNoHp : maskPhoneNumber(regTargetMgmp.ketuaNoHp)})
                 </p>
               </div>
               <button
@@ -955,20 +955,26 @@ export function MgmpView({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
-              <a
-                href={formatWhatsAppHref(
-                  regTargetMgmp.ketuaNoHp,
-                  regTargetMgmp.ketuaNama,
-                  regTargetMgmp.namaMgmp,
-                  schoolName
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
-              >
-                <MessageCircle className="h-3.5 w-3.5" />
-                Hubungi WA Ketua MGMP
-              </a>
+              {canManage ? (
+                <a
+                  href={formatWhatsAppHref(
+                    regTargetMgmp.ketuaNoHp,
+                    regTargetMgmp.ketuaNama,
+                    regTargetMgmp.namaMgmp,
+                    schoolName
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Hubungi WA Ketua MGMP
+                </a>
+              ) : (
+                <span className="text-[11px] text-[#6B675F] dark:text-[#A09C92]">
+                  Kontak ketua hanya untuk akun guru &amp; staf.
+                </span>
+              )}
 
               <div className="flex items-center gap-2">
                 <button
@@ -990,6 +996,49 @@ export function MgmpView({
           </form>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmDeleteGroup || confirmDeleteReg)}
+        title={confirmDeleteGroup ? 'Hapus Forum MGMP' : 'Hapus Pendaftaran MGMP'}
+        description={
+          confirmDeleteGroup
+            ? `Apakah Anda yakin ingin menghapus data MGMP "${confirmDeleteGroup.namaMgmp}"?`
+            : `Apakah Anda yakin ingin menghapus pendaftaran guru "${confirmDeleteReg?.namaGuru || ''}" pada ${confirmDeleteReg?.namaMgmp || ''}?`
+        }
+        details={
+          confirmDeleteGroup
+            ? [
+                `Kode: ${confirmDeleteGroup.kode}`,
+                `Ketua: ${confirmDeleteGroup.ketuaNama}`,
+                'Data forum MGMP akan dihapus dari daftar.',
+              ]
+            : ['Data pendaftaran keanggotaan MGMP akan dihapus permanen.']
+        }
+        confirmLabel="Ya, Hapus Data"
+        tone="danger"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) {
+            setConfirmDeleteGroup(null);
+            setConfirmDeleteReg(null);
+          }
+        }}
+        onConfirm={async () => {
+          setDeleting(true);
+          try {
+            if (confirmDeleteGroup) {
+              await onDeleteMgmp(confirmDeleteGroup.id);
+              setConfirmDeleteGroup(null);
+            } else if (confirmDeleteReg) {
+              await onDeleteRegistration(confirmDeleteReg.id);
+              setConfirmDeleteReg(null);
+            }
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <PrintConfidentialityFooter schoolName={schoolName} moduleLabel="Data MGMP" />
     </div>
   );
 }

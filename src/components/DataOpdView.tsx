@@ -16,7 +16,10 @@ import type {
   OpdDecisionStatus,
   OpdOriginCategory,
 } from '../types/portal';
-import { formatTanggal } from '../utils/formatters';
+import { formatTanggal, triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv, maskPhoneNumber } from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 
 interface DataOpdViewProps {
   schoolName?: string;
@@ -77,13 +80,7 @@ const HASIL_OPD_SUGGESTIONS = [
   'Belum Memenuhi',
 ];
 
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
-}
+
 
 function getNextOpdCode(applicants: OpdApplicantItem[]): string {
   let maxNum = 2600;
@@ -106,6 +103,7 @@ export function DataOpdView({
   onUpdateApplicant,
   onDeleteApplicant,
 }: DataOpdViewProps) {
+  const [periodScope, setPeriodScope] = useState<'aktif' | 'semua'>('aktif');
   const [decisionFilter, setDecisionFilter] = useState<'Semua' | OpdDecisionStatus>('Semua');
   const [originFilter, setOriginFilter] = useState<'Semua Asal' | OpdOriginCategory>('Semua Asal');
   const [search, setSearch] = useState('');
@@ -113,7 +111,8 @@ export function DataOpdView({
   const [savingHasilId, setSavingHasilId] = useState<string | null>(null);
   const [hasilDrafts, setHasilDrafts] = useState<Record<string, string>>({});
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pendingDeleteApplicant, setPendingDeleteApplicant] =
+    useState<OpdApplicantItem | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -137,6 +136,13 @@ export function DataOpdView({
   const [statusKeputusan, setStatusKeputusan] = useState<OpdDecisionStatus>('Menunggu');
   const [catatan, setCatatan] = useState('');
 
+  const scopedApplicants = useMemo(() => {
+    if (periodScope === 'semua') return applicants;
+    return applicants.filter(
+      (item) => !item.tahunAjaran || item.tahunAjaran === selectedPeriod.tahunAjaran
+    );
+  }, [applicants, periodScope, selectedPeriod.tahunAjaran]);
+
   const summary = useMemo(() => {
     let masuk = 0;
     let cancel = 0;
@@ -144,7 +150,7 @@ export function DataOpdView({
     let alJannah = 0;
     let sekitar = 0;
 
-    for (const item of applicants) {
+    for (const item of scopedApplicants) {
       if (item.statusKeputusan === 'Masuk') masuk += 1;
       else if (item.statusKeputusan === 'Cancel') cancel += 1;
       else menunggu += 1;
@@ -154,18 +160,18 @@ export function DataOpdView({
     }
 
     return {
-      total: applicants.length,
+      total: scopedApplicants.length,
       masuk,
       cancel,
       menunggu,
       alJannah,
       sekitar,
     };
-  }, [applicants]);
+  }, [scopedApplicants]);
 
   const filteredApplicants = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...applicants]
+    return [...scopedApplicants]
       .sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }))
       .filter((item) => {
         if (decisionFilter !== 'Semua' && item.statusKeputusan !== decisionFilter) return false;
@@ -183,7 +189,7 @@ export function DataOpdView({
           (item.catatan || '').toLowerCase().includes(q)
         );
       });
-  }, [applicants, decisionFilter, originFilter, search]);
+  }, [scopedApplicants, decisionFilter, originFilter, search]);
 
   const detailApplicant = useMemo(
     () => (detailId ? applicants.find((a) => a.id === detailId) || null : null),
@@ -353,14 +359,14 @@ export function DataOpdView({
     }
   }
 
-  async function handleDeleteConfirmed(item: OpdApplicantItem) {
-    if (!canManage || updatingId) return;
-    setUpdatingId(item.id);
+  async function handleDeleteConfirmed() {
+    if (!canManage || !pendingDeleteApplicant || updatingId) return;
+    setUpdatingId(pendingDeleteApplicant.id);
     try {
-      await onDeleteApplicant(item.id);
-      setConfirmDeleteId(null);
-      setDetailId(null);
-      showNotice('ok', `Data ${item.namaCalonSiswa} dihapus.`);
+      await onDeleteApplicant(pendingDeleteApplicant.id);
+      if (detailId === pendingDeleteApplicant.id) setDetailId(null);
+      showNotice('ok', `Data ${pendingDeleteApplicant.namaCalonSiswa} dihapus.`);
+      setPendingDeleteApplicant(null);
     } catch (err) {
       showNotice('err', err instanceof Error ? err.message : 'Gagal menghapus data.');
     } finally {
@@ -369,6 +375,7 @@ export function DataOpdView({
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const headers = [
       'Kode',
       'Tahun Ajaran',
@@ -386,37 +393,35 @@ export function DataOpdView({
       'Keputusan (Masuk / Cancel)',
       'Catatan',
     ];
-    const rows = filteredApplicants.map((row) =>
-      [
-        row.kode,
-        row.tahunAjaran,
-        row.namaCalonSiswa,
-        row.jenisKelamin === 'Laki-laki' ? 'L' : 'P',
-        row.asalSmp,
-        row.kategoriAsal,
-        row.jalurPendaftaran,
-        row.sesiGelombang,
-        row.tanggalOpd,
-        row.hasilOpd,
-        row.minatJurusan,
-        row.namaOrangTua,
-        row.noWaOrangTua,
-        row.statusKeputusan,
-        row.catatan || '',
-      ]
-        .map(escapeCsvCell)
-        .join(',')
+    const rows = filteredApplicants.map((row) => [
+      row.kode,
+      row.tahunAjaran,
+      row.namaCalonSiswa,
+      row.jenisKelamin === 'Laki-laki' ? 'L' : 'P',
+      row.asalSmp,
+      row.kategoriAsal,
+      row.jalurPendaftaran,
+      row.sesiGelombang,
+      row.tanggalOpd,
+      row.hasilOpd,
+      row.minatJurusan,
+      row.namaOrangTua,
+      row.noWaOrangTua,
+      row.statusKeputusan,
+      row.catatan || '',
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Data OPD (Observasi Potensi Diri)',
+      periodLabel:
+        periodScope === 'aktif'
+          ? `TA ${selectedPeriod.tahunAjaran}`
+          : 'Semua Tahun Ajaran',
+    });
+    triggerFileDownload(
+      csv,
+      `data-opd-sma-al-jannah-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'data-opd-sma-al-jannah.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -435,24 +440,24 @@ export function DataOpdView({
             checklist konfirmasi Masuk atau Cancel.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Ekspor CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
-          {canManage && (
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Ekspor CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Cetak
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -467,8 +472,8 @@ export function DataOpdView({
               <Plus className="h-3.5 w-3.5" />
               Tambah Pendaftar
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Print Header */}
@@ -806,6 +811,21 @@ export function DataOpdView({
       {/* Simple Filter & Search Bar */}
       <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-3 print:hidden">
         <div className="flex items-center gap-1.5">
+          <label htmlFor="opd-period-filter" className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92] whitespace-nowrap">
+            TA:
+          </label>
+          <select
+            id="opd-period-filter"
+            value={periodScope}
+            onChange={(e) => setPeriodScope(e.target.value as 'aktif' | 'semua')}
+            className="h-8 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FBFBFA] dark:bg-[#171714] px-2.5 text-xs font-medium text-[#1F1E1B] dark:text-[#F3F2EE] focus:border-[#1F1E1B] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
+          >
+            <option value="aktif">TA {selectedPeriod.tahunAjaran}</option>
+            <option value="semua">Semua TA</option>
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1.5">
           <label htmlFor="opd-status-filter" className="text-[11px] font-medium text-[#78746C] dark:text-[#A09C92] whitespace-nowrap">
             Status:
           </label>
@@ -866,7 +886,7 @@ export function DataOpdView({
         )}
 
         <span className="ml-auto text-[11px] text-[#78746C] dark:text-[#A09C92] tabular-nums whitespace-nowrap">
-          {filteredApplicants.length} dari {applicants.length} pendaftar
+          {filteredApplicants.length} dari {scopedApplicants.length} pendaftar
         </span>
       </div>
 
@@ -1067,10 +1087,7 @@ export function DataOpdView({
       {detailApplicant && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 print:hidden"
-          onClick={() => {
-            setDetailId(null);
-            setConfirmDeleteId(null);
-          }}
+          onClick={() => setDetailId(null)}
         >
           <div
             className="w-full max-w-xl rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 shadow-lg space-y-4"
@@ -1090,10 +1107,7 @@ export function DataOpdView({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setDetailId(null);
-                  setConfirmDeleteId(null);
-                }}
+                onClick={() => setDetailId(null)}
                 className="rounded-md p-1 text-[#78746C] dark:text-[#A09C92] hover:bg-[#F5F4F0] dark:hover:bg-[#2C2B26] hover:text-[#1F1E1B] dark:hover:text-[#F3F2EE]"
               >
                 <X className="h-4 w-4" />
@@ -1132,7 +1146,9 @@ export function DataOpdView({
               <div>
                 <p className="text-[11px] text-[#78746C] dark:text-[#A09C92]">No. WhatsApp</p>
                 <p className="font-medium text-[#1F1E1B] dark:text-[#F3F2EE] tabular-nums">
-                  {detailApplicant.noWaOrangTua || '-'}
+                  {canManage
+                    ? detailApplicant.noWaOrangTua || '-'
+                    : maskPhoneNumber(detailApplicant.noWaOrangTua)}
                 </p>
               </div>
               {detailApplicant.catatan && (
@@ -1180,41 +1196,43 @@ export function DataOpdView({
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
                   </button>
-
-                  {confirmDeleteId === detailApplicant.id ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={updatingId === detailApplicant.id}
-                        onClick={() => handleDeleteConfirmed(detailApplicant)}
-                        className="rounded-md bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-700 whitespace-nowrap shrink-0"
-                      >
-                        Konfirmasi Hapus
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-[#57544D] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-                      >
-                        Batal
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(detailApplicant.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65 whitespace-nowrap shrink-0"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Hapus
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteApplicant(detailApplicant)}
+                    className="inline-flex items-center gap-1 rounded-md border border-rose-200 dark:border-rose-800/80 bg-white dark:bg-[#1B1B18] px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65 whitespace-nowrap shrink-0"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Hapus
+                  </button>
                 </div>
               </div>
             )}
           </div>
         </div>
       )}
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Data OPD (Observasi Potensi Diri)"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran}`}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteApplicant)}
+        tone="danger"
+        busy={Boolean(pendingDeleteApplicant && updatingId === pendingDeleteApplicant.id)}
+        title="Hapus Data Calon Siswa OPD"
+        description={
+          pendingDeleteApplicant
+            ? `Data pendaftar ${pendingDeleteApplicant.namaCalonSiswa} (${pendingDeleteApplicant.asalSmp}) akan dihapus permanen.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Data"
+        onCancel={() => {
+          if (!updatingId) setPendingDeleteApplicant(null);
+        }}
+        onConfirm={handleDeleteConfirmed}
+      />
     </div>
   );
 }

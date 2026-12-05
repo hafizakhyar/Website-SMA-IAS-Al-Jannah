@@ -12,6 +12,9 @@ import {
   X,
 } from 'lucide-react';
 import type { CampusInfoItem, CampusType, PageId, PtnGovernanceType } from '../types/portal';
+import { triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv, getSafeExternalUrl } from '../utils/security';
+import { ExternalLinkSecurityIndicator, PrintConfidentialityFooter } from './SecurityIndicators';
 
 interface DataKampusViewProps {
   schoolName?: string;
@@ -77,14 +80,6 @@ function getPtnGovernanceAccentClass(statusPtn?: PtnGovernanceType): string {
     default:
       return 'text-[#9A958B] dark:text-[#A09C92]';
   }
-}
-
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
 }
 
 interface CampusFormState {
@@ -310,6 +305,7 @@ export function DataKampusView({
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const header = [
       'Kode',
       'Nama Kampus',
@@ -324,28 +320,26 @@ export function DataKampusView({
       'Link Pendaftaran Resmi',
     ];
     const rows = filteredCampuses.map((c) => [
-      escapeCsvCell(c.kode),
-      escapeCsvCell(c.namaKampus),
-      escapeCsvCell(c.singkatan),
-      escapeCsvCell(c.jenis),
-      escapeCsvCell(c.jenis === 'PTN' ? c.statusPtn || '' : '-'),
-      escapeCsvCell(c.kotaProvinsi),
-      escapeCsvCell(c.akreditasi),
-      escapeCsvCell(c.jalurMasuk),
-      escapeCsvCell(c.infoBeasiswa),
-      escapeCsvCell(c.prodiUnggulan),
-      escapeCsvCell(c.websiteUrl || ''),
+      c.kode,
+      c.namaKampus,
+      c.singkatan,
+      c.jenis,
+      c.jenis === 'PTN' ? c.statusPtn || '' : '-',
+      c.kotaProvinsi,
+      c.akreditasi,
+      c.jalurMasuk,
+      c.infoBeasiswa,
+      c.prodiUnggulan,
+      c.websiteUrl || '',
     ]);
-    const csvContent = '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'data-kampus-kurikulum.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const csvContent = buildConfidentialCsv(header, rows, {
+      moduleName: 'Data Kampus & Perguruan Tinggi',
+    });
+    triggerFileDownload(
+      csvContent,
+      `data-kampus-kurikulum-${new Date().toISOString().slice(0, 10)}.csv`,
+      'text/csv;charset=utf-8;'
+    );
   }
 
   return (
@@ -364,14 +358,16 @@ export function DataKampusView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 text-[13px] font-medium text-[#3F3D37] dark:text-[#D5D2CA] transition hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26]"
-          >
-            <Download className="h-3.5 w-3.5 text-[#6B675E] dark:text-[#A09C92]" />
-            <span>Ekspor CSV</span>
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 text-[13px] font-medium text-[#3F3D37] dark:text-[#D5D2CA] transition hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#6B675E] dark:text-[#A09C92]" />
+              <span>Ekspor CSV</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -560,6 +556,11 @@ export function DataKampusView({
                 placeholder="https://penerimaan.ui.ac.id/"
                 className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
+              {form.websiteUrl.trim() && form.websiteUrl.trim() !== 'https://' && (
+                <div className="mt-1">
+                  <ExternalLinkSecurityIndicator url={form.websiteUrl} compact />
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -821,20 +822,27 @@ export function DataKampusView({
                       className="whitespace-nowrap px-3 py-1.5 align-middle text-right"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {cmp.websiteUrl ? (
-                        <a
-                          href={cmp.websiteUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={`Buka portal pendaftaran resmi ${cmp.namaKampus}`}
-                          className="inline-flex h-7 items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-2.5 text-[12px] font-medium text-teal-800 dark:text-teal-300 transition hover:bg-teal-100 dark:hover:bg-teal-950/75"
-                        >
-                          <span>Daftar PMB</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : (
-                        <span className="text-[12px] text-[#9A958B] dark:text-[#A09C92]">-</span>
-                      )}
+                      {(() => {
+                        const safeHref = getSafeExternalUrl(cmp.websiteUrl);
+                        if (safeHref) {
+                          return (
+                            <a
+                              href={safeHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`Buka portal pendaftaran resmi ${cmp.namaKampus}`}
+                              className="inline-flex h-7 items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-2.5 text-[12px] font-medium text-teal-800 dark:text-teal-300 transition hover:bg-teal-100 dark:hover:bg-teal-950/75"
+                            >
+                              <span>Daftar PMB</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          );
+                        }
+                        if (cmp.websiteUrl) {
+                          return <ExternalLinkSecurityIndicator url={cmp.websiteUrl} compact />;
+                        }
+                        return <span className="text-[12px] text-[#9A958B] dark:text-[#A09C92]">-</span>;
+                      })()}
                     </td>
                     {canManage && (
                       <td
@@ -1011,21 +1019,34 @@ export function DataKampusView({
                 <span>Konsultasi BK</span>
               </button>
 
-              {detailCampus.websiteUrl && (
-                <a
-                  href={detailCampus.websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-teal-700 px-3.5 text-[13px] font-medium text-white hover:bg-teal-800"
-                >
-                  <span>Buka Link Pendaftaran</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
+              {(() => {
+                const safeDetailHref = getSafeExternalUrl(detailCampus.websiteUrl);
+                if (!safeDetailHref) {
+                  return detailCampus.websiteUrl ? (
+                    <ExternalLinkSecurityIndicator url={detailCampus.websiteUrl} />
+                  ) : null;
+                }
+                return (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ExternalLinkSecurityIndicator url={detailCampus.websiteUrl} compact />
+                    <a
+                      href={safeDetailHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-teal-700 px-3.5 text-[13px] font-medium text-white hover:bg-teal-800"
+                    >
+                      <span>Buka Link Pendaftaran</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
       )}
+
+      <PrintConfidentialityFooter schoolName={schoolName} moduleLabel="Direktori Data Kampus" />
     </div>
   );
 }

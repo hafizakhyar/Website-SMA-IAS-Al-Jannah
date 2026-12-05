@@ -21,16 +21,20 @@ export type PageId =
   | 'data-magang'
   | 'data-kerja-sama'
   | 'data-kompetisi'
+  | 'program-kegiatan'
   | 'data-osis'
   | 'data-pelatihan-guru'
   | 'data-rapat-guru'
+  | 'data-piket-guru'
   | 'data-mgmp'
   | 'kalender-diknas'
   | 'info-dinas'
+  | 'info-sekolah-al-jannah'
   | 'prestasi-siswa'
   | 'kehadiran-siswa'
   | 'catatan-kedisiplinan'
   | 'bimbingan-konseling'
+  | 'data-formulir'
   | 'tabel-kegiatan'
   | 'pendaftaran'
   | 'galeri'
@@ -894,6 +898,10 @@ export interface PortalSettings {
   disciplineTargetNote?: string;
   menuOrder?: PageId[];
   studentMenuOrder?: PageId[];
+  programEditorTeacherIds?: string[];
+  dataMode?: 'simulasi' | 'sekolah';
+  dataModeUpdatedAt?: string;
+  dataModeNote?: string;
 }
 
 export type CounselingCategory =
@@ -1242,6 +1250,144 @@ export interface OpdApplicantItem {
   createdAt?: string;
 }
 
+export type ProgramCadence =
+  | 'Program Harian'
+  | 'Program Pekanan'
+  | 'Program Bulanan'
+  | 'Program Semester'
+  | 'Program Tahunan';
+
+export type ProgramDivision = 'Islam' | 'Alam' | 'Sains';
+
+export type ProgramActivityStatus = 'Aktif' | 'Terjadwal' | 'Evaluasi' | 'Selesai';
+
+export interface ProgramKegiatanItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  siklusProgram: ProgramCadence;
+  divisi: ProgramDivision;
+  namaProgram: string;
+  waktuPelaksanaan: string;
+  penanggungJawab: string;
+  sasaranPeserta: string;
+  penjelasanSingkat: string;
+  targetMenuId?: PageId;
+  targetMenuLabel?: string;
+  linkDokumen?: string;
+  labelDokumen?: string;
+  status: ProgramActivityStatus;
+  createdAt?: string;
+}
+
+export type PiketDay = 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat';
+
+export type PiketDutyStatus = 'Aktif' | 'Pengganti' | 'Cuti';
+
+export interface TeacherPiketJobdeskItem {
+  id: string;
+  urutan: number;
+  kode: string;
+  waktuTugas: string;
+  namaTugas: string;
+  areaTugas: string;
+  uraianJobdesk: string;
+  isWajib: boolean;
+}
+
+export interface TeacherPiketDutyItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  hari: PiketDay;
+  teacherId?: string;
+  namaGuru: string;
+  jabatanAtauMapel: string;
+  peranPiket: string;
+  shiftWaktu: string;
+  lokasiPos: string;
+  fokusJobdesk: string;
+  status: PiketDutyStatus;
+  catatan?: string;
+  createdAt?: string;
+}
+
+export type StudentFormType =
+  | 'Form Izin Pulang Cepat'
+  | 'Form Meninggalkan Sekolah'
+  | 'Form Lomba'
+  | 'Form BK'
+  | 'Form Lainnya';
+
+export type StudentFormStatus =
+  | 'Menunggu'
+  | 'Diproses'
+  | 'Disetujui'
+  | 'Ditolak'
+  | 'Selesai';
+
+export interface StudentFormSubmissionItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  jenisFormulir: StudentFormType;
+  namaSiswa: string;
+  nis?: string;
+  kelas: string;
+  tanggalPengajuan: string; // YYYY-MM-DD
+  waktuAtauRentang: string;
+  tujuanAtauNamaKegiatan: string;
+  uraianKeperluan: string;
+  noWaKontak?: string;
+  namaPendampingAtauPenjemput?: string;
+  tautanLampiran?: string;
+  status: StudentFormStatus;
+  verifikator?: string;
+  catatanVerifikator?: string;
+  createdAt: string;
+}
+
+export type SchoolInfoUnit =
+  | 'Pra Dasar'
+  | 'SD'
+  | 'SMP'
+  | 'SMA'
+  | 'Semua Unit (Yayasan)';
+
+export type SchoolInfoCategory =
+  | 'Kegiatan'
+  | 'Peraturan'
+  | 'Sosialisasi'
+  | 'Pengumuman'
+  | 'Edaran & SOP'
+  | 'Lainnya';
+
+export type SchoolInfoStatus = 'Aktif' | 'Terjadwal' | 'Arsip';
+
+export interface SchoolInfoItem {
+  id: string;
+  kode: string;
+  tahunAjaran: string;
+  semester: 'Ganjil' | 'Genap';
+  unit: SchoolInfoUnit;
+  kategori: SchoolInfoCategory;
+  judul: string;
+  ringkasan: string;
+  isiLengkap: string;
+  tanggalTerbit: string; // YYYY-MM-DD
+  tanggalBerlaku?: string; // YYYY-MM-DD
+  penerbit: string;
+  tautanDokumen?: string;
+  labelDokumen?: string;
+  tampilDiAwal: boolean;
+  urutanTampilAwal: number;
+  status: SchoolInfoStatus;
+  createdAt?: string;
+}
+
 export interface PortalState {
   settings: PortalSettings;
   academicPeriods: AcademicPeriod[];
@@ -1269,6 +1415,8 @@ export interface PortalState {
   osisMembers?: OsisMemberItem[];
   teacherTrainings?: TeacherTrainingItem[];
   teacherMeetings?: TeacherMeetingItem[];
+  teacherPiketDuties?: TeacherPiketDutyItem[];
+  teacherPiketJobdesks?: TeacherPiketJobdeskItem[];
   diknasCalendar?: DiknasCalendarItem[];
   mgmpGroups?: MgmpItem[];
   mgmpRegistrations?: MgmpRegistrationItem[];
@@ -1283,6 +1431,9 @@ export interface PortalState {
   opdApplicants?: OpdApplicantItem[];
   studentTransfers?: StudentTransferItem[];
   campusPresentations?: CampusPresentationItem[];
+  programActivities?: ProgramKegiatanItem[];
+  studentForms?: StudentFormSubmissionItem[];
+  schoolInfoItems?: SchoolInfoItem[];
   notifications: NotificationItem[];
   blocks: NotionModuleBlock[];
 }

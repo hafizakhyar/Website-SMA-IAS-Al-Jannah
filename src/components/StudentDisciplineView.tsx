@@ -24,6 +24,8 @@ import type {
   UserRole,
 } from '../types/portal';
 import { FormatToolbar } from './FormatToolbar';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 import { exportDisciplineToCsv, formatTanggal } from '../utils/formatters';
 import { downloadDisciplineFormat, parseDisciplineCsv } from '../utils/formatTemplates';
 
@@ -99,6 +101,14 @@ export function StudentDisciplineView({
   const [showAddForm, setShowAddForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reminderSentFeedback, setReminderSentFeedback] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: 'delete'; item: StudentDisciplineItem }
+    | { kind: 'status'; item: StudentDisciplineItem; nextStatus: DisciplineStatus }
+    | { kind: 'policy' }
+    | { kind: 'broadcast' }
+    | null
+  >(null);
 
   const [formState, setFormState] = useState({
     tanggal: todayKey,
@@ -298,31 +308,54 @@ export function StudentDisciplineView({
     setEditingId(null);
   }
 
-  async function handleSavePolicy(e: React.FormEvent) {
+  function handleSavePolicy(e: React.FormEvent) {
     e.preventDefault();
     if (!isAdmin) return;
-    setSavingPolicy(true);
-    setPolicySaved(false);
-    try {
-      await onSaveSettings({ disciplineTargetNote: adminPolicyNote.trim() });
-      setPolicySaved(true);
-      window.setTimeout(() => setPolicySaved(false), 3000);
-    } finally {
-      setSavingPolicy(false);
-    }
+    setPendingConfirm({ kind: 'policy' });
   }
 
-  async function handleBroadcastDisciplineReminder() {
+  function handleBroadcastDisciplineReminder() {
     if (!canManage) return;
-    await onBroadcastNotification({
-      judul: 'Pengingat Kedisiplinan & Tata Tertib Siswa',
-      pesan: `Mohon seluruh wali kelas dan siswa menjaga ketertiban hadir tepat waktu, adab harian, serta menindaklanjuti ${summary.monitoringCount} catatan dalam pemantauan semester ${selectedPeriod.semester}.`,
-      tipe: 'pengingat',
-      targetAudience: 'Guru & Warga Sekolah',
-      penting: true,
-    });
-    setReminderSentFeedback(true);
-    window.setTimeout(() => setReminderSentFeedback(false), 3500);
+    setPendingConfirm({ kind: 'broadcast' });
+  }
+
+  async function executePendingConfirm() {
+    if (!pendingConfirm) return;
+    setConfirmBusy(true);
+    try {
+      if (pendingConfirm.kind === 'delete') {
+        if (!canManage) return;
+        await onDeleteRecord(pendingConfirm.item.id);
+      } else if (pendingConfirm.kind === 'status') {
+        if (!canManage) return;
+        await onUpdateRecord(pendingConfirm.item.id, { status: pendingConfirm.nextStatus });
+      } else if (pendingConfirm.kind === 'policy') {
+        if (!isAdmin) return;
+        setSavingPolicy(true);
+        setPolicySaved(false);
+        try {
+          await onSaveSettings({ disciplineTargetNote: adminPolicyNote.trim() });
+          setPolicySaved(true);
+          window.setTimeout(() => setPolicySaved(false), 3000);
+        } finally {
+          setSavingPolicy(false);
+        }
+      } else if (pendingConfirm.kind === 'broadcast') {
+        if (!canManage) return;
+        await onBroadcastNotification({
+          judul: 'Pengingat Kedisiplinan & Tata Tertib Siswa',
+          pesan: `Mohon seluruh wali kelas dan siswa menjaga ketertiban hadir tepat waktu, adab harian, serta menindaklanjuti ${summary.monitoringCount} catatan dalam pemantauan semester ${selectedPeriod.semester}.`,
+          tipe: 'pengingat',
+          targetAudience: 'Guru & Warga Sekolah',
+          penting: true,
+        });
+        setReminderSentFeedback(true);
+        window.setTimeout(() => setReminderSentFeedback(false), 3500);
+      }
+      setPendingConfirm(null);
+    } finally {
+      setConfirmBusy(false);
+    }
   }
 
   function getTypeAccent(jenis: DisciplineType): string {
@@ -397,59 +430,61 @@ export function StudentDisciplineView({
           <p className="mt-1 max-w-3xl text-sm text-[#4A4740] dark:text-[#D5D2CA]">{headingMeta.desc}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleBroadcastDisciplineReminder}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#BFE0DA] dark:border-teal-800/80 bg-[#F2F9F7] dark:bg-teal-950/45 px-3.5 py-2 text-xs font-medium text-teal-900 dark:text-teal-200 hover:bg-[#E4F4EF] dark:hover:bg-teal-950/75 whitespace-nowrap shrink-0"
-          >
-            <Bell className="h-3.5 w-3.5" />
-            {reminderSentFeedback ? 'Pengingat Terkirim' : 'Kirim Pengingat Kedisiplinan'}
-          </button>
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleBroadcastDisciplineReminder}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#BFE0DA] dark:border-teal-800/80 bg-[#F2F9F7] dark:bg-teal-950/45 px-3.5 py-2 text-xs font-medium text-teal-900 dark:text-teal-200 hover:bg-[#E4F4EF] dark:hover:bg-teal-950/75 whitespace-nowrap shrink-0"
+            >
+              <Bell className="h-3.5 w-3.5" />
+              {reminderSentFeedback ? 'Pengingat Terkirim' : 'Kirim Pengingat Kedisiplinan'}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak Rekap
-          </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Cetak Rekap
+            </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              exportDisciplineToCsv(
-                filtered,
-                `catatan-kedisiplinan-${selectedPeriod.tahunAjaran.replace('/', '-')}`
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
-
-          <FormatToolbar
-            onDownloadFormat={() => downloadDisciplineFormat(selectedPeriod)}
-            onImportFile={async (file) => {
-              const items = await parseDisciplineCsv(file, selectedPeriod);
-              for (const item of items) {
-                await onAddRecord(item);
+            <button
+              type="button"
+              onClick={() =>
+                exportDisciplineToCsv(
+                  filtered,
+                  `catatan-kedisiplinan-${selectedPeriod.tahunAjaran.replace('/', '-')}`
+                )
               }
-              return { imported: items.length };
-            }}
-          />
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Unduh CSV
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Catat Kedisiplinan
-          </button>
-        </div>
+            <FormatToolbar
+              onDownloadFormat={() => downloadDisciplineFormat(selectedPeriod)}
+              onImportFile={async (file) => {
+                const items = await parseDisciplineCsv(file, selectedPeriod);
+                for (const item of items) {
+                  await onAddRecord(item);
+                }
+                return { imported: items.length };
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowAddForm((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-3.5 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Catat Kedisiplinan
+            </button>
+          </div>
+        )}
       </div>
 
       {/* KPI Summary Cards + Admin Governance Panel */}
@@ -577,7 +612,7 @@ export function StudentDisciplineView({
       </section>
 
       {/* Guru / Admin Add Form */}
-      {showAddForm && (
+      {canManage && showAddForm && (
         <form
           onSubmit={handleAdd}
           className="rounded-xl border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] p-5 space-y-4 print:hidden"
@@ -1010,28 +1045,40 @@ export function StudentDisciplineView({
                           )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap print:px-2.5 print:py-2">
-                          <select
-                            aria-label={`Status kedisiplinan ${item.namaSiswa}`}
-                            value={item.status}
-                            onChange={(e) =>
-                              onUpdateRecord(item.id, {
-                                status: e.target.value as DisciplineStatus,
-                              })
-                            }
-                            className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] print:hidden"
-                          >
-                            {DISCIPLINE_STATUSES.filter((s) => s !== 'Semua').map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
-                          <span className="hidden print:inline text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
-                            {item.status}
-                          </span>
+                          {canManage ? (
+                            <>
+                              <select
+                                aria-label={`Status kedisiplinan ${item.namaSiswa}`}
+                                value={item.status}
+                                onChange={(e) => {
+                                  const nextStatus = e.target.value as DisciplineStatus;
+                                  if (nextStatus === item.status) return;
+                                  setPendingConfirm({
+                                    kind: 'status',
+                                    item,
+                                    nextStatus,
+                                  });
+                                }}
+                                className="rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] print:hidden"
+                              >
+                                {DISCIPLINE_STATUSES.filter((s) => s !== 'Semua').map((s) => (
+                                  <option key={s} value={s}>
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="hidden print:inline text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
+                                {item.status}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE]">
+                              {item.status}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap print:hidden">
-                          {onOpenStudentProfile && (
+                          {canManage && onOpenStudentProfile && (
                             <button
                               type="button"
                               onClick={() => onOpenStudentProfile(item.namaSiswa)}
@@ -1042,22 +1089,26 @@ export function StudentDisciplineView({
                               Profil
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => startEdit(item)}
-                            className="mr-1 rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
-                            title="Sunting catatan kedisiplinan"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteRecord(item.id)}
-                            className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
-                            title="Hapus catatan kedisiplinan"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {canManage && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => startEdit(item)}
+                                className="mr-1 rounded p-1.5 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26]"
+                                title="Sunting catatan kedisiplinan"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPendingConfirm({ kind: 'delete', item })}
+                                className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
+                                title="Hapus catatan kedisiplinan"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          )}
                         </td>
                       </>
                     )}
@@ -1068,6 +1119,55 @@ export function StudentDisciplineView({
           </tbody>
         </table>
       </div>
+
+      <PrintConfidentialityFooter
+        schoolName={settings.schoolName}
+        moduleLabel="Catatan Kedisiplinan Siswa"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran} · Semester ${selectedPeriod.semester}`}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        tone={
+          pendingConfirm?.kind === 'delete'
+            ? 'danger'
+            : pendingConfirm?.kind === 'status'
+              ? 'warning'
+              : 'primary'
+        }
+        busy={confirmBusy}
+        title={
+          pendingConfirm?.kind === 'delete'
+            ? 'Hapus Catatan Kedisiplinan'
+            : pendingConfirm?.kind === 'status'
+              ? 'Konfirmasi Ubah Status Pembinaan'
+              : pendingConfirm?.kind === 'policy'
+                ? 'Simpan Pedoman Kedisiplinan Sekolah'
+                : 'Kirim Pengingat Kedisiplinan'
+        }
+        description={
+          pendingConfirm?.kind === 'delete'
+            ? `Catatan kedisiplinan untuk ${pendingConfirm.item.namaSiswa} (${pendingConfirm.item.kategori}) akan dihapus permanen.`
+            : pendingConfirm?.kind === 'status'
+              ? `Ubah status pembinaan ${pendingConfirm.item.namaSiswa} dari "${pendingConfirm.item.status}" menjadi "${pendingConfirm.nextStatus}"?`
+              : pendingConfirm?.kind === 'policy'
+                ? 'Perubahan pedoman tata tertib akan langsung tampil di panel guru dan pimpinan sekolah.'
+                : 'Pengingat kedisiplinan akan dikirimkan ke papan notifikasi portal untuk wali kelas dan warga sekolah.'
+        }
+        confirmLabel={
+          pendingConfirm?.kind === 'delete'
+            ? 'Ya, Hapus Catatan'
+            : pendingConfirm?.kind === 'status'
+              ? 'Ya, Ubah Status'
+              : pendingConfirm?.kind === 'policy'
+                ? 'Simpan Pedoman'
+                : 'Kirim Pengingat'
+        }
+        onCancel={() => {
+          if (!confirmBusy) setPendingConfirm(null);
+        }}
+        onConfirm={executePendingConfirm}
+      />
     </div>
   );
 }

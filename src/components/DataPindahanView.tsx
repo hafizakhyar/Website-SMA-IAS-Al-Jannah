@@ -21,7 +21,10 @@ import type {
   TransferDirection,
   TransferStatus,
 } from '../types/portal';
-import { formatTanggal } from '../utils/formatters';
+import { formatTanggal, triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv } from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 
 interface DataPindahanViewProps {
   schoolName?: string;
@@ -61,13 +64,7 @@ const TRANSFER_STATUSES: TransferStatus[] = [
   'Dibatalkan',
 ];
 
-function escapeCsvCell(value: string): string {
-  const clean = String(value ?? '').replace(/\r?\n/g, ' ');
-  if (clean.includes('"') || clean.includes(',') || clean.includes(';')) {
-    return `"${clean.replace(/"/g, '""')}"`;
-  }
-  return clean;
-}
+
 
 function getNextTransferCode(transfers: StudentTransferItem[]): string {
   let maxNum = 2600;
@@ -95,6 +92,7 @@ export function DataPindahanView({
   onOpenStudentInDataSiswa,
   onOpenStudentProfile,
 }: DataPindahanViewProps) {
+  const [periodScope, setPeriodScope] = useState<'aktif' | 'semua'>('aktif');
   const [search, setSearch] = useState('');
   const [jenisFilter, setJenisFilter] = useState<'Semua' | TransferDirection>('Semua');
   const [classFilter, setClassFilter] = useState<string>('Semua');
@@ -102,7 +100,12 @@ export function DataPindahanView({
 
   const [detailId, setDetailId] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: 'delete'; item: StudentTransferItem }
+    | { kind: 'cancel_status'; item: StudentTransferItem }
+    | null
+  >(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -166,29 +169,36 @@ export function DataPindahanView({
     return ['Semua', ...DEFAULT_CLASSES, ...extras];
   }, [transfers]);
 
+  const scopedTransfers = useMemo(() => {
+    if (periodScope === 'semua') return transfers;
+    return transfers.filter(
+      (item) => !item.tahunAjaran || item.tahunAjaran === selectedPeriod.tahunAjaran
+    );
+  }, [transfers, periodScope, selectedPeriod.tahunAjaran]);
+
   const summary = useMemo(() => {
     let masuk = 0;
     let keluar = 0;
     let terverifikasi = 0;
     let proses = 0;
-    for (const item of transfers) {
+    for (const item of scopedTransfers) {
       if (item.jenis === 'Masuk') masuk += 1;
       else keluar += 1;
       if (item.status === 'Terverifikasi') terverifikasi += 1;
       else if (item.status === 'Proses Administrasi') proses += 1;
     }
     return {
-      total: transfers.length,
+      total: scopedTransfers.length,
       masuk,
       keluar,
       terverifikasi,
       proses,
     };
-  }, [transfers]);
+  }, [scopedTransfers]);
 
   const filteredTransfers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...transfers]
+    return [...scopedTransfers]
       .sort((a, b) => {
         const dateCmp = (b.tanggalPindah || '').localeCompare(a.tanggalPindah || '');
         if (dateCmp !== 0) return dateCmp;
@@ -210,7 +220,7 @@ export function DataPindahanView({
           item.alasanPindah.toLowerCase().includes(q)
         );
       });
-  }, [transfers, search, jenisFilter, classFilter, statusFilter]);
+  }, [scopedTransfers, search, jenisFilter, classFilter, statusFilter]);
 
   const detailItem = useMemo(
     () => (detailId ? transfers.find((t) => t.id === detailId) || null : null),
@@ -385,6 +395,10 @@ export function DataPindahanView({
     nextStatus: TransferStatus
   ) {
     if (!canManage || updatingId || item.status === nextStatus) return;
+    if (nextStatus === 'Dibatalkan') {
+      setPendingConfirm({ kind: 'cancel_status', item });
+      return;
+    }
     setUpdatingId(item.id);
     try {
       await onUpdateTransfer(item.id, { status: nextStatus });
@@ -402,24 +416,37 @@ export function DataPindahanView({
     }
   }
 
-  async function handleDelete(item: StudentTransferItem) {
-    if (!canManage) return;
+  async function executePendingConfirm() {
+    if (!canManage || !pendingConfirm) return;
+    setConfirmBusy(true);
     try {
-      await onDeleteTransfer(item.id);
-      setConfirmDeleteId(null);
-      if (detailId === item.id) setDetailId(null);
-      showNotice('ok', `Catatan pindahan ${item.namaSiswa} berhasil dihapus.`);
+      if (pendingConfirm.kind === 'delete') {
+        await onDeleteTransfer(pendingConfirm.item.id);
+        if (detailId === pendingConfirm.item.id) setDetailId(null);
+        showNotice('ok', `Catatan pindahan ${pendingConfirm.item.namaSiswa} berhasil dihapus.`);
+      } else {
+        await onUpdateTransfer(pendingConfirm.item.id, { status: 'Dibatalkan' });
+        showNotice(
+          'ok',
+          `Status pindahan ${pendingConfirm.item.namaSiswa} diperbarui menjadi Dibatalkan.`
+        );
+      }
+      setPendingConfirm(null);
     } catch (err) {
       showNotice(
         'err',
-        err instanceof Error ? err.message : 'Gagal menghapus data pindahan.'
+        err instanceof Error ? err.message : 'Gagal memproses perubahan data pindahan.'
       );
+    } finally {
+      setConfirmBusy(false);
     }
   }
 
   function handleExportCsv() {
-    const header = [
+    if (!canManage) return;
+    const headers = [
       'Kode',
+      'Tahun Ajaran',
       'Nama Siswa',
       'NIS',
       'NISN',
@@ -433,33 +460,36 @@ export function DataPindahanView({
       'Alasan Pindah',
       'Status',
       'Catatan',
-    ].join(',');
-    const rows = filteredTransfers.map((item) =>
-      [
-        escapeCsvCell(item.kode),
-        escapeCsvCell(item.namaSiswa),
-        escapeCsvCell(item.nis),
-        escapeCsvCell(item.nisn || ''),
-        escapeCsvCell(item.jenisKelamin),
-        escapeCsvCell(item.jenis),
-        escapeCsvCell(item.masukKeKelas),
-        escapeCsvCell(item.asalSekolah),
-        escapeCsvCell(item.tujuanSekolah),
-        escapeCsvCell(item.tanggalPindah),
-        escapeCsvCell(item.nomorSuratMutasi || ''),
-        escapeCsvCell(item.alasanPindah),
-        escapeCsvCell(item.status),
-        escapeCsvCell(item.catatan || ''),
-      ].join(',')
+    ];
+    const rows = filteredTransfers.map((item) => [
+      item.kode,
+      item.tahunAjaran || selectedPeriod.tahunAjaran,
+      item.namaSiswa,
+      item.nis,
+      item.nisn || '',
+      item.jenisKelamin,
+      item.jenis,
+      item.masukKeKelas,
+      item.asalSekolah,
+      item.tujuanSekolah,
+      item.tanggalPindah,
+      item.nomorSuratMutasi || '',
+      item.alasanPindah,
+      item.status,
+      item.catatan || '',
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Data Pindahan Siswa',
+      periodLabel:
+        periodScope === 'aktif'
+          ? `TA ${selectedPeriod.tahunAjaran}`
+          : 'Semua Tahun Ajaran',
+    });
+    triggerFileDownload(
+      csv,
+      `data-pindahan-siswa-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = `\uFEFF${header}\n${rows.join('\n')}`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `data-pindahan-siswa-${selectedPeriod.tahunAjaran.replace('/', '-')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -494,26 +524,26 @@ export function DataPindahanView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Cetak
-          </button>
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Cetak
+            </button>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3.5 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Unduh CSV
+            </button>
 
-          {canManage && (
             <button
               type="button"
               onClick={() =>
@@ -524,8 +554,8 @@ export function DataPindahanView({
               <Plus className="h-3.5 w-3.5" />
               Tambah Data Pindahan
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Feedback Banner */}
@@ -851,7 +881,7 @@ export function DataPindahanView({
       {/* Simple Filter Bar */}
       <div className="rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-4 print:hidden">
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="relative lg:col-span-5">
+          <div className="relative lg:col-span-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B675F] dark:text-[#A09C92]" />
             <input
               type="text"
@@ -861,6 +891,16 @@ export function DataPindahanView({
               className="w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-[#FAF9F7] dark:bg-[#171714] py-2 pl-9 pr-3 text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:bg-white dark:focus:bg-[#1B1B18] focus:outline-none"
             />
           </div>
+
+          <select
+            aria-label="Filter Tahun Ajaran Pindahan"
+            value={periodScope}
+            onChange={(e) => setPeriodScope(e.target.value as 'aktif' | 'semua')}
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
+          >
+            <option value="aktif">TA {selectedPeriod.tahunAjaran}</option>
+            <option value="semua">Semua Tahun Ajaran</option>
+          </select>
 
           <select
             aria-label="Filter Jenis Pindahan"
@@ -894,9 +934,9 @@ export function DataPindahanView({
             onChange={(e) =>
               setStatusFilter(e.target.value as 'Semua' | TransferStatus)
             }
-            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-2"
+            className="rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] lg:col-span-1"
           >
-            <option value="Semua">Status: Semua</option>
+            <option value="Semua">Status</option>
             {TRANSFER_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {st}
@@ -915,7 +955,7 @@ export function DataPindahanView({
               </button>
             ) : (
               <span className="text-[11px] font-mono text-[#6B675F] dark:text-[#A09C92] tabular-nums">
-                {filteredTransfers.length}/{transfers.length}
+                {filteredTransfers.length}/{scopedTransfers.length}
               </span>
             )}
           </div>
@@ -956,7 +996,6 @@ export function DataPindahanView({
                 const isHighlighted = highlightedId === item.id;
                 const partnerSchool =
                   item.jenis === 'Masuk' ? item.asalSekolah : item.tujuanSekolah;
-                const isDeleting = confirmDeleteId === item.id;
 
                 return (
                   <tr
@@ -1100,33 +1139,14 @@ export function DataPindahanView({
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
-                            {isDeleting ? (
-                              <span className="inline-flex items-center gap-1 rounded border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/45 px-1.5 py-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(item)}
-                                  className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:underline"
-                                >
-                                  Hapus
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  className="text-[11px] text-[#6B675F] dark:text-[#A09C92] hover:underline"
-                                >
-                                  Batal
-                                </button>
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(item.id)}
-                                className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
-                                title="Hapus data pindahan"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setPendingConfirm({ kind: 'delete', item })}
+                              className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
+                              title="Hapus data pindahan"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </>
                         )}
                       </div>
@@ -1303,6 +1323,36 @@ export function DataPindahanView({
           </div>
         </div>
       )}
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Data Pindahan Siswa"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran}`}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        tone={pendingConfirm?.kind === 'delete' ? 'danger' : 'warning'}
+        busy={confirmBusy}
+        title={
+          pendingConfirm?.kind === 'delete'
+            ? 'Hapus Catatan Data Pindahan'
+            : 'Konfirmasi Pembatalan Status Pindahan'
+        }
+        description={
+          pendingConfirm?.kind === 'delete'
+            ? `Catatan mutasi milik ${pendingConfirm.item.namaSiswa} (${pendingConfirm.item.jenis}) akan dihapus permanen.`
+            : pendingConfirm?.kind === 'cancel_status'
+              ? `Ubah status pindahan ${pendingConfirm.item.namaSiswa} menjadi Dibatalkan?`
+              : ''
+        }
+        confirmLabel={
+          pendingConfirm?.kind === 'delete' ? 'Ya, Hapus Data' : 'Ya, Batalkan Status'
+        }
+        onCancel={() => {
+          if (!confirmBusy) setPendingConfirm(null);
+        }}
+        onConfirm={executePendingConfirm}
+      />
     </div>
   );
 }

@@ -19,6 +19,10 @@ import type {
   StudentItem,
   UserRole,
 } from '../types/portal';
+import { triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv } from '../utils/security';
+import { ConfirmDialog } from './ConfirmDialog';
+import { PrintConfidentialityFooter } from './SecurityIndicators';
 
 interface OsisViewProps {
   schoolName?: string;
@@ -44,11 +48,6 @@ const OSIS_DIVISIONS: OsisDivision[] = [
 ];
 
 const OSIS_STATUSES: OsisStatus[] = ['Aktif', 'Demisioner'];
-
-function escapeCsvCell(val: unknown): string {
-  const s = String(val ?? '').replace(/\r?\n/g, ' ');
-  return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 
 export function OsisView({
   schoolName = 'SMA ISLAM ALAM DAN SAINS AL-JANNAH',
@@ -96,6 +95,8 @@ export function OsisView({
   });
 
   const [detailItem, setDetailItem] = useState<OsisMemberItem | null>(null);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<OsisMemberItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const periodeOptions = useMemo(() => {
     const unique = Array.from(new Set(osisMembers.map((m) => m.periode))).sort((a, b) =>
@@ -188,6 +189,7 @@ export function OsisView({
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const headers = [
       'Kode',
       'Nama Siswa',
@@ -200,30 +202,24 @@ export function OsisView({
       'Status',
       'Keterangan',
     ];
-    const rows = filtered.map((m) =>
-      [
-        m.kode,
-        m.namaSiswa,
-        m.kelas,
-        m.jabatan,
-        m.sekbid,
-        m.periode,
-        m.programKerja,
-        m.pembina,
-        m.status,
-        m.keterangan,
-      ]
-        .map(escapeCsvCell)
-        .join(',')
+    const rows = filtered.map((m) => [
+      m.kode,
+      m.namaSiswa,
+      m.kelas,
+      m.jabatan,
+      m.sekbid,
+      m.periode,
+      m.programKerja,
+      m.pembina,
+      m.status,
+      m.keterangan,
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, { moduleName: 'Data Pengurus OSIS' });
+    triggerFileDownload(
+      csv,
+      `data-osis-${new Date().toISOString().slice(0, 10)}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = ['\ufeff' + headers.join(','), ...rows].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `data-osis-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   async function handleAdd(e: React.FormEvent) {
@@ -353,17 +349,16 @@ export function OsisView({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
-
           {canManage && (
             <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -863,7 +858,7 @@ export function OsisView({
                             </button>
                             <button
                               type="button"
-                              onClick={() => void onDeleteMember(item.id)}
+                              onClick={() => setConfirmDeleteItem(item)}
                               className="rounded p-1.5 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                               title="Hapus pengurus"
                               aria-label={`Hapus ${item.namaSiswa}`}
@@ -951,7 +946,7 @@ export function OsisView({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void onDeleteMember(item.id)}
+                                onClick={() => setConfirmDeleteItem(item)}
                                 className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                                 aria-label={`Hapus ${item.namaSiswa}`}
                               >
@@ -1053,6 +1048,39 @@ export function OsisView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteItem)}
+        title="Hapus Data Pengurus OSIS?"
+        description="Data pengurus dan program kerja terkait akan dihapus dari daftar OSIS."
+        details={
+          confirmDeleteItem
+            ? [
+                `${confirmDeleteItem.namaSiswa} (${confirmDeleteItem.kelas})`,
+                `${confirmDeleteItem.jabatan} · ${confirmDeleteItem.sekbid}`,
+              ]
+            : undefined
+        }
+        confirmLabel="Ya, Hapus Pengurus"
+        tone="danger"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmDeleteItem(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmDeleteItem) return;
+          setDeleting(true);
+          try {
+            await onDeleteMember(confirmDeleteItem.id);
+            if (detailItem?.id === confirmDeleteItem.id) setDetailItem(null);
+            setConfirmDeleteItem(null);
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <PrintConfidentialityFooter schoolName={schoolName} moduleLabel="Data Pengurus OSIS" />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Lock, Menu, Moon, Sun, X } from 'lucide-react';
+import { Bell, Database, Lock, Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
 import { ActivityTableView } from './components/ActivityTableView';
 import { AdminModuleManager } from './components/AdminModuleManager';
 import { AlumniView } from './components/AlumniView';
@@ -8,6 +8,7 @@ import { BimbinganKonselingView } from './components/BimbinganKonselingView';
 import { ClassesView } from './components/ClassesView';
 import { CodeRegistryView } from './components/CodeRegistryView';
 import { CompetitionsView } from './components/CompetitionsView';
+import { DataFormulirView } from './components/DataFormulirView';
 import { DataKampusView } from './components/DataKampusView';
 import { DataOpdView } from './components/DataOpdView';
 import { DataPindahanView } from './components/DataPindahanView';
@@ -19,6 +20,7 @@ import { ExtracurricularsView } from './components/ExtracurricularsView';
 import { FacilitiesView } from './components/FacilitiesView';
 import { GalleryView } from './components/GalleryView';
 import { InfoDinasView } from './components/InfoDinasView';
+import { InfoSekolahAlJannahView } from './components/InfoSekolahAlJannahView';
 import { InternshipsView } from './components/InternshipsView';
 import { KaldikView } from './components/KaldikView';
 import { LearningGalleryView } from './components/LearningGalleryView';
@@ -29,6 +31,7 @@ import { NotionBlocksCanvas } from './components/NotionBlocksCanvas';
 import { NotionSidebar } from './components/NotionSidebar';
 import { OsisView } from './components/OsisView';
 import { PartnershipsView } from './components/PartnershipsView';
+import { ProgramKegiatanView } from './components/ProgramKegiatanView';
 import { RegistrationView } from './components/RegistrationView';
 import { SchoolProfileView } from './components/SchoolProfileView';
 import { StudentsView } from './components/StudentsView';
@@ -39,9 +42,13 @@ import { StudentProfileView } from './components/StudentProfileView';
 import { SubjectsView } from './components/SubjectsView';
 import { TahsinTahfizView } from './components/TahsinTahfizView';
 import { TeacherMeetingsView } from './components/TeacherMeetingsView';
+import { TeacherPiketView } from './components/TeacherPiketView';
 import { TeachersStaffView } from './components/TeachersStaffView';
 import { TeacherTrainingsView } from './components/TeacherTrainingsView';
 import { INITIAL_PORTAL_DATA } from './data/initialPortalData';
+import { clearPortalAuthSession, portalFetch, setPortalAuthSession } from './utils/authClient';
+import { triggerFileDownload } from './utils/formatters';
+import { buildConfidentialCsv, detectDataModeStatus } from './utils/security';
 import type {
   AcademicPeriod,
   ActivityItem,
@@ -74,18 +81,23 @@ import type {
   PmSessionItem,
   PortalSettings,
   PortalState,
+  ProgramKegiatanItem,
   RegistrationItem,
   RegistrationStatus,
   SchoolFacilityItem,
+  SchoolInfoItem,
   StudentAchievementItem,
   StudentAttendanceItem,
   StudentDisciplineItem,
+  StudentFormSubmissionItem,
   StudentItem,
   StudentTransferItem,
   StudentWorkItem,
   SubjectItem,
   TahsinTahfizItem,
   TeacherMeetingItem,
+  TeacherPiketDutyItem,
+  TeacherPiketJobdeskItem,
   TeacherStaffItem,
   TeacherTrainingItem,
   UserRole,
@@ -115,14 +127,18 @@ const PAGE_LABELS: Record<PageId, string> = {
   'data-osis': 'Data OSIS',
   'data-pelatihan-guru': 'Data Pelatihan Guru',
   'data-rapat-guru': 'Data Rapat Guru',
+  'data-piket-guru': 'Data Piket Guru',
   'data-mgmp': 'Data MGMP',
-  'kalender-diknas': 'Kalender Diknas',
+  'kalender-diknas': 'Kalender Nasional',
   'info-dinas': 'Info Dinas Pendidikan',
+  'info-sekolah-al-jannah': 'Info Sekolah Al-Jannah',
   'prestasi-siswa': 'Data Prestasi',
   'kehadiran-siswa': 'Data Kehadiran',
   'catatan-kedisiplinan': 'Catatan Kedisiplinan',
   'bimbingan-konseling': 'Bimbingan Konseling',
+  'data-formulir': 'Data Formulir',
   'tabel-kegiatan': 'Jadwal Kegiatan',
+  'program-kegiatan': 'Data Program Kegiatan',
   pendaftaran: 'Pendaftaran Daring',
   galeri: 'Galeri Kegiatan',
   'galeri-pembelajaran': 'Galeri Pembelajaran',
@@ -186,10 +202,23 @@ export default function App() {
   const [peekActivityId, setPeekActivityId] = useState<string | null>(null);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<GalleryItem | null>(null);
 
-  // Admin PIN modal
+  // Admin PIN modal & server-side auth status
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [adminPin, setAdminPin] = useState('');
+  const [adminPinConfirm, setAdminPinConfirm] = useState('');
   const [adminPinError, setAdminPinError] = useState('');
+  const [adminAuthStatus, setAdminAuthStatus] = useState<{
+    adminConfigured: boolean;
+    envManaged: boolean;
+  }>({ adminConfigured: true, envManaged: false });
+  const [activeTeacherId, setActiveTeacherId] = useState<string | null>(null);
+  const [activeTeacherName, setActiveTeacherName] = useState<string | null>(null);
+  const [teacherPickerOpen, setTeacherPickerOpen] = useState(false);
+  const roleRef = useRef<UserRole>(role);
+
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
 
   const isAdmin = role === 'admin';
   const canAccessStaffMenus = role === 'admin' || role === 'guru';
@@ -297,9 +326,29 @@ export default function App() {
     [portal.disciplineRecords, selectedPeriod]
   );
 
+  const scopedStudentForms = useMemo(
+    () =>
+      (portal.studentForms || []).filter(
+        (f) =>
+          f.tahunAjaran === selectedPeriod.tahunAjaran &&
+          f.semester === selectedPeriod.semester
+      ),
+    [portal.studentForms, selectedPeriod]
+  );
+
+  const scopedSchoolInfoItems = useMemo(
+    () =>
+      (portal.schoolInfoItems || []).filter(
+        (item) =>
+          item.tahunAjaran === selectedPeriod.tahunAjaran &&
+          item.semester === selectedPeriod.semester
+      ),
+    [portal.schoolInfoItems, selectedPeriod]
+  );
+
   const fetchPortal = useCallback(async () => {
     try {
-      const res = await fetch('/api/portal');
+      const res = await portalFetch('/api/portal');
       if (res.ok) {
         const data = (await res.json()) as PortalState;
         setPortal(data);
@@ -311,9 +360,54 @@ export default function App() {
     }
   }, []);
 
+  const refreshAdminAuthStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/status');
+      if (res.ok) {
+        const statusData = (await res.json()) as {
+          adminConfigured?: boolean;
+          envManaged?: boolean;
+        };
+        setAdminAuthStatus({
+          adminConfigured: Boolean(statusData.adminConfigured),
+          envManaged: Boolean(statusData.envManaged),
+        });
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
   useEffect(() => {
-    fetchPortal();
-  }, [fetchPortal]);
+    let cancelled = false;
+    async function bootstrapSession() {
+      try {
+        const [roleRes] = await Promise.all([
+          fetch('/api/auth/role-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'siswa' }),
+          }),
+          refreshAdminAuthStatus(),
+        ]);
+        if (!cancelled && roleRes.ok) {
+          const data = (await roleRes.json()) as { token?: string; role?: UserRole };
+          if (data.token) {
+            setPortalAuthSession(data.token, data.role || 'siswa');
+          }
+        }
+      } catch {
+        // Offline fallback
+      }
+      if (!cancelled) {
+        await fetchPortal();
+      }
+    }
+    void bootstrapSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchPortal, refreshAdminAuthStatus]);
 
   // WebSocket Real-Time Subscription with Auto-Reconnect
   useEffect(() => {
@@ -338,7 +432,15 @@ export default function App() {
             payload: unknown;
           };
           if (msg.event === 'sync:state' || msg.event === 'state:updated') {
-            setPortal(msg.payload as PortalState);
+            if (
+              roleRef.current === 'admin' ||
+              roleRef.current === 'guru' ||
+              roleRef.current === 'staf'
+            ) {
+              void fetchPortal();
+            } else {
+              setPortal(msg.payload as PortalState);
+            }
           } else if (msg.event === 'notification:live') {
             const notif = msg.payload as NotificationItem;
             setPortal((prev) => {
@@ -376,38 +478,107 @@ export default function App() {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
       ws?.close();
     };
-  }, []);
+  }, [fetchPortal]);
 
-  function handleRequestRoleChange(nextRole: UserRole) {
+  async function activateGuruSession(teacher: TeacherStaffItem) {
+    try {
+      const res = await fetch('/api/auth/role-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'guru', teacherId: teacher.id }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          token?: string;
+          role?: UserRole;
+          teacherId?: string;
+          teacherName?: string;
+        };
+        setPortalAuthSession(
+          data.token || null,
+          data.role || 'guru',
+          data.teacherId || teacher.id,
+          data.teacherName || teacher.nama
+        );
+        setActiveTeacherId(data.teacherId || teacher.id);
+        setActiveTeacherName(data.teacherName || teacher.nama);
+      } else {
+        clearPortalAuthSession();
+        setActiveTeacherId(null);
+        setActiveTeacherName(null);
+      }
+    } catch {
+      clearPortalAuthSession();
+      setActiveTeacherId(null);
+      setActiveTeacherName(null);
+    }
+
+    roleRef.current = 'guru';
+    setRole('guru');
+    setTeacherPickerOpen(false);
+    await fetchPortal();
+  }
+
+  async function handleRequestRoleChange(nextRole: UserRole) {
     if (nextRole === 'admin' && role !== 'admin') {
       setAdminPin('');
+      setAdminPinConfirm('');
       setAdminPinError('');
+      await refreshAdminAuthStatus();
       setAdminModalOpen(true);
       return;
     }
+
+    if (nextRole === 'guru') {
+      setTeacherPickerOpen(true);
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/auth/role-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { token?: string; role?: UserRole };
+        setPortalAuthSession(data.token || null, data.role || nextRole);
+      } else {
+        clearPortalAuthSession();
+      }
+    } catch {
+      clearPortalAuthSession();
+    }
+
+    setActiveTeacherId(null);
+    setActiveTeacherName(null);
+    roleRef.current = nextRole;
     setRole(nextRole);
-    if (nextRole !== 'admin' && (activePage === 'admin-modul' || activePage === 'menu-kode')) {
+    await fetchPortal();
+
+    if (activePage === 'admin-modul' || activePage === 'menu-kode') {
       setActivePage('beranda');
     } else if (
-      nextRole !== 'admin' &&
-      nextRole !== 'guru' &&
-      (activePage === 'data-opd' ||
-        activePage === 'data-siswa' ||
-        activePage === 'data-pindahan' ||
-        activePage === 'profil-siswa' ||
-        activePage === 'data-guru' ||
-        activePage === 'data-pelatihan-guru' ||
-        activePage === 'data-rapat-guru' ||
-        activePage === 'data-mgmp' ||
-        activePage === 'kalender-diknas' ||
-        activePage === 'data-kelas' ||
-        activePage === 'data-pelajaran' ||
-        activePage === 'data-ekskul' ||
-        activePage === 'data-magang' ||
-        activePage === 'data-kerja-sama' ||
-        activePage === 'prestasi-siswa' ||
-        activePage === 'kehadiran-siswa' ||
-        activePage === 'catatan-kedisiplinan')
+      activePage === 'data-opd' ||
+      activePage === 'data-siswa' ||
+      activePage === 'data-pindahan' ||
+      activePage === 'profil-siswa' ||
+      activePage === 'data-guru' ||
+      activePage === 'data-pelatihan-guru' ||
+      activePage === 'data-rapat-guru' ||
+      activePage === 'data-piket-guru' ||
+      activePage === 'data-mgmp' ||
+      activePage === 'kalender-diknas' ||
+      activePage === 'info-sekolah-al-jannah' ||
+      activePage === 'data-kelas' ||
+      activePage === 'data-pelajaran' ||
+      activePage === 'data-ekskul' ||
+      activePage === 'data-magang' ||
+      activePage === 'data-kerja-sama' ||
+      activePage === 'program-kegiatan' ||
+      activePage === 'prestasi-siswa' ||
+      activePage === 'kehadiran-siswa' ||
+      activePage === 'catatan-kedisiplinan'
     ) {
       setActivePage('beranda');
     }
@@ -415,28 +586,184 @@ export default function App() {
 
   async function verifyAdminPin(pinToCheck: string) {
     setAdminPinError('');
+    const cleanPin = pinToCheck.trim();
+    if (!cleanPin) {
+      setAdminPinError('Masukkan PIN Admin terlebih dahulu.');
+      return;
+    }
     try {
       const res = await fetch('/api/admin/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: pinToCheck }),
+        body: JSON.stringify({ pin: cleanPin }),
       });
-      if (!res.ok) {
-        const data = (await res.json()) as { message?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        token?: string;
+        needsSetup?: boolean;
+        message?: string;
+      };
+      if (res.status === 409 && data.needsSetup) {
+        setAdminAuthStatus({ adminConfigured: false, envManaged: false });
+        setAdminPinError(
+          data.message || 'PIN Admin awal belum diatur. Silakan buat PIN Admin terlebih dahulu.'
+        );
+        return;
+      }
+      if (!res.ok || !data.token) {
         setAdminPinError(data.message || 'Kode akses admin salah.');
         return;
       }
+      setPortalAuthSession(data.token, 'admin');
+      setActiveTeacherId(null);
+      setActiveTeacherName(null);
+      roleRef.current = 'admin';
       setRole('admin');
       setAdminModalOpen(false);
+      await fetchPortal();
     } catch {
       setAdminPinError('Gagal memverifikasi kode admin.');
     }
   }
 
+  async function setupInitialAdminPin() {
+    setAdminPinError('');
+    const cleanPin = adminPin.trim();
+    const cleanConfirm = adminPinConfirm.trim();
+    if (cleanPin.length < 4) {
+      setAdminPinError('PIN Admin minimal 4 karakter.');
+      return;
+    }
+    if (cleanPin !== cleanConfirm) {
+      setAdminPinError('Konfirmasi PIN tidak cocok.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/auth/admin-setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: cleanPin }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        token?: string;
+        message?: string;
+      };
+      if (!res.ok || !data.token) {
+        setAdminPinError(data.message || 'Gagal menetapkan PIN Admin awal.');
+        return;
+      }
+      setAdminAuthStatus({ adminConfigured: true, envManaged: false });
+      setPortalAuthSession(data.token, 'admin');
+      setActiveTeacherId(null);
+      setActiveTeacherName(null);
+      roleRef.current = 'admin';
+      setRole('admin');
+      setAdminModalOpen(false);
+      await fetchPortal();
+    } catch {
+      setAdminPinError('Gagal menyimpan konfigurasi PIN Admin.');
+    }
+  }
+
+  async function downloadModuleBackup(params: {
+    module: string;
+    tahunAjaran: string;
+    semester: string;
+    format: 'json' | 'csv';
+  }) {
+    const query = new URLSearchParams();
+    if (params.module) query.set('module', params.module);
+    if (params.tahunAjaran) query.set('tahunAjaran', params.tahunAjaran);
+    if (params.semester) query.set('semester', params.semester);
+
+    const res = await portalFetch(`/api/backup?${query.toString()}`);
+    const payload = (await res.json()) as {
+      message?: string;
+      confidentialityNotice?: string;
+      exportedAt?: string;
+      schoolName?: string;
+      dataMode?: string;
+      filters?: { module: string; tahunAjaran: string; semester: string };
+      data?: Record<string, unknown>;
+    };
+    if (!res.ok) {
+      throw new Error(payload.message || 'Gagal mengunduh cadangan data.');
+    }
+
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const taSlug = (params.tahunAjaran || 'semua-ta').replace(/[^a-zA-Z0-9_-]+/g, '-');
+    const modSlug = (params.module || 'all').replace(/[^a-zA-Z0-9_-]+/g, '-');
+
+    if (params.format === 'json') {
+      triggerFileDownload(
+        JSON.stringify(payload, null, 2),
+        `cadangan-portal-${modSlug}-${taSlug}-${stamp}.json`,
+        'application/json;charset=utf-8;'
+      );
+      return;
+    }
+
+    const dataObj = payload.data || {};
+    const targetItems =
+      params.module !== 'all' && Array.isArray(dataObj[params.module])
+        ? (dataObj[params.module] as Record<string, unknown>[])
+        : null;
+
+    if (targetItems && targetItems.length > 0) {
+      const headers = Array.from(
+        targetItems.reduce((set, row) => {
+          Object.keys(row || {}).forEach((k) => set.add(k));
+          return set;
+        }, new Set<string>())
+      );
+      const rows = targetItems.map((row) =>
+        headers.map((key) => {
+          const val = row[key];
+          if (val === null || val === undefined) return '';
+          if (typeof val === 'object') return JSON.stringify(val);
+          return String(val);
+        })
+      );
+      const csv = buildConfidentialCsv(headers, rows, {
+        moduleName: `Cadangan Modul ${params.module}`,
+        periodLabel: `${params.tahunAjaran || 'Semua TA'} · ${params.semester || 'Semua Semester'}`,
+        extraNote: `Mode data: ${payload.dataMode || 'simulasi'}`,
+      });
+      triggerFileDownload(
+        csv,
+        `cadangan-${modSlug}-${taSlug}-${stamp}.csv`,
+        'text/csv;charset=utf-8;'
+      );
+      return;
+    }
+
+    const summaryRows = Object.entries(dataObj).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? String(value.length) : typeof value === 'object' ? '1 objek' : String(value),
+      params.tahunAjaran || 'Semua TA',
+      params.semester || 'Semua Semester',
+    ]);
+    const csv = buildConfidentialCsv(
+      ['Modul', 'Jumlah Entri', 'Filter Tahun Ajaran', 'Filter Semester'],
+      summaryRows,
+      {
+        moduleName: 'Ringkasan Cadangan Seluruh Modul',
+        periodLabel: `${params.tahunAjaran || 'Semua TA'} · ${params.semester || 'Semua Semester'}`,
+        extraNote: 'Untuk memulihkan data penuh lintas modul, gunakan format Cadangan JSON.',
+      }
+    );
+    triggerFileDownload(
+      csv,
+      `ringkasan-cadangan-${taSlug}-${stamp}.csv`,
+      'text/csv;charset=utf-8;'
+    );
+  }
+
   // --- API Mutations ---
 
   async function saveSettings(patch: Partial<PortalSettings>) {
-    const res = await fetch('/api/settings', {
+    const res = await portalFetch('/api/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -452,7 +779,7 @@ export default function App() {
     isDefault: boolean;
     archivePrevious: boolean;
   }) {
-    const res = await fetch('/api/periods', {
+    const res = await portalFetch('/api/periods', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -466,7 +793,7 @@ export default function App() {
   }
 
   async function updatePeriod(id: string, patch: Partial<AcademicPeriod>) {
-    const res = await fetch(`/api/periods/${id}`, {
+    const res = await portalFetch(`/api/periods/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -475,7 +802,7 @@ export default function App() {
   }
 
   async function deletePeriod(id: string) {
-    const res = await fetch(`/api/periods/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/periods/${id}`, { method: 'DELETE' });
     if (res.ok) {
       if (selectedPeriodId === id) {
         const fallback = portal.academicPeriods.find((p) => p.id !== id);
@@ -493,7 +820,7 @@ export default function App() {
     resetQuota: boolean;
     notifyStudents: boolean;
   }): Promise<{ count: number }> {
-    const res = await fetch('/api/activities/duplicate', {
+    const res = await portalFetch('/api/activities/duplicate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -505,7 +832,7 @@ export default function App() {
   }
 
   async function addActivity(payload: Partial<ActivityItem>) {
-    const res = await fetch('/api/activities', {
+    const res = await portalFetch('/api/activities', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -514,7 +841,7 @@ export default function App() {
   }
 
   async function updateActivity(id: string, patch: Partial<ActivityItem>) {
-    const res = await fetch(`/api/activities/${id}`, {
+    const res = await portalFetch(`/api/activities/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -523,12 +850,12 @@ export default function App() {
   }
 
   async function deleteActivity(id: string) {
-    const res = await fetch(`/api/activities/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/activities/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addKaldik(payload: Omit<KaldikItem, 'id'>) {
-    const res = await fetch('/api/kaldik', {
+    const res = await portalFetch('/api/kaldik', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -537,12 +864,12 @@ export default function App() {
   }
 
   async function deleteKaldik(id: string) {
-    const res = await fetch(`/api/kaldik/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/kaldik/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addSchedule(payload: Omit<LessonScheduleItem, 'id'>) {
-    const res = await fetch('/api/schedules', {
+    const res = await portalFetch('/api/schedules', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -551,12 +878,12 @@ export default function App() {
   }
 
   async function deleteSchedule(id: string) {
-    const res = await fetch(`/api/schedules/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/schedules/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addAlumni(payload: Omit<AlumniItem, 'id'>) {
-    const res = await fetch('/api/alumni', {
+    const res = await portalFetch('/api/alumni', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -565,7 +892,7 @@ export default function App() {
   }
 
   async function updateAlumni(id: string, patch: Partial<AlumniItem>) {
-    const res = await fetch(`/api/alumni/${id}`, {
+    const res = await portalFetch(`/api/alumni/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -574,12 +901,12 @@ export default function App() {
   }
 
   async function deleteAlumni(id: string) {
-    const res = await fetch(`/api/alumni/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/alumni/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addStudent(payload: Omit<StudentItem, 'id'>): Promise<StudentItem | void> {
-    const res = await fetch('/api/students', {
+    const res = await portalFetch('/api/students', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -592,7 +919,7 @@ export default function App() {
   }
 
   async function updateStudent(id: string, patch: Partial<StudentItem>) {
-    const res = await fetch(`/api/students/${id}`, {
+    const res = await portalFetch(`/api/students/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -601,14 +928,14 @@ export default function App() {
   }
 
   async function deleteStudent(id: string) {
-    const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/students/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addTeacher(
     payload: Omit<TeacherStaffItem, 'id'>
   ): Promise<TeacherStaffItem | void> {
-    const res = await fetch('/api/teachers', {
+    const res = await portalFetch('/api/teachers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -621,7 +948,7 @@ export default function App() {
   }
 
   async function updateTeacher(id: string, patch: Partial<TeacherStaffItem>) {
-    const res = await fetch(`/api/teachers/${id}`, {
+    const res = await portalFetch(`/api/teachers/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -630,12 +957,12 @@ export default function App() {
   }
 
   async function deleteTeacher(id: string) {
-    const res = await fetch(`/api/teachers/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/teachers/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addClassRoom(payload: Omit<ClassRoomItem, 'id'>) {
-    const res = await fetch('/api/classes', {
+    const res = await portalFetch('/api/classes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -644,7 +971,7 @@ export default function App() {
   }
 
   async function updateClassRoom(id: string, patch: Partial<ClassRoomItem>) {
-    const res = await fetch(`/api/classes/${id}`, {
+    const res = await portalFetch(`/api/classes/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -653,12 +980,12 @@ export default function App() {
   }
 
   async function deleteClassRoom(id: string) {
-    const res = await fetch(`/api/classes/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/classes/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addSubject(payload: Omit<SubjectItem, 'id'>) {
-    const res = await fetch('/api/subjects', {
+    const res = await portalFetch('/api/subjects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -667,7 +994,7 @@ export default function App() {
   }
 
   async function updateSubject(id: string, patch: Partial<SubjectItem>) {
-    const res = await fetch(`/api/subjects/${id}`, {
+    const res = await portalFetch(`/api/subjects/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -676,12 +1003,12 @@ export default function App() {
   }
 
   async function deleteSubject(id: string) {
-    const res = await fetch(`/api/subjects/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/subjects/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addExtracurricular(payload: Omit<ExtracurricularItem, 'id'>) {
-    const res = await fetch('/api/extracurriculars', {
+    const res = await portalFetch('/api/extracurriculars', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -690,7 +1017,7 @@ export default function App() {
   }
 
   async function updateExtracurricular(id: string, patch: Partial<ExtracurricularItem>) {
-    const res = await fetch(`/api/extracurriculars/${id}`, {
+    const res = await portalFetch(`/api/extracurriculars/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -699,12 +1026,12 @@ export default function App() {
   }
 
   async function deleteExtracurricular(id: string) {
-    const res = await fetch(`/api/extracurriculars/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/extracurriculars/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addInternship(payload: Omit<InternshipItem, 'id'>) {
-    const res = await fetch('/api/internships', {
+    const res = await portalFetch('/api/internships', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -713,7 +1040,7 @@ export default function App() {
   }
 
   async function updateInternship(id: string, patch: Partial<InternshipItem>) {
-    const res = await fetch(`/api/internships/${id}`, {
+    const res = await portalFetch(`/api/internships/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -722,12 +1049,12 @@ export default function App() {
   }
 
   async function deleteInternship(id: string) {
-    const res = await fetch(`/api/internships/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/internships/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addPartnership(payload: Omit<PartnershipItem, 'id'>) {
-    const res = await fetch('/api/partnerships', {
+    const res = await portalFetch('/api/partnerships', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -736,7 +1063,7 @@ export default function App() {
   }
 
   async function updatePartnership(id: string, patch: Partial<PartnershipItem>) {
-    const res = await fetch(`/api/partnerships/${id}`, {
+    const res = await portalFetch(`/api/partnerships/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -745,12 +1072,12 @@ export default function App() {
   }
 
   async function deletePartnership(id: string) {
-    const res = await fetch(`/api/partnerships/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/partnerships/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addCompetition(payload: Omit<CompetitionItem, 'id'>) {
-    const res = await fetch('/api/competitions', {
+    const res = await portalFetch('/api/competitions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -759,7 +1086,7 @@ export default function App() {
   }
 
   async function updateCompetition(id: string, patch: Partial<CompetitionItem>) {
-    const res = await fetch(`/api/competitions/${id}`, {
+    const res = await portalFetch(`/api/competitions/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -768,12 +1095,12 @@ export default function App() {
   }
 
   async function deleteCompetition(id: string) {
-    const res = await fetch(`/api/competitions/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/competitions/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addTahsinRecord(payload: Omit<TahsinTahfizItem, 'id'>) {
-    const res = await fetch('/api/tahsin', {
+    const res = await portalFetch('/api/tahsin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -782,7 +1109,7 @@ export default function App() {
   }
 
   async function updateTahsinRecord(id: string, patch: Partial<TahsinTahfizItem>) {
-    const res = await fetch(`/api/tahsin/${id}`, {
+    const res = await portalFetch(`/api/tahsin/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -791,12 +1118,12 @@ export default function App() {
   }
 
   async function deleteTahsinRecord(id: string) {
-    const res = await fetch(`/api/tahsin/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/tahsin/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addAchievementRecord(payload: Omit<StudentAchievementItem, 'id'>) {
-    const res = await fetch('/api/achievements', {
+    const res = await portalFetch('/api/achievements', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -805,7 +1132,7 @@ export default function App() {
   }
 
   async function updateAchievementRecord(id: string, patch: Partial<StudentAchievementItem>) {
-    const res = await fetch(`/api/achievements/${id}`, {
+    const res = await portalFetch(`/api/achievements/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -814,12 +1141,12 @@ export default function App() {
   }
 
   async function deleteAchievementRecord(id: string) {
-    const res = await fetch(`/api/achievements/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/achievements/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addAttendanceRecord(payload: Omit<StudentAttendanceItem, 'id'>) {
-    const res = await fetch('/api/attendance', {
+    const res = await portalFetch('/api/attendance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -828,7 +1155,7 @@ export default function App() {
   }
 
   async function updateAttendanceRecord(id: string, patch: Partial<StudentAttendanceItem>) {
-    const res = await fetch(`/api/attendance/${id}`, {
+    const res = await portalFetch(`/api/attendance/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -837,12 +1164,12 @@ export default function App() {
   }
 
   async function deleteAttendanceRecord(id: string) {
-    const res = await fetch(`/api/attendance/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/attendance/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addDisciplineRecord(payload: Omit<StudentDisciplineItem, 'id'>) {
-    const res = await fetch('/api/discipline', {
+    const res = await portalFetch('/api/discipline', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -851,7 +1178,7 @@ export default function App() {
   }
 
   async function updateDisciplineRecord(id: string, patch: Partial<StudentDisciplineItem>) {
-    const res = await fetch(`/api/discipline/${id}`, {
+    const res = await portalFetch(`/api/discipline/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -860,14 +1187,14 @@ export default function App() {
   }
 
   async function deleteDisciplineRecord(id: string) {
-    const res = await fetch(`/api/discipline/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/discipline/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addArchive(
     payload: Omit<ArchiveDocumentItem, 'id'>
   ): Promise<ArchiveDocumentItem | void> {
-    const res = await fetch('/api/archives', {
+    const res = await portalFetch('/api/archives', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -883,7 +1210,7 @@ export default function App() {
     id: string,
     payload: Partial<ArchiveDocumentItem>
   ): Promise<ArchiveDocumentItem | void> {
-    const res = await fetch(`/api/archives/${id}`, {
+    const res = await portalFetch(`/api/archives/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -896,7 +1223,7 @@ export default function App() {
   }
 
   async function deleteArchive(id: string) {
-    const res = await fetch(`/api/archives/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/archives/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
@@ -909,7 +1236,7 @@ export default function App() {
     noHp: string;
     alasan: string;
   }): Promise<RegistrationItem> {
-    const res = await fetch('/api/registrations', {
+    const res = await portalFetch('/api/registrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -923,7 +1250,7 @@ export default function App() {
   }
 
   async function updateRegistrationStatus(id: string, status: RegistrationStatus) {
-    const res = await fetch(`/api/registrations/${id}`, {
+    const res = await portalFetch(`/api/registrations/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -934,7 +1261,7 @@ export default function App() {
   async function addGalleryItem(
     payload: Omit<GalleryItem, 'id'>
   ): Promise<GalleryItem | void> {
-    const res = await fetch('/api/gallery', {
+    const res = await portalFetch('/api/gallery', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -950,7 +1277,7 @@ export default function App() {
     id: string,
     payload: Partial<GalleryItem>
   ): Promise<GalleryItem | void> {
-    const res = await fetch(`/api/gallery/${id}`, {
+    const res = await portalFetch(`/api/gallery/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -963,14 +1290,14 @@ export default function App() {
   }
 
   async function deleteGalleryItem(id: string) {
-    const res = await fetch(`/api/gallery/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/gallery/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addFacility(
     payload: Omit<SchoolFacilityItem, 'id'>
   ): Promise<SchoolFacilityItem | void> {
-    const res = await fetch('/api/facilities', {
+    const res = await portalFetch('/api/facilities', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -986,7 +1313,7 @@ export default function App() {
     id: string,
     payload: Partial<SchoolFacilityItem>
   ): Promise<SchoolFacilityItem | void> {
-    const res = await fetch(`/api/facilities/${id}`, {
+    const res = await portalFetch(`/api/facilities/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -999,12 +1326,12 @@ export default function App() {
   }
 
   async function deleteFacility(id: string) {
-    const res = await fetch(`/api/facilities/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/facilities/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addOsisMember(payload: Omit<OsisMemberItem, 'id'>) {
-    const res = await fetch('/api/osis', {
+    const res = await portalFetch('/api/osis', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1013,7 +1340,7 @@ export default function App() {
   }
 
   async function updateOsisMember(id: string, patch: Partial<OsisMemberItem>) {
-    const res = await fetch(`/api/osis/${id}`, {
+    const res = await portalFetch(`/api/osis/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1022,7 +1349,7 @@ export default function App() {
   }
 
   async function deleteOsisMember(id: string) {
-    const res = await fetch(`/api/osis/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/osis/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
@@ -1036,7 +1363,7 @@ export default function App() {
   }
 
   async function addTeacherTraining(payload: Omit<TeacherTrainingItem, 'id'>) {
-    const res = await fetch('/api/teacher-trainings', {
+    const res = await portalFetch('/api/teacher-trainings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1048,7 +1375,7 @@ export default function App() {
   }
 
   async function updateTeacherTraining(id: string, patch: Partial<TeacherTrainingItem>) {
-    const res = await fetch(`/api/teacher-trainings/${id}`, {
+    const res = await portalFetch(`/api/teacher-trainings/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1060,12 +1387,12 @@ export default function App() {
   }
 
   async function deleteTeacherTraining(id: string) {
-    const res = await fetch(`/api/teacher-trainings/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/teacher-trainings/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addTeacherMeeting(payload: Omit<TeacherMeetingItem, 'id'>) {
-    const res = await fetch('/api/teacher-meetings', {
+    const res = await portalFetch('/api/teacher-meetings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1077,7 +1404,7 @@ export default function App() {
   }
 
   async function updateTeacherMeeting(id: string, patch: Partial<TeacherMeetingItem>) {
-    const res = await fetch(`/api/teacher-meetings/${id}`, {
+    const res = await portalFetch(`/api/teacher-meetings/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1089,12 +1416,12 @@ export default function App() {
   }
 
   async function deleteTeacherMeeting(id: string) {
-    const res = await fetch(`/api/teacher-meetings/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/teacher-meetings/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addLearningWork(payload: Omit<StudentWorkItem, 'id'>) {
-    const res = await fetch('/api/learning-gallery', {
+    const res = await portalFetch('/api/learning-gallery', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1106,7 +1433,7 @@ export default function App() {
   }
 
   async function updateLearningWork(id: string, patch: Partial<StudentWorkItem>) {
-    const res = await fetch(`/api/learning-gallery/${id}`, {
+    const res = await portalFetch(`/api/learning-gallery/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1118,41 +1445,41 @@ export default function App() {
   }
 
   async function deleteLearningWork(id: string) {
-    const res = await fetch(`/api/learning-gallery/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/learning-gallery/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addDiknasItem(payload: Omit<DiknasCalendarItem, 'id'>) {
-    const res = await fetch('/api/diknas-calendar', {
+    const res = await portalFetch('/api/diknas-calendar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan agenda Kalender Diknas.'));
+      throw new Error(await extractErrorMessage(res, 'Gagal menyimpan agenda Kalender Nasional.'));
     }
     await fetchPortal();
   }
 
   async function updateDiknasItem(id: string, patch: Partial<DiknasCalendarItem>) {
-    const res = await fetch(`/api/diknas-calendar/${id}`, {
+    const res = await portalFetch(`/api/diknas-calendar/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     });
     if (!res.ok) {
-      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui agenda Kalender Diknas.'));
+      throw new Error(await extractErrorMessage(res, 'Gagal memperbarui agenda Kalender Nasional.'));
     }
     await fetchPortal();
   }
 
   async function deleteDiknasItem(id: string) {
-    const res = await fetch(`/api/diknas-calendar/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/diknas-calendar/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addMgmp(payload: Omit<MgmpItem, 'id'>) {
-    const res = await fetch('/api/mgmp', {
+    const res = await portalFetch('/api/mgmp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1164,7 +1491,7 @@ export default function App() {
   }
 
   async function updateMgmp(id: string, patch: Partial<MgmpItem>) {
-    const res = await fetch(`/api/mgmp/${id}`, {
+    const res = await portalFetch(`/api/mgmp/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1176,12 +1503,12 @@ export default function App() {
   }
 
   async function deleteMgmp(id: string) {
-    const res = await fetch(`/api/mgmp/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/mgmp/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function registerMgmp(payload: Omit<MgmpRegistrationItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/mgmp-registrations', {
+    const res = await portalFetch('/api/mgmp-registrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1196,7 +1523,7 @@ export default function App() {
     id: string,
     status: 'Terdaftar' | 'Dikonfirmasi'
   ) {
-    const res = await fetch(`/api/mgmp-registrations/${id}`, {
+    const res = await portalFetch(`/api/mgmp-registrations/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -1205,12 +1532,12 @@ export default function App() {
   }
 
   async function deleteMgmpRegistration(id: string) {
-    const res = await fetch(`/api/mgmp-registrations/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/mgmp-registrations/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addBkRequest(payload: Omit<CounselingRequestItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/bk/requests', {
+    const res = await portalFetch('/api/bk/requests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1222,7 +1549,7 @@ export default function App() {
   }
 
   async function updateBkRequest(id: string, patch: Partial<CounselingRequestItem>) {
-    const res = await fetch(`/api/bk/requests/${id}`, {
+    const res = await portalFetch(`/api/bk/requests/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1234,12 +1561,12 @@ export default function App() {
   }
 
   async function deleteBkRequest(id: string) {
-    const res = await fetch(`/api/bk/requests/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/bk/requests/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addBkNote(payload: Omit<CounselingNoteItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/bk/notes', {
+    const res = await portalFetch('/api/bk/notes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1251,7 +1578,7 @@ export default function App() {
   }
 
   async function updateBkNote(id: string, patch: Partial<CounselingNoteItem>) {
-    const res = await fetch(`/api/bk/notes/${id}`, {
+    const res = await portalFetch(`/api/bk/notes/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1263,12 +1590,12 @@ export default function App() {
   }
 
   async function deleteBkNote(id: string) {
-    const res = await fetch(`/api/bk/notes/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/bk/notes/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addBkCampus(payload: Omit<CampusInfoItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/bk/campuses', {
+    const res = await portalFetch('/api/bk/campuses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1280,7 +1607,7 @@ export default function App() {
   }
 
   async function updateBkCampus(id: string, patch: Partial<CampusInfoItem>) {
-    const res = await fetch(`/api/bk/campuses/${id}`, {
+    const res = await portalFetch(`/api/bk/campuses/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1292,12 +1619,12 @@ export default function App() {
   }
 
   async function deleteBkCampus(id: string) {
-    const res = await fetch(`/api/bk/campuses/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/bk/campuses/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addBkProgram(payload: Omit<BkServiceProgramItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/bk/programs', {
+    const res = await portalFetch('/api/bk/programs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1309,7 +1636,7 @@ export default function App() {
   }
 
   async function updateBkProgram(id: string, patch: Partial<BkServiceProgramItem>) {
-    const res = await fetch(`/api/bk/programs/${id}`, {
+    const res = await portalFetch(`/api/bk/programs/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1321,12 +1648,12 @@ export default function App() {
   }
 
   async function deleteBkProgram(id: string) {
-    const res = await fetch(`/api/bk/programs/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/bk/programs/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addExam(payload: Omit<ExamItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/exams', {
+    const res = await portalFetch('/api/exams', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1338,7 +1665,7 @@ export default function App() {
   }
 
   async function updateExam(id: string, patch: Partial<ExamItem>) {
-    const res = await fetch(`/api/exams/${id}`, {
+    const res = await portalFetch(`/api/exams/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1350,12 +1677,12 @@ export default function App() {
   }
 
   async function deleteExam(id: string) {
-    const res = await fetch(`/api/exams/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/exams/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function syncAllExams() {
-    const res = await fetch('/api/exams/sync-all', { method: 'POST' });
+    const res = await portalFetch('/api/exams/sync-all', { method: 'POST' });
     if (!res.ok) {
       throw new Error(await extractErrorMessage(res, 'Gagal menyinkronkan jadwal ujian.'));
     }
@@ -1369,7 +1696,7 @@ export default function App() {
   }
 
   async function addPmSession(payload: Omit<PmSessionItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/pm/sessions', {
+    const res = await portalFetch('/api/pm/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1381,7 +1708,7 @@ export default function App() {
   }
 
   async function updatePmSession(id: string, patch: Partial<PmSessionItem>) {
-    const res = await fetch(`/api/pm/sessions/${id}`, {
+    const res = await portalFetch(`/api/pm/sessions/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1393,12 +1720,12 @@ export default function App() {
   }
 
   async function deletePmSession(id: string) {
-    const res = await fetch(`/api/pm/sessions/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/pm/sessions/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addDinasDocument(payload: Omit<DinasDocumentItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/dinas-documents', {
+    const res = await portalFetch('/api/dinas-documents', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1410,7 +1737,7 @@ export default function App() {
   }
 
   async function updateDinasDocument(id: string, patch: Partial<DinasDocumentItem>) {
-    const res = await fetch(`/api/dinas-documents/${id}`, {
+    const res = await portalFetch(`/api/dinas-documents/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1422,12 +1749,12 @@ export default function App() {
   }
 
   async function deleteDinasDocument(id: string) {
-    const res = await fetch(`/api/dinas-documents/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/dinas-documents/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
   async function addOpdApplicant(payload: Omit<OpdApplicantItem, 'id' | 'createdAt'>) {
-    const res = await fetch('/api/opd', {
+    const res = await portalFetch('/api/opd', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1439,7 +1766,7 @@ export default function App() {
   }
 
   async function updateOpdApplicant(id: string, patch: Partial<OpdApplicantItem>) {
-    const res = await fetch(`/api/opd/${id}`, {
+    const res = await portalFetch(`/api/opd/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1451,7 +1778,7 @@ export default function App() {
   }
 
   async function deleteOpdApplicant(id: string) {
-    const res = await fetch(`/api/opd/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/opd/${id}`, { method: 'DELETE' });
     if (!res.ok) {
       throw new Error(await extractErrorMessage(res, 'Gagal menghapus data OPD.'));
     }
@@ -1461,7 +1788,7 @@ export default function App() {
   async function addStudentTransfer(
     payload: Omit<StudentTransferItem, 'id' | 'createdAt'>
   ): Promise<StudentTransferItem | void> {
-    const res = await fetch('/api/transfers', {
+    const res = await portalFetch('/api/transfers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1477,7 +1804,7 @@ export default function App() {
   }
 
   async function updateStudentTransfer(id: string, patch: Partial<StudentTransferItem>) {
-    const res = await fetch(`/api/transfers/${id}`, {
+    const res = await portalFetch(`/api/transfers/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1491,7 +1818,7 @@ export default function App() {
   }
 
   async function deleteStudentTransfer(id: string) {
-    const res = await fetch(`/api/transfers/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/transfers/${id}`, { method: 'DELETE' });
     if (!res.ok) {
       throw new Error(
         await extractErrorMessage(res, 'Gagal menghapus data pindahan siswa.')
@@ -1503,7 +1830,7 @@ export default function App() {
   async function addCampusPresentation(
     payload: Omit<CampusPresentationItem, 'id' | 'createdAt'>
   ) {
-    const res = await fetch('/api/campus-presentations', {
+    const res = await portalFetch('/api/campus-presentations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1520,7 +1847,7 @@ export default function App() {
     id: string,
     patch: Partial<CampusPresentationItem>
   ) {
-    const res = await fetch(`/api/campus-presentations/${id}`, {
+    const res = await portalFetch(`/api/campus-presentations/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1534,7 +1861,7 @@ export default function App() {
   }
 
   async function deleteCampusPresentation(id: string) {
-    const res = await fetch(`/api/campus-presentations/${id}`, {
+    const res = await portalFetch(`/api/campus-presentations/${id}`, {
       method: 'DELETE',
     });
     if (!res.ok) {
@@ -1545,8 +1872,247 @@ export default function App() {
     await fetchPortal();
   }
 
+  async function addProgramActivity(
+    payload: Omit<ProgramKegiatanItem, 'id' | 'createdAt'>
+  ) {
+    const res = await portalFetch('/api/program-kegiatan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menambahkan program kegiatan.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function updateProgramActivity(
+    id: string,
+    patch: Partial<ProgramKegiatanItem>
+  ) {
+    const res = await portalFetch(`/api/program-kegiatan/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal memperbarui program kegiatan.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function deleteProgramActivity(id: string) {
+    const res = await portalFetch(`/api/program-kegiatan/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menghapus program kegiatan.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function addTeacherPiketDuty(
+    payload: Omit<TeacherPiketDutyItem, 'id' | 'createdAt'>
+  ) {
+    const res = await portalFetch('/api/teacher-piket/duties', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menambahkan jadwal piket guru.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function updateTeacherPiketDuty(
+    id: string,
+    patch: Partial<TeacherPiketDutyItem>
+  ) {
+    const res = await portalFetch(`/api/teacher-piket/duties/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal memperbarui jadwal piket guru.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function deleteTeacherPiketDuty(id: string) {
+    const res = await portalFetch(`/api/teacher-piket/duties/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menghapus jadwal piket guru.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function addTeacherPiketJobdesk(payload: Omit<TeacherPiketJobdeskItem, 'id'>) {
+    const res = await portalFetch('/api/teacher-piket/jobdesks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menambahkan jobdesk piket guru.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function updateTeacherPiketJobdesk(
+    id: string,
+    patch: Partial<TeacherPiketJobdeskItem>
+  ) {
+    const res = await portalFetch(`/api/teacher-piket/jobdesks/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal memperbarui jobdesk piket guru.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function deleteTeacherPiketJobdesk(id: string) {
+    const res = await portalFetch(`/api/teacher-piket/jobdesks/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menghapus jobdesk piket guru.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function submitStudentForm(
+    payload: Omit<StudentFormSubmissionItem, 'id' | 'kode' | 'status' | 'createdAt'>
+  ): Promise<StudentFormSubmissionItem> {
+    const res = await portalFetch('/api/student-forms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal mengirim formulir pengajuan.')
+      );
+    }
+    const created = (await res.json()) as StudentFormSubmissionItem;
+    await fetchPortal();
+    return created;
+  }
+
+  async function updateStudentForm(
+    id: string,
+    patch: Partial<StudentFormSubmissionItem>
+  ) {
+    const res = await portalFetch(`/api/student-forms/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal memperbarui status formulir.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function deleteStudentForm(id: string) {
+    const res = await portalFetch(`/api/student-forms/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menghapus data formulir.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function addSchoolInfoItem(
+    payload: Omit<SchoolInfoItem, 'id' | 'kode' | 'createdAt'>
+  ) {
+    const res = await portalFetch('/api/school-info', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menerbitkan Info Sekolah Al-Jannah.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function updateSchoolInfoItem(
+    id: string,
+    patch: Partial<SchoolInfoItem>
+  ) {
+    const res = await portalFetch(`/api/school-info/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal memperbarui Info Sekolah Al-Jannah.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function deleteSchoolInfoItem(id: string) {
+    const res = await portalFetch(`/api/school-info/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menghapus Info Sekolah Al-Jannah.')
+      );
+    }
+    await fetchPortal();
+  }
+
+  async function saveFeaturedSchoolInfoOrder(orderedIds: string[]) {
+    const res = await portalFetch('/api/school-info/featured', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderedIds }),
+    });
+    if (!res.ok) {
+      throw new Error(
+        await extractErrorMessage(res, 'Gagal menyimpan urutan tampilan awal Info Sekolah.')
+      );
+    }
+    await fetchPortal();
+  }
+
   async function addBlock(payload: Partial<NotionModuleBlock>) {
-    const res = await fetch('/api/blocks', {
+    const res = await portalFetch('/api/blocks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1555,7 +2121,7 @@ export default function App() {
   }
 
   async function updateBlock(id: string, patch: Partial<NotionModuleBlock>) {
-    const res = await fetch(`/api/blocks/${id}`, {
+    const res = await portalFetch(`/api/blocks/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -1564,7 +2130,7 @@ export default function App() {
   }
 
   async function reorderBlocks(orderedIds: string[]) {
-    const res = await fetch('/api/blocks/reorder', {
+    const res = await portalFetch('/api/blocks/reorder', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderedIds }),
@@ -1573,7 +2139,7 @@ export default function App() {
   }
 
   async function deleteBlock(id: string) {
-    const res = await fetch(`/api/blocks/${id}`, { method: 'DELETE' });
+    const res = await portalFetch(`/api/blocks/${id}`, { method: 'DELETE' });
     if (res.ok) await fetchPortal();
   }
 
@@ -1584,7 +2150,7 @@ export default function App() {
     targetAudience: string;
     penting: boolean;
   }) {
-    const res = await fetch('/api/notifications', {
+    const res = await portalFetch('/api/notifications', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1669,6 +2235,8 @@ export default function App() {
         onSelectPage={setActivePage}
         role={role}
         onRequestRoleChange={handleRequestRoleChange}
+        activeTeacherName={activeTeacherName}
+        onOpenTeacherPicker={() => setTeacherPickerOpen(true)}
         unreadCount={unreadCount}
         onOpenNotifications={handleOpenNotifDrawer}
         wsConnected={wsConnected}
@@ -1772,6 +2340,30 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            {(() => {
+              const modeStatus = detectDataModeStatus(portal);
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isAdmin) setActivePage('admin-modul');
+                  }}
+                  title={modeStatus.description}
+                  className={`hidden md:inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 ${
+                    modeStatus.isSample
+                      ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                      : 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                  } ${isAdmin ? 'cursor-pointer hover:opacity-85' : 'cursor-default'}`}
+                >
+                  {modeStatus.isSample ? (
+                    <Database className="h-3 w-3" />
+                  ) : (
+                    <ShieldCheck className="h-3 w-3" />
+                  )}
+                  <span>{modeStatus.isSample ? 'Data Simulasi' : 'Data Sekolah'}</span>
+                </button>
+              );
+            })()}
             <button
               type="button"
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -2071,6 +2663,23 @@ export default function App() {
                 />
               )}
 
+              {activePage === 'data-piket-guru' && canAccessStaffMenus && (
+                <TeacherPiketView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  duties={portal.teacherPiketDuties || []}
+                  jobdesks={portal.teacherPiketJobdesks || []}
+                  teachers={portal.teachers || []}
+                  canManage={canAccessStaffMenus}
+                  onAddDuty={addTeacherPiketDuty}
+                  onUpdateDuty={updateTeacherPiketDuty}
+                  onDeleteDuty={deleteTeacherPiketDuty}
+                  onAddJobdesk={addTeacherPiketJobdesk}
+                  onUpdateJobdesk={updateTeacherPiketJobdesk}
+                  onDeleteJobdesk={deleteTeacherPiketJobdesk}
+                />
+              )}
+
               {activePage === 'kalender-diknas' && canAccessStaffMenus && (
                 <DiknasCalendarView
                   schoolName={portal.settings.schoolName}
@@ -2092,6 +2701,20 @@ export default function App() {
                   onUpdateDocument={updateDinasDocument}
                   onDeleteDocument={deleteDinasDocument}
                   onNavigate={setActivePage}
+                />
+              )}
+
+              {activePage === 'info-sekolah-al-jannah' && canAccessStaffMenus && (
+                <InfoSekolahAlJannahView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  role={role}
+                  activeTeacherName={activeTeacherName}
+                  items={scopedSchoolInfoItems}
+                  onAddItem={addSchoolInfoItem}
+                  onUpdateItem={updateSchoolInfoItem}
+                  onDeleteItem={deleteSchoolInfoItem}
+                  onSaveFeaturedOrder={saveFeaturedSchoolInfoOrder}
                 />
               )}
 
@@ -2270,6 +2893,22 @@ export default function App() {
                 />
               )}
 
+              {activePage === 'data-formulir' && (
+                <DataFormulirView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  role={role}
+                  activeTeacherName={activeTeacherName}
+                  forms={scopedStudentForms}
+                  students={portal.students || []}
+                  classes={portal.classes || []}
+                  teachers={portal.teachers || []}
+                  onSubmitForm={submitStudentForm}
+                  onUpdateForm={updateStudentForm}
+                  onDeleteForm={deleteStudentForm}
+                />
+              )}
+
               {activePage === 'tabel-kegiatan' && (
                 <ActivityTableView
                   selectedPeriod={selectedPeriod}
@@ -2285,6 +2924,27 @@ export default function App() {
                   onNavigateToExams={() => setActivePage('data-ujian')}
                   initialSelectedId={peekActivityId}
                   onClearInitialSelected={() => setPeekActivityId(null)}
+                />
+              )}
+
+              {activePage === 'program-kegiatan' && canAccessStaffMenus && (
+                <ProgramKegiatanView
+                  schoolName={portal.settings.schoolName}
+                  selectedPeriod={selectedPeriod}
+                  programs={portal.programActivities || []}
+                  teachers={portal.teachers || []}
+                  role={role}
+                  activeTeacherId={activeTeacherId}
+                  activeTeacherName={activeTeacherName}
+                  programEditorTeacherIds={portal.settings.programEditorTeacherIds || []}
+                  onAddProgram={addProgramActivity}
+                  onUpdateProgram={updateProgramActivity}
+                  onDeleteProgram={deleteProgramActivity}
+                  onSaveEditorTeachers={(teacherIds) =>
+                    saveSettings({ programEditorTeacherIds: teacherIds })
+                  }
+                  onSwitchTeacherAccount={() => setTeacherPickerOpen(true)}
+                  onNavigate={setActivePage}
                 />
               )}
 
@@ -2378,6 +3038,7 @@ export default function App() {
                   selectedPeriodId={selectedPeriod.id}
                   onSelectPeriod={setSelectedPeriodId}
                   activities={portal.activities}
+                  teachers={portal.teachers || []}
                   blocks={portal.blocks}
                   onSaveSettings={saveSettings}
                   onCreatePeriod={createPeriod}
@@ -2389,6 +3050,7 @@ export default function App() {
                   onReorderBlocks={reorderBlocks}
                   onDeleteBlock={deleteBlock}
                   onBroadcastNotification={broadcastNotification}
+                  onDownloadBackup={downloadModuleBackup}
                 />
               )}
             </>
@@ -2449,7 +3111,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Admin Access PIN Verification Modal */}
+      {/* Admin Access PIN Verification / First-Run Setup Modal */}
       {adminModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
@@ -2460,7 +3122,11 @@ export default function App() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              verifyAdminPin(adminPin);
+              if (!adminAuthStatus.adminConfigured && !adminAuthStatus.envManaged) {
+                void setupInitialAdminPin();
+              } else {
+                void verifyAdminPin(adminPin);
+              }
             }}
             className="relative z-10 w-full max-w-sm rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-6 shadow-xl space-y-4"
           >
@@ -2468,7 +3134,9 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <Lock className="h-4 w-4 text-[#1C1B18] dark:text-[#F3F2EE]" />
                 <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
-                  Masuk Mode Admin Sekolah
+                  {!adminAuthStatus.adminConfigured && !adminAuthStatus.envManaged
+                    ? 'Buat PIN Admin Sekolah Awal'
+                    : 'Masuk Mode Admin Sekolah'}
                 </h2>
               </div>
               <button
@@ -2481,8 +3149,9 @@ export default function App() {
               </button>
             </div>
             <p className="text-xs leading-relaxed text-[#4A4740] dark:text-[#D5D2CA]">
-              Masukkan kode akses admin untuk menyunting modul Notion, mengelola tahun
-              ajaran, menduplikasi agenda, dan menyiarkan notifikasi jadwal real-time.
+              {!adminAuthStatus.adminConfigured && !adminAuthStatus.envManaged
+                ? 'PIN Admin belum dikonfigurasi pada server ini. Tetapkan PIN Admin awal minimal 4 karakter untuk melindungi modul pengaturan dan cadangan data.'
+                : 'Masukkan PIN Admin sekolah untuk mengelola modul, tahun ajaran, pencadangan data, serta pengaturan keamanan portal.'}
             </p>
             {adminPinError && (
               <p className="rounded bg-rose-50 dark:bg-rose-950/50 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300">
@@ -2491,33 +3160,132 @@ export default function App() {
             )}
             <div>
               <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
-                Kode Akses Admin
+                {!adminAuthStatus.adminConfigured && !adminAuthStatus.envManaged
+                  ? 'PIN Admin Baru (min. 4 karakter)'
+                  : 'Kode Akses Admin'}
               </label>
               <input
                 type="password"
                 autoFocus
                 value={adminPin}
                 onChange={(e) => setAdminPin(e.target.value)}
-                placeholder="Masukkan PIN (default: 2026)"
+                placeholder="Masukkan PIN rahasia sekolah"
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#171714] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
               />
             </div>
-            <div className="flex items-center justify-between gap-2 pt-1">
+            {!adminAuthStatus.adminConfigured && !adminAuthStatus.envManaged && (
+              <div>
+                <label className="block text-xs font-medium text-[#6B675F] dark:text-[#A09C92]">
+                  Konfirmasi PIN Admin Baru
+                </label>
+                <input
+                  type="password"
+                  value={adminPinConfirm}
+                  onChange={(e) => setAdminPinConfirm(e.target.value)}
+                  placeholder="Ulangi PIN Admin baru"
+                  className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#171714] px-3 py-2 font-mono text-sm text-[#1C1B18] dark:text-[#F3F2EE] focus:border-[#1C1B18] dark:focus:border-[#E8E6DF] focus:outline-none"
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => verifyAdminPin('2026')}
-                className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                onClick={() => setAdminModalOpen(false)}
+                className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-3 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#252420]"
               >
-                Gunakan PIN Demo (2026)
+                Batal
               </button>
               <button
                 type="submit"
                 className="rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7]"
               >
-                Aktifkan Mode Admin
+                {!adminAuthStatus.adminConfigured && !adminAuthStatus.envManaged
+                  ? 'Simpan & Masuk Admin'
+                  : 'Aktifkan Mode Admin'}
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Teacher Account Picker Modal (binds active Guru identity for delegated edit permissions) */}
+      {teacherPickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/35 dark:bg-black/60"
+            onClick={() => setTeacherPickerOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 w-full max-w-md rounded-xl border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] p-5 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  Pilih Akun Guru Aktif
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B675F] dark:text-[#A09C92]">
+                  Masuk sebagai guru tertentu. Hak edit Data Program Kegiatan mengikuti akun guru
+                  yang telah diberi izin oleh Admin.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTeacherPickerOpen(false)}
+                className="rounded p-1 text-[#6B675F] dark:text-[#A09C92] hover:bg-[#F4F3F0] dark:hover:bg-[#252420]"
+                aria-label="Tutup pilihan akun guru"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+              {(portal.teachers || []).map((teacher) => {
+                const isSelected = role === 'guru' && activeTeacherId === teacher.id;
+                const canEditProgram = (
+                  portal.settings.programEditorTeacherIds || []
+                ).includes(teacher.id);
+                return (
+                  <button
+                    key={teacher.id}
+                    type="button"
+                    onClick={() => void activateGuruSession(teacher)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      isSelected
+                        ? 'border-[#1C1B18] dark:border-[#F3F2EE] bg-[#FAF9F7] dark:bg-[#252420]'
+                        : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                        {teacher.nama}
+                      </p>
+                      <p className="truncate text-[11px] text-[#6B675F] dark:text-[#A09C92]">
+                        {teacher.jabatan} · {teacher.bidang}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded border px-2 py-0.5 text-[10px] font-medium ${
+                        canEditProgram
+                          ? 'border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300'
+                          : 'border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#171714] text-[#6B675F] dark:text-[#A09C92]'
+                      }`}
+                    >
+                      {canEditProgram ? 'Edit Program Aktif' : 'Lihat Program'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-end border-t border-[#E7E5E0] dark:border-[#2C2B27] pt-3">
+              <button
+                type="button"
+                onClick={() => setTeacherPickerOpen(false)}
+                className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] px-3 py-1.5 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#252420]"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

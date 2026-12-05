@@ -11,6 +11,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { ConfirmDialog } from './ConfirmDialog';
+import { ExternalLinkSecurityIndicator } from './SecurityIndicators';
+import { analyzeExternalLink, getSafeExternalUrl } from '../utils/security';
 import type {
   DinasDocCategory,
   DinasDocumentItem,
@@ -224,6 +227,15 @@ function formatWebsiteHost(url: string): string {
   return url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 }
 
+function resolveSafeDocHref(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  return getSafeExternalUrl(trimmed);
+}
+
 function formatTanggal(isoDate: string): string {
   if (!isoDate) return '-';
   const dt = new Date(`${isoDate}T00:00:00`);
@@ -291,7 +303,8 @@ export function InfoDinasView({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteDoc, setConfirmDeleteDoc] = useState<DinasDocumentItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filteredDocuments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -362,7 +375,8 @@ export function InfoDinasView({
       setFormError('Judul dokumen wajib diisi.');
       return;
     }
-    if (!/^https?:\/\//i.test(form.urlPdf.trim()) && !form.urlPdf.trim().startsWith('/')) {
+    const safeUrl = resolveSafeDocHref(form.urlPdf);
+    if (!safeUrl || form.urlPdf.trim() === 'https://') {
       setFormError('Tautan PDF/halaman resmi harus diawali https:// atau /.');
       return;
     }
@@ -377,7 +391,7 @@ export function InfoDinasView({
         jenjang: form.jenjang.trim() || 'SMA / MA',
         tahunAtauPembaruan: form.tahunAtauPembaruan.trim() || 'Terbaru',
         tanggalUpdate: form.tanggalUpdate || new Date().toISOString().slice(0, 10),
-        urlPdf: form.urlPdf.trim(),
+        urlPdf: safeUrl,
         keterangan: form.keterangan.trim(),
       };
 
@@ -397,14 +411,16 @@ export function InfoDinasView({
     }
   }
 
-  async function handleDelete(doc: DinasDocumentItem) {
-    setDeletingId(doc.id);
+  async function handleConfirmDelete() {
+    if (!confirmDeleteDoc) return;
+    setDeleting(true);
     try {
-      await onDeleteDocument(doc.id);
-      setFeedback(`Dokumen "${doc.judul}" dihapus dari daftar.`);
+      await onDeleteDocument(confirmDeleteDoc.id);
+      setFeedback(`Dokumen "${confirmDeleteDoc.judul}" dihapus dari daftar.`);
+      setConfirmDeleteDoc(null);
       window.setTimeout(() => setFeedback(null), 3500);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -431,7 +447,7 @@ export function InfoDinasView({
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 text-[13px] font-medium text-[#2F2E2A] dark:text-[#F3F2EE] transition hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26]"
             >
               <CalendarRange className="h-4 w-4 text-[#6B675E] dark:text-[#A09C92]" />
-              Kalender Diknas
+              Kalender Nasional
             </button>
           )}
           {canManage && (
@@ -488,7 +504,7 @@ export function InfoDinasView({
                   {portal.nama}
                 </h3>
                 <a
-                  href={portal.website}
+                  href={getSafeExternalUrl(portal.website)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[12.5px] font-medium text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline"
@@ -642,6 +658,11 @@ export function InfoDinasView({
                 placeholder="https://kurikulum.kemendikdasmen.go.id/..."
                 className="h-9 w-full rounded-md border border-[#DCD8CF] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 text-[13px] text-[#1F1E1B] dark:text-[#F3F2EE] outline-none focus:border-teal-600"
               />
+              {form.urlPdf.trim() && form.urlPdf.trim() !== 'https://' && !form.urlPdf.trim().startsWith('/') && (
+                <div className="mt-1.5">
+                  <ExternalLinkSecurityIndicator url={form.urlPdf} />
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -804,16 +825,34 @@ export function InfoDinasView({
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5 align-middle text-right">
                       <div className="inline-flex items-center justify-end gap-1">
-                        <a
-                          href={doc.urlPdf}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={`Buka ${doc.urlPdf}`}
-                          className="inline-flex h-7 items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-2.5 text-[12px] font-medium text-teal-800 dark:text-teal-300 transition hover:bg-teal-100 dark:hover:bg-teal-950/75"
-                        >
-                          <Download className="h-3 w-3" />
-                          <span>Unduh</span>
-                        </a>
+                        {(() => {
+                          const safeHref = resolveSafeDocHref(doc.urlPdf);
+                          const isExternal = Boolean(safeHref && /^https?:\/\//i.test(safeHref));
+                          const linkInfo = isExternal ? analyzeExternalLink(safeHref) : null;
+                          return (
+                            <>
+                              {linkInfo && linkInfo.level !== 'verified' && (
+                                <ExternalLinkSecurityIndicator url={safeHref} compact />
+                              )}
+                              {safeHref ? (
+                                <a
+                                  href={safeHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={`Buka ${safeHref}`}
+                                  className="inline-flex h-7 items-center gap-1 whitespace-nowrap shrink-0 rounded-md border border-teal-200 dark:border-teal-800/80 bg-teal-50/70 dark:bg-teal-950/45 px-2.5 text-[12px] font-medium text-teal-800 dark:text-teal-300 transition hover:bg-teal-100 dark:hover:bg-teal-950/75"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  <span>Unduh</span>
+                                </a>
+                              ) : (
+                                <span className="text-[11px] text-rose-700 dark:text-rose-400">
+                                  Tautan tidak aman
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
                         {canManage && (
                           <>
                             <button
@@ -827,8 +866,8 @@ export function InfoDinasView({
                             </button>
                             <button
                               type="button"
-                              disabled={deletingId === doc.id}
-                              onClick={() => handleDelete(doc)}
+                              disabled={deleting}
+                              onClick={() => setConfirmDeleteDoc(doc)}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] text-[#7D7970] dark:text-[#A09C92] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                               title="Hapus dokumen"
                               aria-label={`Hapus ${doc.judul}`}
@@ -846,6 +885,24 @@ export function InfoDinasView({
           </table>
         </div>
       </section>
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteDoc)}
+        title="Hapus Dokumen Dinas"
+        description={`Apakah Anda yakin ingin menghapus dokumen "${confirmDeleteDoc?.judul || ''}" dari daftar unduhan?`}
+        details={[
+          `Kode: ${confirmDeleteDoc?.kode || '-'}`,
+          `Penerbit: ${confirmDeleteDoc?.penerbit || '-'}`,
+          'Tautan dokumen hanya dihapus dari portal sekolah dan tidak memengaruhi situs resmi penerbit.',
+        ]}
+        confirmLabel="Ya, Hapus Dokumen"
+        tone="danger"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmDeleteDoc(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -18,6 +18,10 @@ import {
   isSafeGoogleDriveUrl,
   validateGoogleDriveUrlInput,
 } from './TeacherDriveLinkSection';
+import { ConfirmDialog } from './ConfirmDialog';
+import { ExternalLinkSecurityIndicator, PrintConfidentialityFooter } from './SecurityIndicators';
+import { triggerFileDownload } from '../utils/formatters';
+import { buildConfidentialCsv, getSafeExternalUrl } from '../utils/security';
 import type {
   AcademicPeriod,
   TeacherStaffItem,
@@ -49,11 +53,6 @@ const TRAINING_CATEGORIES: TeacherTrainingCategory[] = [
 ];
 
 const TRAINING_STATUSES: TeacherTrainingStatus[] = ['Terjadwal', 'Berlangsung', 'Selesai'];
-
-function escapeCsvCell(val: unknown): string {
-  const s = String(val ?? '').replace(/\r?\n/g, ' ');
-  return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 
 function getStatusColor(status: TeacherTrainingStatus): string {
   if (status === 'Selesai') return 'text-emerald-700 dark:text-emerald-400';
@@ -124,6 +123,8 @@ export function TeacherTrainingsView({
   });
 
   const [detailItem, setDetailItem] = useState<TeacherTrainingItem | null>(null);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<TeacherTrainingItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const activeDetailItem = useMemo(
     () => (detailItem ? trainings.find((t) => t.id === detailItem.id) || detailItem : null),
     [detailItem, trainings]
@@ -187,6 +188,7 @@ export function TeacherTrainingsView({
   }
 
   function handleExportCsv() {
+    if (!canManage) return;
     const headers = [
       'Kode',
       'Tahun Ajaran',
@@ -202,37 +204,34 @@ export function TeacherTrainingsView({
       'Status',
       'Sertifikat',
       'Catatan',
-      ...(canManage ? ['Link Google Drive'] : []),
+      'Link Google Drive',
     ];
-    const rows = filtered.map((t) =>
-      [
-        t.kode,
-        t.tahunAjaran,
-        t.semester,
-        t.namaPelatihan,
-        t.kategori,
-        t.penyelenggara,
-        t.pesertaGuru,
-        t.tanggalMulai,
-        t.tanggalSelesai,
-        t.durasiJp,
-        t.lokasi,
-        t.status,
-        t.sertifikat,
-        t.catatan,
-        ...(canManage ? [t.driveLink || ''] : []),
-      ]
-        .map(escapeCsvCell)
-        .join(',')
+    const rows = filtered.map((t) => [
+      t.kode,
+      t.tahunAjaran,
+      t.semester,
+      t.namaPelatihan,
+      t.kategori,
+      t.penyelenggara,
+      t.pesertaGuru,
+      t.tanggalMulai,
+      t.tanggalSelesai,
+      t.durasiJp,
+      t.lokasi,
+      t.status,
+      t.sertifikat,
+      t.catatan,
+      t.driveLink || '',
+    ]);
+    const csv = buildConfidentialCsv(headers, rows, {
+      moduleName: 'Data Pelatihan Guru',
+      periodLabel: `TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`,
+    });
+    triggerFileDownload(
+      csv,
+      `data-pelatihan-guru-${new Date().toISOString().slice(0, 10)}.csv`,
+      'text/csv;charset=utf-8;'
     );
-    const csv = ['\ufeff' + headers.join(','), ...rows].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `data-pelatihan-guru-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   async function handleAdd(e: React.FormEvent) {
@@ -413,17 +412,16 @@ export function TeacherTrainingsView({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Unduh CSV
-          </button>
-
           {canManage && (
             <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -652,6 +650,11 @@ export function TeacherTrainingsView({
                 placeholder="https://drive.google.com/drive/folders/... atau .../file/d/..."
                 className="mt-1 w-full rounded-md border border-[#D6D3CB] dark:border-[#3A3833] px-3 py-2 text-sm"
               />
+              {formState.driveLink.trim() && (
+                <div className="mt-1.5">
+                  <ExternalLinkSecurityIndicator url={formState.driveLink} />
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -908,6 +911,9 @@ export function TeacherTrainingsView({
                           placeholder="Link Google Drive (https://...)"
                           className="w-full rounded border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-2 py-1 text-[11px]"
                         />
+                        {editState.driveLink.trim() && (
+                          <ExternalLinkSecurityIndicator url={editState.driveLink} compact />
+                        )}
                       </td>
                       <td className="px-2 py-2.5 space-y-1">
                         <input
@@ -1036,9 +1042,9 @@ export function TeacherTrainingsView({
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="inline-flex items-center justify-end gap-0.5">
-                        {canManage && isSafeGoogleDriveUrl(item.driveLink) ? (
+                        {canManage && isSafeGoogleDriveUrl(item.driveLink) && getSafeExternalUrl(item.driveLink) ? (
                           <a
-                            href={item.driveLink}
+                            href={getSafeExternalUrl(item.driveLink)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="rounded p-1 text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/65 hover:text-teal-900 dark:hover:text-teal-200"
@@ -1080,7 +1086,7 @@ export function TeacherTrainingsView({
                             </button>
                             <button
                               type="button"
-                              onClick={() => void onDeleteTraining(item.id)}
+                              onClick={() => setConfirmDeleteItem(item)}
                               className="rounded p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/65"
                               title="Hapus"
                               aria-label={`Hapus ${item.namaPelatihan}`}
@@ -1142,17 +1148,20 @@ export function TeacherTrainingsView({
                           <span className="font-mono tabular-nums truncate">
                             {formatDateRange(item.tanggalMulai, item.tanggalSelesai)}
                           </span>
-                          <div className="flex items-center gap-3 shrink-0">
-                            {canManage && isSafeGoogleDriveUrl(item.driveLink) && (
-                              <a
-                                href={item.driveLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
-                              >
-                                Buka Drive
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            {canManage && isSafeGoogleDriveUrl(item.driveLink) && getSafeExternalUrl(item.driveLink) && (
+                              <>
+                                <ExternalLinkSecurityIndicator url={item.driveLink} compact />
+                                <a
+                                  href={getSafeExternalUrl(item.driveLink)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
+                                >
+                                  Buka Drive
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              </>
                             )}
                             <button
                               type="button"
@@ -1294,6 +1303,39 @@ export function TeacherTrainingsView({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmDeleteItem)}
+        title="Hapus Data Pelatihan Guru"
+        description={`Apakah Anda yakin ingin menghapus data pelatihan "${confirmDeleteItem?.namaPelatihan || ''}"?`}
+        details={[
+          `Kode: ${confirmDeleteItem?.kode || '-'}`,
+          `Penyelenggara: ${confirmDeleteItem?.penyelenggara || '-'}`,
+          'Data catatan sertifikat dan tautan Google Drive terkait akan ikut dihapus.',
+        ]}
+        confirmLabel="Ya, Hapus Pelatihan"
+        tone="danger"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmDeleteItem(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmDeleteItem) return;
+          setDeleting(true);
+          try {
+            await onDeleteTraining(confirmDeleteItem.id);
+            if (detailItem?.id === confirmDeleteItem.id) setDetailItem(null);
+            setConfirmDeleteItem(null);
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <PrintConfidentialityFooter
+        schoolName={schoolName}
+        moduleLabel="Data Pelatihan Guru"
+        periodLabel={`TA ${selectedPeriod.tahunAjaran} (${selectedPeriod.semester})`}
+      />
     </div>
   );
 }
