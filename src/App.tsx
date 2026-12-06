@@ -19,6 +19,7 @@ import { DiknasCalendarView } from './components/DiknasCalendarView';
 import { ExtracurricularsView } from './components/ExtracurricularsView';
 import { FacilitiesView } from './components/FacilitiesView';
 import { GalleryView } from './components/GalleryView';
+import { GuruAdminA4PrintMenu } from './components/GuruAdminA4PrintMenu';
 import { InfoDinasView } from './components/InfoDinasView';
 import { InfoSekolahAlJannahView } from './components/InfoSekolahAlJannahView';
 import { InternshipsView } from './components/InternshipsView';
@@ -34,6 +35,7 @@ import { PartnershipsView } from './components/PartnershipsView';
 import { ProgramKegiatanView } from './components/ProgramKegiatanView';
 import { RegistrationView } from './components/RegistrationView';
 import { SchoolProfileView } from './components/SchoolProfileView';
+import { PrintConfidentialityFooter } from './components/SecurityIndicators';
 import { StudentsView } from './components/StudentsView';
 import { StudentAchievementsView } from './components/StudentAchievementsView';
 import { StudentAttendanceView } from './components/StudentAttendanceView';
@@ -214,6 +216,8 @@ export default function App() {
   const [activeTeacherId, setActiveTeacherId] = useState<string | null>(null);
   const [activeTeacherName, setActiveTeacherName] = useState<string | null>(null);
   const [teacherPickerOpen, setTeacherPickerOpen] = useState(false);
+  const [showFallbackPrintKop, setShowFallbackPrintKop] = useState(false);
+  const mainContentRef = useRef<HTMLElement | null>(null);
   const roleRef = useRef<UserRole>(role);
 
   useEffect(() => {
@@ -2286,7 +2290,7 @@ export default function App() {
             </span>
           </div>
 
-          <nav className="hidden xl:flex items-center gap-5 text-sm font-medium text-[#4A4740] dark:text-[#D5D2CA]">
+          <nav className="hidden 2xl:flex items-center gap-5 text-sm font-medium text-[#4A4740] dark:text-[#D5D2CA]">
             <button
               type="button"
               onClick={() => setActivePage('kaldik')}
@@ -2364,6 +2368,16 @@ export default function App() {
                 </button>
               );
             })()}
+            <GuruAdminA4PrintMenu
+              activePage={activePage}
+              pageLabel={PAGE_LABELS[activePage]}
+              schoolName={portal.settings.schoolName}
+              selectedPeriod={selectedPeriod}
+              role={role}
+              activeTeacherName={activeTeacherName}
+              mainContainerRef={mainContentRef}
+              onBeforeBrowserPrint={setShowFallbackPrintKop}
+            />
             <button
               type="button"
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -2381,7 +2395,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleOpenNotifDrawer}
-              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] p-2 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#252420] xl:hidden"
+              className="rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] p-2 text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#252420] 2xl:hidden"
               aria-label="Buka notifikasi real-time"
             >
               <Bell className="h-4 w-4" />
@@ -2399,7 +2413,33 @@ export default function App() {
         </header>
 
         {/* Main Scrollable Workspace Viewport */}
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 print:overflow-visible print:p-0">
+        <main
+          ref={mainContentRef}
+          className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 print:overflow-visible print:p-0"
+        >
+          {showFallbackPrintKop && (
+            <div className="hidden border-b-2 border-[#1C1B18] pb-3 mb-4 print:block">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
+                    {portal.settings.schoolName}
+                  </p>
+                  <h1 className="mt-0.5 font-serif text-xl font-bold text-[#1C1B18]">
+                    {PAGE_LABELS[activePage]}
+                  </h1>
+                </div>
+                <div className="text-right text-[11px] text-[#4A4740]">
+                  <p className="font-semibold text-[#1C1B18]">
+                    Tahun Ajaran {selectedPeriod.tahunAjaran} · Semester {selectedPeriod.semester} (
+                    {selectedPeriod.status})
+                  </p>
+                  <p className="mt-0.5">
+                    Dicetak oleh: {role === 'admin' ? 'Admin Sekolah' : activeTeacherName || 'Guru'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           {loading ? (
             <div className="mx-auto max-w-5xl space-y-4">
               <div className="h-52 animate-pulse rounded-xl bg-[#EAE7DF] dark:bg-[#252420]" />
@@ -3054,6 +3094,12 @@ export default function App() {
                 />
               )}
             </>
+          )}
+          {showFallbackPrintKop && (
+            <PrintConfidentialityFooter
+              schoolName={portal.settings.schoolName}
+              moduleLabel={PAGE_LABELS[activePage]}
+            />
           )}
         </main>
       </div>

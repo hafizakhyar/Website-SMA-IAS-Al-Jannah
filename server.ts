@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import ExcelJS from 'exceljs';
 import express from 'express';
 import fs from 'fs';
 import http from 'http';
@@ -7773,6 +7774,288 @@ async function startServer() {
       });
     } catch {
       res.status(400).json({ message: 'URL artikel tidak valid atau gagal dimuat.' });
+    }
+  });
+
+  app.post('/api/export/excel', async (req, res) => {
+    const auth = verifyPortalTokenFromRequest(req);
+    if (!auth || (auth.role !== 'admin' && auth.role !== 'guru')) {
+      return res.status(403).json({
+        message: 'Ekspor Excel A4 hanya tersedia untuk akun Guru dan Admin Sekolah.',
+      });
+    }
+
+    const body = (req.body || {}) as {
+      pageTitle?: string;
+      schoolName?: string;
+      academicYear?: string;
+      semester?: string;
+      periodStatus?: string;
+      roleLabel?: string;
+      printedBy?: string;
+      exportedAtLabel?: string;
+      orientation?: 'portrait' | 'landscape';
+      activeFilters?: { label: string; value: string }[];
+      tables?: { title?: string; headers?: string[]; rows?: string[][] }[];
+    };
+
+    const rawTables = Array.isArray(body.tables) ? body.tables : [];
+    const validTables = rawTables.filter(
+      (t) => Array.isArray(t.headers) && t.headers.length > 0
+    );
+    if (validTables.length === 0) {
+      return res.status(400).json({
+        message: 'Tidak ada data tabel yang dikirim untuk diekspor ke Excel.',
+      });
+    }
+
+    const safeCellValue = (raw: unknown): string => {
+      const cleaned = String(raw ?? '')
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+        .trim();
+      const trimmedStart = cleaned.replace(/^[\t ]+/, '');
+      if (
+        trimmedStart.startsWith('=') ||
+        trimmedStart.startsWith('+') ||
+        trimmedStart.startsWith('-') ||
+        trimmedStart.startsWith('@')
+      ) {
+        return `'${cleaned}`;
+      }
+      return cleaned;
+    };
+
+    try {
+      const schoolName = String(
+        body.schoolName || 'SMA ISLAM ALAM DAN SAINS AL-JANNAH'
+      ).trim();
+      const pageTitle = String(body.pageTitle || 'Laporan Data Portal').trim();
+      const academicYear = String(body.academicYear || '-').trim();
+      const semester = String(body.semester || '-').trim();
+      const periodStatus = String(body.periodStatus || 'Aktif').trim();
+      const roleLabel = String(body.roleLabel || 'Guru').trim();
+      const printedBy = String(body.printedBy || '').trim();
+      const exportedAtLabel = String(
+        body.exportedAtLabel || new Date().toLocaleString('id-ID')
+      ).trim();
+      const filtersText = Array.isArray(body.activeFilters) && body.activeFilters.length > 0
+        ? body.activeFilters.map((f) => `${f.label}: ${f.value}`).join(' · ')
+        : '';
+
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = schoolName;
+      workbook.created = new Date();
+
+      const usedSheetNames = new Set<string>();
+
+      validTables.slice(0, 12).forEach((tbl, tblIdx) => {
+        const headers = (tbl.headers || []).map((h) => safeCellValue(h) || 'Kolom');
+        const rows = (Array.isArray(tbl.rows) ? tbl.rows : []).map((r) =>
+          headers.map((_, idx) => safeCellValue(Array.isArray(r) ? r[idx] ?? '' : ''))
+        );
+
+        const baseSheetTitle = String(
+          tbl.title || (validTables.length === 1 ? pageTitle : `Tabel ${tblIdx + 1}`)
+        )
+          .replace(/[\\/*?:[\]]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 27);
+
+        let sheetName = baseSheetTitle || `Tabel ${tblIdx + 1}`;
+        let suffix = 2;
+        while (usedSheetNames.has(sheetName.toLowerCase())) {
+          sheetName = `${baseSheetTitle.slice(0, 24)} (${suffix})`;
+          suffix += 1;
+        }
+        usedSheetNames.add(sheetName.toLowerCase());
+
+        const requestedOrientation =
+          body.orientation === 'landscape' || body.orientation === 'portrait'
+            ? body.orientation
+            : headers.length >= 6
+              ? 'landscape'
+              : 'portrait';
+
+        const ws = workbook.addWorksheet(sheetName, {
+          pageSetup: {
+            paperSize: 9, // A4
+            orientation: requestedOrientation,
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            horizontalCentered: true,
+            showGridLines: true,
+            margins: {
+              left: 0.4,
+              right: 0.4,
+              top: 0.55,
+              bottom: 0.55,
+              header: 0.25,
+              footer: 0.25,
+            },
+          },
+          headerFooter: {
+            oddHeader: `&L${schoolName}&R${pageTitle}`,
+            oddFooter: `&LDokumen Internal Sekolah · TA ${academicYear} (${semester})&RHalaman &P dari &N`,
+          },
+        });
+
+        const colCount = headers.length;
+        const lastColLetter = ws.getColumn(colCount).letter;
+
+        // Kop & Metadata Rows
+        ws.addRow([schoolName.toUpperCase()]);
+        ws.mergeCells(`A1:${lastColLetter}1`);
+        const r1 = ws.getRow(1);
+        r1.height = 22;
+        r1.getCell(1).font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF1C1B18' } };
+        r1.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+
+        ws.addRow([tbl.title && tbl.title !== pageTitle ? `${pageTitle} — ${tbl.title}` : pageTitle]);
+        ws.mergeCells(`A2:${lastColLetter}2`);
+        const r2 = ws.getRow(2);
+        r2.height = 20;
+        r2.getCell(1).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1C1B18' } };
+        r2.getCell(1).alignment = { vertical: 'middle', horizontal: 'left' };
+
+        const metaLine = `TA ${academicYear} · Semester ${semester} (${periodStatus})  |  Dicetak oleh: ${
+          printedBy ? `${roleLabel} (${printedBy})` : roleLabel
+        }  |  Waktu: ${exportedAtLabel}`;
+        ws.addRow([metaLine]);
+        ws.mergeCells(`A3:${lastColLetter}3`);
+        const r3 = ws.getRow(3);
+        r3.height = 17;
+        r3.getCell(1).font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF4A4740' } };
+        r3.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+
+        let nextRowIdx = 4;
+        if (filtersText) {
+          ws.addRow([`Filter Aktif: ${filtersText}`]);
+          ws.mergeCells(`A4:${lastColLetter}4`);
+          const r4 = ws.getRow(4);
+          r4.height = 17;
+          r4.getCell(1).font = { name: 'Calibri', size: 9, color: { argb: 'FF4A4740' } };
+          r4.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+          nextRowIdx = 5;
+        }
+
+        ws.addRow([]);
+        ws.getRow(nextRowIdx).height = 8;
+        const headerRowNumber = nextRowIdx + 1;
+
+        // Styled Header Row
+        const headerRow = ws.addRow(headers);
+        headerRow.height = 26;
+        headerRow.eachCell((cell) => {
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF1C1B18' },
+          };
+          cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FF1C1B18' } },
+            bottom: { style: 'medium', color: { argb: 'FF1C1B18' } },
+            left: { style: 'thin', color: { argb: 'FF4A4740' } },
+            right: { style: 'thin', color: { argb: 'FF4A4740' } },
+          };
+        });
+
+        ws.views = [{ state: 'frozen', ySplit: headerRowNumber }];
+        ws.pageSetup.printTitlesRow = `${headerRowNumber}:${headerRowNumber}`;
+
+        // Compute optimal column widths first
+        const colWidths = headers.map((h, colIdx) => {
+          let maxLineLen = h.length;
+          for (const row of rows.slice(0, 120)) {
+            const val = row[colIdx] || '';
+            for (const line of val.split('\n')) {
+              if (line.length > maxLineLen) maxLineLen = line.length;
+            }
+          }
+          return Math.min(Math.max(maxLineLen + 4, 12), 40);
+        });
+        colWidths.forEach((w, idx) => {
+          ws.getColumn(idx + 1).width = w;
+        });
+
+        // Styled Data Rows
+        rows.forEach((rowVals, rIdx) => {
+          const excelRow = ws.addRow(rowVals);
+          const isZebra = rIdx % 2 === 1;
+          let maxEstimatedLines = 1;
+
+          excelRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            const text = String(cell.value ?? '');
+            const colWidth = colWidths[colNumber - 1] || 18;
+            const lines = text.split('\n');
+            let wrappedLineCount = 0;
+            for (const line of lines) {
+              wrappedLineCount += Math.max(1, Math.ceil(line.length / Math.max(8, colWidth - 3)));
+            }
+            if (wrappedLineCount > maxEstimatedLines) {
+              maxEstimatedLines = wrappedLineCount;
+            }
+
+            cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF1C1B18' } };
+            if (isZebra) {
+              cell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFFAF9F7' },
+              };
+            }
+            cell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FFD6D3CB' } },
+              bottom: { style: 'thin', color: { argb: 'FFD6D3CB' } },
+              left: { style: 'thin', color: { argb: 'FFD6D3CB' } },
+              right: { style: 'thin', color: { argb: 'FFD6D3CB' } },
+            };
+          });
+
+          excelRow.height = Math.min(180, Math.max(20, maxEstimatedLines * 14 + 6));
+        });
+
+        // Footer notice row
+        const blankAfter = ws.addRow([]);
+        blankAfter.height = 8;
+        const noticeRow = ws.addRow([
+          'DOKUMEN RAHASIA INTERNAL SEKOLAH — Hanya untuk penggunaan resmi guru dan pengelola sekolah yang berwenang.',
+        ]);
+        ws.mergeCells(`A${noticeRow.number}:${lastColLetter}${noticeRow.number}`);
+        noticeRow.height = 18;
+        noticeRow.getCell(1).font = {
+          name: 'Calibri',
+          size: 8.5,
+          italic: true,
+          color: { argb: 'FF6B675F' },
+        };
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const safeName = pageTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40) || 'tabel-portal';
+
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${safeName}-A4.xlsx"`
+      );
+      return res.send(Buffer.from(buffer));
+    } catch (err) {
+      console.error('Excel A4 export error:', err);
+      return res.status(500).json({
+        message: 'Terjadi kesalahan saat menyusun berkas Excel A4.',
+      });
     }
   });
 
