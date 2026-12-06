@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  Eye,
+  FileCode2,
   FileSpreadsheet,
   FileText,
   Loader2,
@@ -13,7 +15,13 @@ import {
   type PrintCapabilities,
 } from '../utils/a4DomExtractor';
 import { downloadExcelA4Workbook } from '../utils/a4ExcelExporter';
+import { downloadStandaloneA4Html } from '../utils/a4HtmlExporter';
 import { downloadWordA4Document } from '../utils/a4WordExporter';
+import {
+  notifyPrintToast,
+  openA4PrintPreview,
+  triggerSafeA4Print,
+} from '../utils/printCoordinator';
 import type { AcademicPeriod, PageId, UserRole } from '../types/portal';
 
 interface GuruAdminA4PrintMenuProps {
@@ -24,7 +32,6 @@ interface GuruAdminA4PrintMenuProps {
   role: UserRole;
   activeTeacherName?: string | null;
   mainContainerRef: React.RefObject<HTMLElement | null>;
-  onBeforeBrowserPrint?: (needsFallbackKop: boolean) => void;
 }
 
 export function GuruAdminA4PrintMenu({
@@ -35,7 +42,6 @@ export function GuruAdminA4PrintMenu({
   role,
   activeTeacherName,
   mainContainerRef,
-  onBeforeBrowserPrint,
 }: GuruAdminA4PrintMenuProps) {
   const isStaff = role === 'guru' || role === 'admin';
   const [open, setOpen] = useState(false);
@@ -46,7 +52,7 @@ export function GuruAdminA4PrintMenu({
     recommendedOrientation: 'portrait',
     hasDedicatedPrintHeader: false,
   });
-  const [busyMode, setBusyMode] = useState<'word' | 'excel' | null>(null);
+  const [busyMode, setBusyMode] = useState<'word' | 'excel' | 'html' | null>(null);
   const [statusMessage, setStatusMessage] = useState<{
     text: string;
     tone: 'ok' | 'err';
@@ -105,48 +111,14 @@ export function GuruAdminA4PrintMenu({
     });
   }
 
-  function handleBrowserPrintA4() {
-    const caps = inspectMainPrintCapabilities(mainContainerRef.current);
-    const styleId = 'portal-a4-print-style';
-    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = styleId;
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = `@media print { @page { size: A4 ${orientation}; margin: ${
-      orientation === 'portrait' ? '14mm 12mm' : '11mm 12mm'
-    }; } }`;
-
-    onBeforeBrowserPrint?.(!caps.hasDedicatedPrintHeader);
-
-    // Temporarily switch dark class off during print so A4 ink stays crisp on white paper
-    const root = document.documentElement;
-    const wasDark = root.classList.contains('dark');
-    if (wasDark) {
-      root.classList.remove('dark');
-    }
-
-    const restore = () => {
-      if (wasDark) {
-        root.classList.add('dark');
-      }
-      onBeforeBrowserPrint?.(false);
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-
+  function handleOpenPreview() {
     setOpen(false);
-    window.setTimeout(() => {
-      window.print();
-      // Fallback restore in case browser skips afterprint
-      window.setTimeout(() => {
-        if (wasDark && !root.classList.contains('dark')) {
-          root.classList.add('dark');
-        }
-        onBeforeBrowserPrint?.(false);
-      }, 1500);
-    }, 60);
+    openA4PrintPreview({ orientation });
+  }
+
+  function handleBrowserPrintA4() {
+    setOpen(false);
+    triggerSafeA4Print({ orientation });
   }
 
   async function handleExportWord() {
@@ -155,36 +127,55 @@ export function GuruAdminA4PrintMenu({
     try {
       const snapshot = buildDocSnapshot();
       await downloadWordA4Document(snapshot, orientation);
-      setStatusMessage({
-        text: `Dokumen Word A4 (${orientation === 'portrait' ? 'Potret' : 'Lanskap'}) berhasil diunduh.`,
-        tone: 'ok',
-      });
+      const msg = `Dokumen Word A4 (${orientation === 'portrait' ? 'Potret' : 'Lanskap'}) berhasil diunduh.`;
+      setStatusMessage({ text: msg, tone: 'ok' });
+      notifyPrintToast(msg, 'ok');
     } catch (err) {
-      setStatusMessage({
-        text: err instanceof Error ? err.message : 'Gagal membuat file Word A4.',
-        tone: 'err',
-      });
+      const msg = err instanceof Error ? err.message : 'Gagal membuat file Word A4.';
+      setStatusMessage({ text: msg, tone: 'err' });
+      notifyPrintToast(msg, 'err');
     } finally {
       setBusyMode(null);
     }
   }
 
   async function handleExportExcel() {
-    if (capabilities.tableCount === 0) return;
+    if (capabilities.tableCount === 0) {
+      const msg = 'Menu atau tampilan ini tidak memuat tabel untuk diekspor ke Excel.';
+      setStatusMessage({ text: msg, tone: 'err' });
+      notifyPrintToast(msg, 'err');
+      return;
+    }
     setBusyMode('excel');
     setStatusMessage(null);
     try {
       const snapshot = buildDocSnapshot();
       await downloadExcelA4Workbook(snapshot, orientation);
-      setStatusMessage({
-        text: `File Excel A4 (${snapshot.tables.length} tabel) berhasil diunduh.`,
-        tone: 'ok',
-      });
+      const msg = `File Excel A4 (${snapshot.tables.length} tabel) berhasil diunduh.`;
+      setStatusMessage({ text: msg, tone: 'ok' });
+      notifyPrintToast(msg, 'ok');
     } catch (err) {
-      setStatusMessage({
-        text: err instanceof Error ? err.message : 'Gagal membuat file Excel A4.',
-        tone: 'err',
-      });
+      const msg = err instanceof Error ? err.message : 'Gagal membuat file Excel A4.';
+      setStatusMessage({ text: msg, tone: 'err' });
+      notifyPrintToast(msg, 'err');
+    } finally {
+      setBusyMode(null);
+    }
+  }
+
+  function handleExportHtml() {
+    setBusyMode('html');
+    setStatusMessage(null);
+    try {
+      const snapshot = buildDocSnapshot();
+      downloadStandaloneA4Html(snapshot, orientation);
+      const msg = 'Berkas HTML Siap-Cetak A4 berhasil diunduh.';
+      setStatusMessage({ text: msg, tone: 'ok' });
+      notifyPrintToast(msg, 'ok');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal membuat berkas HTML siap cetak.';
+      setStatusMessage({ text: msg, tone: 'err' });
+      notifyPrintToast(msg, 'err');
     } finally {
       setBusyMode(null);
     }
@@ -197,7 +188,7 @@ export function GuruAdminA4PrintMenu({
         onClick={handleToggleOpen}
         aria-expanded={open}
         aria-haspopup="menu"
-        title="Pilih cetak A4, unduh Word (.docx), atau unduh Excel (.xlsx)"
+        title="Pilih cetak A4, pratinjau A4, unduh Word (.docx), atau unduh Excel (.xlsx)"
         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
           open
             ? 'border-[#1C1B18] dark:border-[#E8E6DF] bg-[#1C1B18] dark:bg-[#F3F2EE] text-white dark:text-[#181715]'
@@ -217,7 +208,7 @@ export function GuruAdminA4PrintMenu({
           <div className="border-b border-[#E7E5E0] dark:border-[#2C2B27] pb-2.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
-                Cetak & Ekspor Kertas A4
+                Cetak &amp; Ekspor Kertas A4
               </p>
               <span className="font-mono text-[10px] font-medium text-[#6B675F] dark:text-[#A09C92]">
                 {role === 'admin' ? 'Admin' : 'Guru'}
@@ -268,7 +259,7 @@ export function GuruAdminA4PrintMenu({
               role="menuitem"
               onClick={handleBrowserPrintA4}
               disabled={busyMode !== null}
-              className="flex w-full items-start gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#22211E] px-3 py-2.5 text-left transition-colors hover:border-[#1C1B18] dark:hover:border-[#E8E6DF] disabled:opacity-50"
+              className="flex w-full items-start gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-[#FAF9F7] dark:bg-[#22211E] px-3 py-2 text-left transition-colors hover:border-[#1C1B18] dark:hover:border-[#E8E6DF] disabled:opacity-50"
             >
               <Printer className="mt-0.5 h-4 w-4 shrink-0 text-[#1C1B18] dark:text-[#F3F2EE]" />
               <div className="min-w-0">
@@ -276,7 +267,25 @@ export function GuruAdminA4PrintMenu({
                   Cetak Langsung / PDF (A4)
                 </p>
                 <p className="mt-0.5 text-[11px] leading-snug text-[#6B675F] dark:text-[#A09C92]">
-                  Tampilan cetak rapi ukuran A4 {orientation === 'portrait' ? 'Potret' : 'Lanskap'}
+                  Otomatis tampilkan pratinjau jika frame membatasi cetak
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleOpenPreview}
+              disabled={busyMode !== null}
+              className="flex w-full items-start gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-2 text-left transition-colors hover:border-[#1C1B18] dark:hover:border-[#E8E6DF] disabled:opacity-50"
+            >
+              <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740] dark:text-[#D5D2CA]" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  Pratinjau Kertas A4
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-[#6B675F] dark:text-[#A09C92]">
+                  Lihat tata letak A4, kop surat &amp; tanda tangan sebelum cetak
                 </p>
               </div>
             </button>
@@ -286,7 +295,7 @@ export function GuruAdminA4PrintMenu({
               role="menuitem"
               onClick={() => void handleExportWord()}
               disabled={busyMode !== null}
-              className="flex w-full items-start gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-2.5 text-left transition-colors hover:border-sky-600 dark:hover:border-sky-500 hover:bg-sky-50/40 dark:hover:bg-sky-950/20 disabled:opacity-50"
+              className="flex w-full items-start gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-2 text-left transition-colors hover:border-sky-600 dark:hover:border-sky-500 hover:bg-sky-50/40 dark:hover:bg-sky-950/20 disabled:opacity-50"
             >
               {busyMode === 'word' ? (
                 <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-sky-700 dark:text-sky-400" />
@@ -308,7 +317,7 @@ export function GuruAdminA4PrintMenu({
               role="menuitem"
               onClick={() => void handleExportExcel()}
               disabled={busyMode !== null || capabilities.tableCount === 0}
-              className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+              className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
                 capabilities.tableCount > 0
                   ? 'border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] hover:border-emerald-700 dark:hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20'
                   : 'cursor-not-allowed border-[#E7E5E0]/70 dark:border-[#2C2B27]/70 bg-[#FAF9F7]/60 dark:bg-[#141412]/60 opacity-55'
@@ -333,6 +342,24 @@ export function GuruAdminA4PrintMenu({
                   {capabilities.tableCount > 0
                     ? `Siap cetak A4 · ${capabilities.tableCount} tabel aktif terdeteksi`
                     : 'Khusus tampilan tabel (menu/tab ini tidak memakai tabel)'}
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleExportHtml}
+              disabled={busyMode !== null}
+              className="flex w-full items-start gap-2.5 rounded-lg border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-2 text-left transition-colors hover:border-[#1C1B18] dark:hover:border-[#E8E6DF] disabled:opacity-50"
+            >
+              <FileCode2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4A4740] dark:text-[#D5D2CA]" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#1C1B18] dark:text-[#F3F2EE]">
+                  Unduh Siap-Cetak (.html)
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-[#6B675F] dark:text-[#A09C92]">
+                  Buka file di tab browser untuk cetak / simpan PDF bebas sandbox
                 </p>
               </div>
             </button>

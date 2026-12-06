@@ -19,6 +19,7 @@ import type {
 import { FormatToolbar } from './FormatToolbar';
 import { exportInternshipsToCsv } from '../utils/formatters';
 import { downloadInternshipFormat, parseInternshipCsv } from '../utils/formatTemplates';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 
 interface InternshipsViewProps {
   schoolName?: string;
@@ -172,7 +173,7 @@ export function InternshipsView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleAdd(e: React.FormEvent) {

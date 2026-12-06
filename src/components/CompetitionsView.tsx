@@ -16,6 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import type {
   CompetitionItem,
   CompetitionLevel,
@@ -243,7 +244,7 @@ export function CompetitionsView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleAdd(e: React.FormEvent) {

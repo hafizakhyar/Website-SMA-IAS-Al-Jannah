@@ -9,6 +9,7 @@ import type {
 import { FormatToolbar } from './FormatToolbar';
 import { exportLessonsToCsv } from '../utils/formatters';
 import { downloadScheduleFormat, parseScheduleCsv } from '../utils/formatTemplates';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 
 interface LessonScheduleViewProps {
   schoolName?: string;
@@ -143,7 +144,7 @@ export function LessonScheduleView({
   }
 
   function handlePrint() {
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleAdd(e: React.FormEvent) {

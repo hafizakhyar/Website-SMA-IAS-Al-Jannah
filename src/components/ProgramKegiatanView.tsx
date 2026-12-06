@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import type {
   AcademicPeriod,
   PageId,
@@ -525,7 +526,7 @@ export function ProgramKegiatanView({
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => triggerSafeA4Print({ orientation: 'landscape' })}
             className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#4A4740] dark:text-[#D5D2CA] hover:bg-[#F4F3F0] dark:hover:bg-[#252420] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />

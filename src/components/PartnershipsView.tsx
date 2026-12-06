@@ -17,6 +17,7 @@ import type {
 import { FormatToolbar } from './FormatToolbar';
 import { exportPartnershipsToCsv } from '../utils/formatters';
 import { downloadPartnershipFormat, parsePartnershipCsv } from '../utils/formatTemplates';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 
 interface PartnershipsViewProps {
   schoolName?: string;
@@ -149,7 +150,7 @@ export function PartnershipsView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleAdd(e: React.FormEvent) {

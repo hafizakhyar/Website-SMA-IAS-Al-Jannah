@@ -23,6 +23,7 @@ import { FormatToolbar } from './FormatToolbar';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { exportTeachersToCsv } from '../utils/formatters';
 import { downloadTeacherFormat, parseTeacherCsv } from '../utils/formatTemplates';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import {
   compressTeacherPhoto,
   deleteTeacherPhotoFromFirestore,
@@ -351,7 +352,7 @@ export function TeachersStaffView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleFirebaseSignIn() {

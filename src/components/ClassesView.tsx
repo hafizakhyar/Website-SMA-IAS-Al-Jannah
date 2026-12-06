@@ -13,6 +13,7 @@ import type { ClassLevel, ClassRoomItem } from '../types/portal';
 import { FormatToolbar } from './FormatToolbar';
 import { exportClassesToCsv } from '../utils/formatters';
 import { downloadClassFormat, parseClassCsv } from '../utils/formatTemplates';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 
 interface ClassesViewProps {
   schoolName?: string;
@@ -115,7 +116,7 @@ export function ClassesView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleAdd(e: React.FormEvent) {

@@ -23,6 +23,7 @@ import {
 import type { StudentItem, StudentStatus } from '../types/portal';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormatToolbar } from './FormatToolbar';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PrintConfidentialityFooter } from './SecurityIndicators';
 import { exportStudentsToCsv } from '../utils/formatters';
@@ -450,7 +451,7 @@ export function StudentsView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleFirebaseSignIn() {

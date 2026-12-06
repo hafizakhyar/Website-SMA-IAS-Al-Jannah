@@ -20,6 +20,7 @@ import type {
   UserRole,
 } from '../types/portal';
 import { triggerFileDownload } from '../utils/formatters';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import { buildConfidentialCsv } from '../utils/security';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PrintConfidentialityFooter } from './SecurityIndicators';
@@ -361,7 +362,7 @@ export function OsisView({
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => triggerSafeA4Print({ orientation: 'landscape' })}
                 className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
               >
                 <Printer className="h-3.5 w-3.5" />

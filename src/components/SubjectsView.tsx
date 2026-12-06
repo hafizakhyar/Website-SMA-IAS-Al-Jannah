@@ -13,6 +13,7 @@ import type { SubjectCategory, SubjectItem } from '../types/portal';
 import { FormatToolbar } from './FormatToolbar';
 import { exportSubjectsToCsv } from '../utils/formatters';
 import { downloadSubjectFormat, parseSubjectCsv } from '../utils/formatTemplates';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 
 interface SubjectsViewProps {
   schoolName?: string;
@@ -191,7 +192,7 @@ export function SubjectsView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleAdd(e: React.FormEvent) {

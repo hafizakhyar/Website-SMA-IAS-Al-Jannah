@@ -17,6 +17,7 @@ import type {
   OpdOriginCategory,
 } from '../types/portal';
 import { formatTanggal, triggerFileDownload } from '../utils/formatters';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import { buildConfidentialCsv, maskPhoneNumber } from '../utils/security';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PrintConfidentialityFooter } from './SecurityIndicators';
@@ -452,7 +453,7 @@ export function DataOpdView({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => triggerSafeA4Print({ orientation: 'landscape' })}
               className="inline-flex items-center gap-1.5 rounded-md border border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-3 py-1.5 text-xs font-medium text-[#3B3934] dark:text-[#D5D2CA] hover:bg-[#F7F6F3] dark:hover:bg-[#2C2B26] whitespace-nowrap shrink-0"
             >
               <Printer className="h-3.5 w-3.5" />

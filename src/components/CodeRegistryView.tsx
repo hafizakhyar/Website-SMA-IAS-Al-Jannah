@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { PrintConfidentialityFooter } from './SecurityIndicators';
 import { triggerFileDownload } from '../utils/formatters';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import { buildConfidentialCsv } from '../utils/security';
 import type { AcademicPeriod, PageId, PortalState } from '../types/portal';
 
@@ -798,7 +799,7 @@ export function CodeRegistryView({
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => triggerSafeA4Print({ orientation: 'portrait' })}
             className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1B18] dark:bg-[#F3F2EE] px-4 py-2 text-xs font-medium text-white dark:text-[#181715] hover:bg-[#33312C] dark:hover:bg-[#E2DFD7] whitespace-nowrap shrink-0"
           >
             <Printer className="h-3.5 w-3.5" />

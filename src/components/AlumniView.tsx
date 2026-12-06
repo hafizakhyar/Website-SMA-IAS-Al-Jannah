@@ -15,6 +15,7 @@ import { AlumniAnalyticsDashboard } from './AlumniAnalyticsDashboard';
 import { FormatToolbar } from './FormatToolbar';
 import { exportAlumniToCsv } from '../utils/formatters';
 import { downloadAlumniFormat, parseAlumniCsv } from '../utils/formatTemplates';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 
 interface AlumniViewProps {
   schoolName?: string;
@@ -155,7 +156,7 @@ export function AlumniView({
 
   function handlePrint() {
     if (!canManage) return;
-    window.print();
+    triggerSafeA4Print({ orientation: 'landscape' });
   }
 
   async function handleAdd(e: React.FormEvent) {

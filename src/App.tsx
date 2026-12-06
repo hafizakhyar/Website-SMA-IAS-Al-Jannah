@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Database, Lock, Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
+import { A4PrintPreviewModal } from './components/A4PrintPreviewModal';
 import { ActivityTableView } from './components/ActivityTableView';
 import { AdminModuleManager } from './components/AdminModuleManager';
 import { AlumniView } from './components/AlumniView';
@@ -49,7 +50,13 @@ import { TeachersStaffView } from './components/TeachersStaffView';
 import { TeacherTrainingsView } from './components/TeacherTrainingsView';
 import { INITIAL_PORTAL_DATA } from './data/initialPortalData';
 import { clearPortalAuthSession, portalFetch, setPortalAuthSession } from './utils/authClient';
+import {
+  extractPortalDocumentFromMain,
+  inspectMainPrintCapabilities,
+  type ExtractedPortalDocument,
+} from './utils/a4DomExtractor';
 import { triggerFileDownload } from './utils/formatters';
+import { registerPrintCoordinator, type A4Orientation } from './utils/printCoordinator';
 import { buildConfidentialCsv, detectDataModeStatus } from './utils/security';
 import type {
   AcademicPeriod,
@@ -217,12 +224,43 @@ export default function App() {
   const [activeTeacherName, setActiveTeacherName] = useState<string | null>(null);
   const [teacherPickerOpen, setTeacherPickerOpen] = useState(false);
   const [showFallbackPrintKop, setShowFallbackPrintKop] = useState(false);
+  const [printToast, setPrintToast] = useState<{
+    text: string;
+    tone: 'ok' | 'err' | 'info';
+  } | null>(null);
+  const printToastTimerRef = useRef<number | null>(null);
+  const [a4PreviewState, setA4PreviewState] = useState<{
+    open: boolean;
+    docData: ExtractedPortalDocument | null;
+    orientation: A4Orientation;
+    blockedBySandbox: boolean;
+    reasonMessage: string;
+  }>({
+    open: false,
+    docData: null,
+    orientation: 'portrait',
+    blockedBySandbox: false,
+    reasonMessage: '',
+  });
   const mainContentRef = useRef<HTMLElement | null>(null);
   const roleRef = useRef<UserRole>(role);
 
   useEffect(() => {
     roleRef.current = role;
   }, [role]);
+
+  const showPrintNotification = useCallback(
+    (toast: { text: string; tone: 'ok' | 'err' | 'info' }) => {
+      setPrintToast(toast);
+      if (printToastTimerRef.current) {
+        window.clearTimeout(printToastTimerRef.current);
+      }
+      printToastTimerRef.current = window.setTimeout(() => {
+        setPrintToast(null);
+      }, 5500);
+    },
+    []
+  );
 
   const isAdmin = role === 'admin';
   const canAccessStaffMenus = role === 'admin' || role === 'guru';
@@ -238,6 +276,61 @@ export default function App() {
       periods[0]
     );
   }, [portal.academicPeriods, selectedPeriodId]);
+
+  useEffect(() => {
+    const unregister = registerPrintCoordinator({
+      openPreviewModal: (req) => {
+        try {
+          const mainEl = mainContentRef.current;
+          const caps = inspectMainPrintCapabilities(mainEl);
+          const roleLabel =
+            role === 'admin' ? 'Admin Sekolah' : role === 'guru' ? 'Guru' : 'Pengguna Portal';
+          const printedBy =
+            role === 'guru'
+              ? activeTeacherName || 'Akun Guru Aktif'
+              : role === 'admin'
+                ? 'Administrator Portal'
+                : 'Staf / Siswa';
+          const docData = extractPortalDocumentFromMain(mainEl, {
+            pageId: activePage,
+            fallbackTitle: PAGE_LABELS[activePage],
+            schoolName: portal.settings.schoolName,
+            academicYear: selectedPeriod.tahunAjaran,
+            semester: selectedPeriod.semester,
+            periodStatus: selectedPeriod.status,
+            roleLabel,
+            printedBy,
+          });
+          setA4PreviewState({
+            open: true,
+            docData,
+            orientation: req.orientation || caps.recommendedOrientation,
+            blockedBySandbox: Boolean(req.blockedBySandbox),
+            reasonMessage: req.reasonMessage || '',
+          });
+        } catch (err) {
+          showPrintNotification({
+            text:
+              err instanceof Error
+                ? `Gagal menyiapkan pratinjau cetak A4: ${err.message}`
+                : 'Gagal menyiapkan pratinjau cetak A4 pada menu ini.',
+            tone: 'err',
+          });
+        }
+      },
+      setFallbackKop: setShowFallbackPrintKop,
+      notifyToast: showPrintNotification,
+      getMainEl: () => mainContentRef.current,
+    });
+    return unregister;
+  }, [
+    activePage,
+    portal.settings.schoolName,
+    selectedPeriod,
+    role,
+    activeTeacherName,
+    showPrintNotification,
+  ]);
 
   // Scoped datasets for the currently selected Academic Year & Semester
   const scopedActivities = useMemo(
@@ -2229,7 +2322,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] dark:bg-[#141412] text-[#1C1B18] dark:text-[#F3F2EE] print:h-auto print:overflow-visible print:bg-white">
+    <div className="flex h-screen w-full overflow-hidden bg-[#FAF9F7] dark:bg-[#141412] text-[#1C1B18] dark:text-[#F3F2EE] print:block print:h-auto print:overflow-visible print:bg-white">
       <NotionSidebar
         settings={portal.settings}
         academicPeriods={portal.academicPeriods}
@@ -2252,7 +2345,7 @@ export default function App() {
         onUpdateStudentMenuOrder={(studentMenuOrder) => saveSettings({ studentMenuOrder })}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:block print:overflow-visible">
         {/* Top Bar Contract: Breadcrumb + Global Period Selector (Zone 1) — Nav Links (Zone 2) — Actions (Zone 3) */}
         <header className="flex items-center justify-between gap-4 border-b border-[#E7E5E0] dark:border-[#2C2B27] bg-white dark:bg-[#1B1B18] px-4 py-3 sm:px-6 print:hidden">
           <div className="flex min-w-0 items-center gap-2.5 text-sm">
@@ -2376,7 +2469,6 @@ export default function App() {
               role={role}
               activeTeacherName={activeTeacherName}
               mainContainerRef={mainContentRef}
-              onBeforeBrowserPrint={setShowFallbackPrintKop}
             />
             <button
               type="button"
@@ -2418,7 +2510,7 @@ export default function App() {
           className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 print:overflow-visible print:p-0"
         >
           {showFallbackPrintKop && (
-            <div className="hidden border-b-2 border-[#1C1B18] pb-3 mb-4 print:block">
+            <div data-print-kop="true" className="hidden border-b-2 border-[#1C1B18] pb-3 mb-4 print:block">
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A4740]">
@@ -3332,6 +3424,42 @@ export default function App() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      <A4PrintPreviewModal
+        open={a4PreviewState.open}
+        docData={a4PreviewState.docData}
+        initialOrientation={a4PreviewState.orientation}
+        blockedBySandbox={a4PreviewState.blockedBySandbox}
+        reasonMessage={a4PreviewState.reasonMessage}
+        onClose={() =>
+          setA4PreviewState((prev) => ({
+            ...prev,
+            open: false,
+          }))
+        }
+      />
+
+      {printToast && (
+        <div
+          role="status"
+          className={`fixed bottom-5 left-5 z-[75] flex max-w-md items-start gap-3 rounded-xl border px-4 py-3 text-xs shadow-lg print:hidden ${
+            printToast.tone === 'err'
+              ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/90 text-rose-800 dark:text-rose-200'
+              : printToast.tone === 'ok'
+                ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-200'
+                : 'border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] text-[#1C1B18] dark:text-[#F3F2EE]'
+          }`}
+        >
+          <p className="flex-1 leading-relaxed font-medium">{printToast.text}</p>
+          <button
+            type="button"
+            onClick={() => setPrintToast(null)}
+            className="rounded p-0.5 opacity-70 hover:opacity-100"
+            aria-label="Tutup notifikasi cetak"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
     </div>

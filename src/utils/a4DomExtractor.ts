@@ -83,18 +83,24 @@ function normalizeMultilineText(text: string): string {
     .trim();
 }
 
+function safeCssEscape(val: string): string {
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+    return CSS.escape(val);
+  }
+  return val.replace(/["\\]/g, '\\$&');
+}
+
 function isElementExcluded(el: Element): boolean {
   if (el.getAttribute('aria-hidden') === 'true') return true;
   if (el.getAttribute('data-no-export') === 'true') return true;
+  if (el.getAttribute('data-print-kop') === 'true') return true;
   if (el.matches('svg, style, script, noscript, template, dialog, [role="dialog"]')) {
     return true;
   }
   const className = typeof el.className === 'string' ? el.className : '';
-  // Skip modal overlays
   if (className.includes('fixed') && className.includes('inset-0')) {
     return true;
   }
-  // Skip print:hidden columns/toolbars unless explicitly marked exportable
   if (className.split(/\s+/).includes('print:hidden')) {
     return true;
   }
@@ -139,23 +145,24 @@ function extractCellReadableText(cell: Element): string {
     const el = node as Element;
     if (isElementExcluded(el)) return;
 
-    if (el.tagName === 'BR') {
+    const upperTag = el.tagName.toUpperCase();
+    if (upperTag === 'BR') {
       chunks.push('\n');
       return;
     }
 
-    if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
+    if (upperTag === 'INPUT' || upperTag === 'SELECT' || upperTag === 'TEXTAREA') {
       return;
     }
 
-    if (el.tagName === 'BUTTON') {
+    if (upperTag === 'BUTTON') {
       const btnText = normalizeInlineSpace(el.textContent || '');
       if (!btnText || UI_NOISE_BUTTON_LABELS.has(btnText.toLowerCase())) {
         return;
       }
     }
 
-    const isBlock = BLOCK_TAGS.has(el.tagName);
+    const isBlock = BLOCK_TAGS.has(upperTag);
     if (isBlock && chunks.length > 0 && !chunks[chunks.length - 1].endsWith('\n')) {
       chunks.push('\n');
     }
@@ -193,7 +200,7 @@ function findPrecedingHeading(table: Element, mainEl: HTMLElement): string {
     let prev = current.previousElementSibling;
     while (prev) {
       if (!isElementExcluded(prev)) {
-        if (/^H[1-4]$/.test(prev.tagName)) {
+        if (/^H[2-4]$/.test(prev.tagName.toUpperCase())) {
           const text = normalizeInlineSpace(prev.textContent || '');
           if (text) return text;
         }
@@ -260,7 +267,6 @@ function parseTableElement(
     const cells = Array.from(tr.children).filter((c) => c.matches('th, td'));
     if (cells.length === 0) continue;
 
-    // Handle full-width empty state row (e.g. colSpan >= headers.length)
     if (cells.length === 1 && Number((cells[0] as HTMLTableCellElement).colSpan || 1) > 1) {
       const emptyMsg = normalizeInlineSpace(cells[0].textContent || '');
       if (emptyMsg) {
@@ -313,12 +319,12 @@ function extractActiveFilters(mainEl: HTMLElement): { label: string; value: stri
       sel.getAttribute('title') ||
       '';
     if (!label && sel.id) {
-      const lbl = mainEl.querySelector(`label[for="${CSS.escape(sel.id)}"]`);
+      const lbl = mainEl.querySelector(`label[for="${safeCssEscape(sel.id)}"]`);
       if (lbl) label = normalizeInlineSpace(lbl.textContent || '');
     }
     if (!label) {
       const prev = sel.previousElementSibling;
-      if (prev && prev.tagName === 'LABEL') {
+      if (prev && prev.tagName.toUpperCase() === 'LABEL') {
         label = normalizeInlineSpace(prev.textContent || '');
       }
     }
@@ -362,7 +368,7 @@ function extractPageTitleAndSubtitle(
 
   const h1List = Array.from(mainEl.querySelectorAll('h1'));
   const visibleH1 = h1List.find((el) => {
-    if (el.closest('[role="dialog"], .fixed.inset-0')) return false;
+    if (el.closest('[role="dialog"], .fixed.inset-0, [data-print-kop="true"]')) return false;
     const cs = window.getComputedStyle(el);
     return cs.display !== 'none' && cs.visibility !== 'hidden';
   });
@@ -374,7 +380,7 @@ function extractPageTitleAndSubtitle(
   const title = normalizeInlineSpace(visibleH1.textContent || '') || fallbackTitle;
   let subtitle = '';
   const next = visibleH1.nextElementSibling;
-  if (next && next.tagName === 'P') {
+  if (next && next.tagName.toUpperCase() === 'P') {
     const candidate = normalizeInlineSpace(next.textContent || '');
     if (candidate && candidate.length <= 280) {
       subtitle = candidate;
@@ -383,17 +389,52 @@ function extractPageTitleAndSubtitle(
   return { title, subtitle };
 }
 
+function extractKpiCards(mainEl: HTMLElement): { label: string; value: string }[] {
+  const kpis: { label: string; value: string }[] = [];
+  const potentialCards = Array.from(mainEl.querySelectorAll('div')).filter((div) => {
+    if (div.closest('table, [role="dialog"], .fixed.inset-0, form')) return false;
+    const children = Array.from(div.children);
+    return (
+      children.length >= 2 &&
+      children.length <= 3 &&
+      children[0].tagName.toUpperCase() === 'P' &&
+      children[1].tagName.toUpperCase() === 'P'
+    );
+  });
+
+  const seenKpi = new Set<string>();
+  for (const card of potentialCards) {
+    if (typeof window !== 'undefined' && window.getComputedStyle(card).display === 'none') {
+      continue;
+    }
+    const ps = Array.from(card.children).filter((c) => c.tagName.toUpperCase() === 'P');
+    const lbl = normalizeInlineSpace(ps[0]?.textContent || '');
+    const val = normalizeInlineSpace(ps[1]?.textContent || '');
+    if (
+      lbl &&
+      val &&
+      lbl.length <= 45 &&
+      val.length <= 30 &&
+      /\d/.test(val) &&
+      !seenKpi.has(lbl)
+    ) {
+      seenKpi.add(lbl);
+      kpis.push({ label: lbl, value: val });
+    }
+  }
+  return kpis.slice(0, 6);
+}
+
 function extractNonTableSections(
   mainEl: HTMLElement,
   visibleTables: HTMLTableElement[],
   pageTitle: string,
   pageSubtitle: string
-): { kpis: { label: string; value: string }[]; sections: ExtractedSection[] } {
+): ExtractedSection[] {
   const tableSet = new Set<Element>(visibleTables);
-  const kpis: { label: string; value: string }[] = [];
   const sections: ExtractedSection[] = [];
   let currentSection: ExtractedSection = {
-    heading: 'Ringkasan Halaman',
+    heading: 'Ringkasan Konten',
     paragraphs: [],
     bullets: [],
     keyValues: [],
@@ -417,7 +458,16 @@ function extractNonTableSections(
     acceptNode(node) {
       const el = node as Element;
       if (tableSet.has(el)) return NodeFilter.FILTER_REJECT;
-      if (el.closest('[role="dialog"], .fixed.inset-0, form, nav')) {
+      if (
+        el.closest(
+          '[role="dialog"], .fixed.inset-0, form, nav, [data-no-export="true"], [data-print-kop="true"]'
+        )
+      ) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      // Skip print-only header kop banners (border-b-2 with h1) so Kop isn't repeated in body
+      const cls = typeof el.className === 'string' ? el.className : '';
+      if (cls.includes('print:block') && cls.includes('border-b-2') && el.querySelector('h1')) {
         return NodeFilter.FILTER_REJECT;
       }
       const upperTag = el.tagName.toUpperCase();
@@ -430,8 +480,7 @@ function extractNonTableSections(
       ) {
         return NodeFilter.FILTER_REJECT;
       }
-      const cls = typeof el.className === 'string' ? el.className : '';
-      if (cls.split(/\s+/).includes('print:hidden') && !el.querySelector('h1, h2, h3, article')) {
+      if (cls.split(/\s+/).includes('print:hidden')) {
         return NodeFilter.FILTER_REJECT;
       }
       const cs = window.getComputedStyle(el);
@@ -444,7 +493,8 @@ function extractNonTableSections(
 
   let node = walker.nextNode() as Element | null;
   while (node) {
-    if (/^H[2-3]$/.test(node.tagName)) {
+    const tag = node.tagName.toUpperCase();
+    if (/^H[2-4]$/.test(tag)) {
       const headingText = normalizeInlineSpace(node.textContent || '');
       if (headingText && !seenText.has(headingText)) {
         seenText.add(headingText);
@@ -456,13 +506,28 @@ function extractNonTableSections(
           keyValues: [],
         };
       }
-    } else if (node.tagName === 'LI') {
+    } else if (tag === 'DT') {
+      const dtText = normalizeInlineSpace(node.textContent || '');
+      const nextEl = node.nextElementSibling;
+      const ddText =
+        nextEl && nextEl.tagName.toUpperCase() === 'DD'
+          ? normalizeInlineSpace(nextEl.textContent || '')
+          : '';
+      if (dtText && ddText) {
+        currentSection.keyValues.push({ label: dtText, value: ddText });
+      }
+    } else if (tag === 'LI') {
       const liText = normalizeInlineSpace(extractCellReadableText(node));
-      if (liText && liText.length > 3 && !seenText.has(liText) && !UI_NOISE_BUTTON_LABELS.has(liText.toLowerCase())) {
+      if (
+        liText &&
+        liText.length > 3 &&
+        !seenText.has(liText) &&
+        !UI_NOISE_BUTTON_LABELS.has(liText.toLowerCase())
+      ) {
         seenText.add(liText);
         currentSection.bullets.push(liText);
       }
-    } else if (node.tagName === 'P') {
+    } else if (tag === 'P') {
       const pText = normalizeInlineSpace(extractCellReadableText(node));
       if (
         pText &&
@@ -479,60 +544,35 @@ function extractNonTableSections(
   }
 
   flushCurrentSection();
-
-  // Extract concise KPI pairs if present (elements with 2 child <p> where second is a short number/stat)
-  const potentialCards = Array.from(mainEl.querySelectorAll('div')).filter((div) => {
-    if (div.closest('table, [role="dialog"], .fixed.inset-0, form')) return false;
-    const children = Array.from(div.children);
-    return (
-      children.length >= 2 &&
-      children.length <= 3 &&
-      children[0].tagName === 'P' &&
-      children[1].tagName === 'P'
-    );
-  });
-
-  const seenKpi = new Set<string>();
-  for (const card of potentialCards) {
-    if (typeof window !== 'undefined' && window.getComputedStyle(card).display === 'none') {
-      continue;
-    }
-    const ps = Array.from(card.children).filter((c) => c.tagName === 'P');
-    const lbl = normalizeInlineSpace(ps[0]?.textContent || '');
-    const val = normalizeInlineSpace(ps[1]?.textContent || '');
-    if (
-      lbl &&
-      val &&
-      lbl.length <= 45 &&
-      val.length <= 30 &&
-      /\d/.test(val) &&
-      !seenKpi.has(lbl)
-    ) {
-      seenKpi.add(lbl);
-      kpis.push({ label: lbl, value: val });
-    }
-  }
-
-  return {
-    kpis: kpis.slice(0, 6),
-    sections: sections.slice(0, 24),
-  };
+  return sections.slice(0, 28);
 }
 
 export function inspectMainPrintCapabilities(mainEl: HTMLElement | null): PrintCapabilities {
-  const visibleTables = getVisibleTables(mainEl);
+  if (!mainEl) {
+    return {
+      tableCount: 0,
+      maxTableColumns: 0,
+      recommendedOrientation: 'portrait',
+      hasDedicatedPrintHeader: false,
+    };
+  }
+
+  const hasDedicatedPrintHeader = Boolean(mainEl.querySelector('.print\\:block'));
+  let visibleTables: HTMLTableElement[] = [];
   let maxTableColumns = 0;
 
-  if (mainEl) {
+  mainEl.classList.add('portal-extracting-print');
+  try {
+    visibleTables = getVisibleTables(mainEl);
     for (const tbl of visibleTables) {
       const parsed = parseTableElement(tbl, 'Tabel', mainEl);
       if (parsed && parsed.headers.length > maxTableColumns) {
         maxTableColumns = parsed.headers.length;
       }
     }
+  } finally {
+    mainEl.classList.remove('portal-extracting-print');
   }
-
-  const hasDedicatedPrintHeader = Boolean(mainEl?.querySelector('.print\\:block'));
 
   return {
     tableCount: visibleTables.length,
@@ -555,29 +595,39 @@ export function extractPortalDocumentFromMain(
     printedBy: string;
   }
 ): ExtractedPortalDocument {
-  const visibleTables = getVisibleTables(mainEl);
+  // 1. Read screen-level title, subtitle, filters, and KPIs before toggling print-extract class
   const { title: pageTitle, subtitle: pageSubtitle } = extractPageTitleAndSubtitle(
     mainEl,
     ctx.fallbackTitle
   );
+  const activeFilters = mainEl ? extractActiveFilters(mainEl) : [];
+  const kpis = mainEl ? extractKpiCards(mainEl) : [];
 
   const tables: ExtractedTable[] = [];
+  let sections: ExtractedSection[] = [];
+
   if (mainEl) {
-    visibleTables.forEach((tbl, idx) => {
-      const fallback =
-        visibleTables.length === 1 ? pageTitle : `${pageTitle} (Tabel ${idx + 1})`;
-      const parsed = parseTableElement(tbl, fallback, mainEl);
-      if (parsed && parsed.headers.length > 0) {
-        tables.push(parsed);
-      }
-    });
+    // 2. Temporarily mirror @media print visibility synchronously so hidden print:block reports
+    // (e.g. Profil Sekolah, Kalender Nasional table, all tabs of Profil Siswa) extract completely
+    mainEl.classList.add('portal-extracting-print');
+    try {
+      const visibleTables = getVisibleTables(mainEl);
+      visibleTables.forEach((tbl, idx) => {
+        const fallback =
+          visibleTables.length === 1 ? pageTitle : `${pageTitle} (Tabel ${idx + 1})`;
+        const parsed = parseTableElement(tbl, fallback, mainEl);
+        if (parsed && parsed.headers.length > 0) {
+          tables.push(parsed);
+        }
+      });
+
+      sections = extractNonTableSections(mainEl, visibleTables, pageTitle, pageSubtitle);
+    } finally {
+      mainEl.classList.remove('portal-extracting-print');
+    }
   }
 
   const maxCols = tables.reduce((max, t) => Math.max(max, t.headers.length), 0);
-  const activeFilters = mainEl ? extractActiveFilters(mainEl) : [];
-  const { kpis, sections } = mainEl
-    ? extractNonTableSections(mainEl, visibleTables, pageTitle, pageSubtitle)
-    : { kpis: [], sections: [] };
 
   return {
     pageId: ctx.pageId,

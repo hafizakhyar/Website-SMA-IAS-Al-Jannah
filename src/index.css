@@ -77,6 +77,22 @@
   background: rgba(243, 242, 238, 0.32);
 }
 
+.portal-extracting-print .print\:hidden {
+  display: none !important;
+}
+
+.portal-extracting-print .print\:block {
+  display: block !important;
+}
+
+.portal-extracting-print .print\:flex {
+  display: flex !important;
+}
+
+.portal-extracting-print .print\:table-row {
+  display: table-row !important;
+}
+
 @media print {
   @page {
     size: A4 landscape;
@@ -84,16 +100,44 @@
   }
 
   html,
-  body {
+  body,
+  #root {
     background: #ffffff !important;
     color: #1c1b18 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: block !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  main {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  main .overflow-x-auto,
+  main .overflow-y-auto,
+  main .overflow-hidden {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
   }
 
   table {
     border-collapse: collapse;
     page-break-inside: auto;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  th,
+  td {
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   thead {

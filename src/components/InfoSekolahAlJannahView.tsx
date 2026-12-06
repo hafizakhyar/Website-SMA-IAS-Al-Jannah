@@ -21,6 +21,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { triggerSafeA4Print } from '../utils/printCoordinator';
 import { ConfirmDialog } from './ConfirmDialog';
 import {
   ExternalLinkSecurityIndicator,
@@ -470,7 +471,7 @@ export function InfoSekolahAlJannahView({
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => triggerSafeA4Print({ orientation: 'landscape' })}
             className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] dark:border-[#3A3833] bg-white dark:bg-[#1B1B18] px-3 py-2 text-xs font-medium text-[#1C1B18] dark:text-[#F3F2EE] hover:bg-[#F4F3F0] dark:hover:bg-[#252420]"
           >
             <Printer className="h-3.5 w-3.5" />
